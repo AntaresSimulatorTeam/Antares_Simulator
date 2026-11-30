@@ -1029,7 +1029,6 @@ var namespaces_dup =
         [ "LegacyFiller", "classAntares_1_1Optimization_1_1LegacyFiller.html", "classAntares_1_1Optimization_1_1LegacyFiller" ],
         [ "LegacyNameMapper", "classAntares_1_1Optimization_1_1LegacyNameMapper.html", "classAntares_1_1Optimization_1_1LegacyNameMapper" ],
         [ "LegacyOrtoolsLinearProblem", "classAntares_1_1Optimization_1_1LegacyOrtoolsLinearProblem.html", "classAntares_1_1Optimization_1_1LegacyOrtoolsLinearProblem" ],
-        [ "SolvedModelerProblem", "structAntares_1_1Optimization_1_1SolvedModelerProblem.html", "structAntares_1_1Optimization_1_1SolvedModelerProblem" ],
         [ "LegacyVariableInfo", "structAntares_1_1Optimization_1_1LegacyVariableInfo.html", "structAntares_1_1Optimization_1_1LegacyVariableInfo" ],
         [ "ThermalCapacityFiller", "classAntares_1_1Optimization_1_1ThermalCapacityFiller.html", "classAntares_1_1Optimization_1_1ThermalCapacityFiller" ],
         [ "WeeklyOptimization", "classAntares_1_1Optimization_1_1WeeklyOptimization.html", "classAntares_1_1Optimization_1_1WeeklyOptimization" ],
