@@ -5,9 +5,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <sstream>
+#include <vector>
 
 #include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
@@ -198,6 +201,25 @@ BOOST_FIXTURE_TEST_CASE(AddEntry_WithNullOptionals, SimulationTableFileFixture)
     // Arrow CSV: null values are written as "None"
     BOOST_CHECK(content.find("block,component,output") != std::string::npos);
     BOOST_CHECK(content.find("2,comp2,var2,None,None,0,None,None") != std::string::npos);
+}
+
+BOOST_FIXTURE_TEST_CASE(RoundTrip_DataIntegrity, SimulationTableFileFixture)
+{
+    SimulationTable table;
+    table.addEntry({1, "comp1", "var1", 10, 5, 1, 123.456, MipBasisStatus::BASIC});
+    table.addEntry({2, "comp2", "var2", std::nullopt, std::nullopt, 0, std::nullopt, std::nullopt});
+    table.addEntry({3, "comp3", "var3", 20, 10, 2, -456.789, MipBasisStatus::AT_UPPER_BOUND});
+
+    BOOST_CHECK_EQUAL(table.rowCount(), 3u);
+    simulation_table_writer.writeTable(table);
+    const std::string content = readFileContent(out_file_path);
+
+    BOOST_CHECK_EQUAL(content,
+                      "block,component,output,absolute_time_index,block_time_index,"
+                      "scenario_index,value,basis_status\n"
+                      "1,comp1,var1,10,5,1,123.456,Basic\n"
+                      "2,comp2,var2,None,None,0,None,None\n"
+                      "3,comp3,var3,20,10,2,-456.789,At upper bound\n");
 }
 
 BOOST_AUTO_TEST_CASE(Clear_RemovesAllEntries)
@@ -1232,6 +1254,130 @@ BOOST_FIXTURE_TEST_CASE(EmptyStrings_AllFields, SimulationTableFileFixture)
     std::string content = readFileContent(out_file_path);
 
     BOOST_CHECK(content.find("0,,,None,None,0,None,None") != std::string::npos);
+}
+
+BOOST_FIXTURE_TEST_CASE(UnicodeCharacters_InNames, SimulationTableFileFixture)
+{
+    SimulationTable table;
+    table.addEntry({1, "cömpönént_测试", "vär_αβγ", 1, 1, 0, 42.0, MipBasisStatus::BASIC});
+    simulation_table_writer.writeTable(table);
+
+    const std::string content = readFileContent(out_file_path);
+    BOOST_CHECK(content.find("1,cömpönént_测试,vär_αβγ,1,1,0,42,Basic\n") != std::string::npos);
+}
+
+BOOST_FIXTURE_TEST_CASE(VeryLongStrings_ComponentNames, SimulationTableFileFixture)
+{
+    SimulationTable table;
+    const std::string longComponent(10000, 'a');
+    const std::string longOutput(5000, 'b');
+    table.addEntry({1, longComponent, longOutput, 1, 1, 0, 1.0, MipBasisStatus::BASIC});
+    simulation_table_writer.writeTable(table);
+
+    const std::string content = readFileContent(out_file_path);
+    BOOST_CHECK(content.find("1," + longComponent + "," + longOutput + ",1,1,0,1,Basic\n")
+                != std::string::npos);
+}
+
+BOOST_FIXTURE_TEST_CASE(SpecialCharacters_InNames, SimulationTableFileFixture)
+{
+    SimulationTable table;
+    table.addEntry(
+      {1, "comp@with-dashes", "var#with_underscores", 1, 1, 0, 1.0, MipBasisStatus::BASIC});
+    simulation_table_writer.writeTable(table);
+
+    const std::string content = readFileContent(out_file_path);
+    BOOST_CHECK(content.find("1,comp@with-dashes,var#with_underscores,1,1,0,1,Basic\n")
+                != std::string::npos);
+}
+
+BOOST_FIXTURE_TEST_CASE(ZeroValues_HandledCorrectly, SimulationTableFileFixture)
+{
+    SimulationTable table;
+    table.addEntry({0, "", "", 0, 0, 0, 0.0, MipBasisStatus::FREE});
+    simulation_table_writer.writeTable(table);
+
+    const std::string content = readFileContent(out_file_path);
+    BOOST_CHECK(content.find("0,,,0,0,0,0,Free\n") != std::string::npos);
+}
+
+BOOST_FIXTURE_TEST_CASE(LargeValues_HandledCorrectly, SimulationTableFileFixture)
+{
+    SimulationTable table;
+    constexpr unsigned max = std::numeric_limits<unsigned>::max();
+    table.addEntry({max,
+                    "large_comp",
+                    "large_var",
+                    max,
+                    max,
+                    max,
+                    std::numeric_limits<double>::max(),
+                    MipBasisStatus::BASIC});
+    simulation_table_writer.writeTable(table);
+
+    const std::string content = readFileContent(out_file_path);
+    const std::string maxString = std::to_string(max);
+    const std::string prefix = maxString + ",large_comp,large_var," + maxString + "," + maxString
+                               + "," + maxString + ",";
+    const auto valueStart = content.find(prefix);
+    BOOST_REQUIRE(valueStart != std::string::npos);
+    BOOST_CHECK_EQUAL(std::stod(content.substr(valueStart + prefix.size())),
+                      std::numeric_limits<double>::max());
+}
+
+BOOST_FIXTURE_TEST_CASE(DoubleValues_PrecisionBoundaries, SimulationTableFileFixture)
+{
+    const std::vector<double> values = {0.0,
+                                        -0.0,
+                                        std::numeric_limits<double>::min(),
+                                        std::numeric_limits<double>::max(),
+                                        std::numeric_limits<double>::epsilon(),
+                                        1.0 / 3.0,
+                                        1e-10,
+                                        1e10,
+                                        std::numeric_limits<double>::infinity(),
+                                        -std::numeric_limits<double>::infinity()};
+    SimulationTable table;
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+        table.addEntry({static_cast<unsigned>(i),
+                        "comp",
+                        "var",
+                        std::nullopt,
+                        std::nullopt,
+                        0,
+                        values[i],
+                        MipBasisStatus::BASIC});
+    }
+
+    auto parquetPath = out_file_path;
+    parquetPath.replace_extension(".parquet");
+    SimulationTableWriter(parquetPath, TableFormat::Parquet).writeTable(table);
+    std::shared_ptr<arrow::io::ReadableFile> infile;
+    PARQUET_ASSIGN_OR_THROW(infile, arrow::io::ReadableFile::Open(parquetPath.string()));
+    std::unique_ptr<parquet::arrow::FileReader> reader;
+    PARQUET_ASSIGN_OR_THROW(reader, parquet::arrow::OpenFile(infile, arrow::default_memory_pool()));
+    std::shared_ptr<arrow::Table> result;
+    PARQUET_ASSIGN_OR_THROW(result, reader->ReadTable());
+    BOOST_REQUIRE_EQUAL(result->num_rows(), values.size());
+    const auto column = result->GetColumnByName("value");
+    BOOST_REQUIRE(column);
+    size_t i = 0;
+    for (const auto& chunk: column->chunks())
+    {
+        const auto actual = std::static_pointer_cast<arrow::DoubleArray>(chunk);
+        for (int64_t j = 0; j < actual->length(); ++j, ++i)
+        {
+            BOOST_REQUIRE(i < values.size());
+            BOOST_CHECK(!actual->IsNull(j));
+            BOOST_CHECK_EQUAL(actual->Value(j), values[i]);
+            BOOST_CHECK_EQUAL(std::signbit(actual->Value(j)), std::signbit(values[i]));
+        }
+    }
+    BOOST_CHECK_EQUAL(i, values.size());
+    reader.reset();
+    PARQUET_THROW_NOT_OK(infile->Close());
+    fs::remove(parquetPath);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
