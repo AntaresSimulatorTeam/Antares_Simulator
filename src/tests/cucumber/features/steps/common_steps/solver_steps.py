@@ -156,6 +156,17 @@ def empty_input_series(context, series_file):
     file_path.parent.mkdir(parents=True, exist_ok=True)
     file_path.write_text("")
 
+@given('the simulation runs from day {first:d} to day {last:d}')
+def set_simulation_days(context, first, last):
+    """Set `simulation.start` / `simulation.end` in generaldata.ini. Use it on a *copy* of a study."""
+    assert hasattr(context, "tmp_workdir"), (
+        "This step modifies settings; load the study with "
+        "'Given the solver study path is a copy of \"...\"'"
+    )
+    context.sih.set_parameter_value("simulation.start", str(first), "general")
+    context.sih.set_parameter_value("simulation.end", str(last), "general")
+
+
 @given('the linear solver is {solver_name}')
 def set_linear_solver(context, solver_name):
     context.config.userdata["linear-solver"] = solver_name
