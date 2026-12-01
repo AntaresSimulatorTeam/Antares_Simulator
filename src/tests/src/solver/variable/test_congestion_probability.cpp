@@ -5,6 +5,7 @@
 #define WIN32_LEAN_AND_MEAN
 
 #include <limits>
+#include <memory>
 
 #include <boost/test/unit_test.hpp>
 
@@ -50,9 +51,9 @@ struct Fixture
         state.ntc.CapaciteEffectiveOrigineVersExtremite = {directCapacity};
         state.ntc.CapaciteEffectiveExtremiteVersOrigine = {indirectCapacity};
         variable.hourForEachLink(state, 0);
-        BOOST_CHECK_EQUAL(variable.retrieveRawHourlyValuesForCurrentYear(0, 0)[192],
+        BOOST_CHECK_EQUAL(variable.retrieveRawHourlyValuesForCurrentYear(0, 0)[state.hourInTheYear],
                           expectedDirect);
-        BOOST_CHECK_EQUAL(variable.retrieveRawHourlyValuesForCurrentYear(1, 0)[192],
+        BOOST_CHECK_EQUAL(variable.retrieveRawHourlyValuesForCurrentYear(1, 0)[state.hourInTheYear],
                           expectedIndirect);
     }
 
@@ -103,6 +104,53 @@ BOOST_AUTO_TEST_CASE(missing_effective_capacities_fall_back_to_legacy_ntc)
     state.ntc.CapaciteEffectiveExtremiteVersOrigine.clear();
     variable.hourForEachLink(state, 0);
     BOOST_CHECK_EQUAL(variable.retrieveRawHourlyValuesForCurrentYear(1, 0)[192], 50.);
+}
+
+BOOST_AUTO_TEST_CASE(legacy_congestion_matches_time_series_lookup)
+{
+    link.timeseriesNumbers.reset(2);
+    link.timeseriesNumbers[0] = 1;
+    link.timeseriesNumbers[1] = 0;
+    link.directCapacities.reset(2, 194);
+    link.indirectCapacities.reset(2, 194);
+    for (unsigned series = 0; series < 2; ++series)
+    {
+        link.directCapacities[series][192] = 60. + 20. * series;
+        link.directCapacities[series][193] = 100. + 20. * series;
+        link.indirectCapacities[series][192] = 90. + 20. * series;
+        link.indirectCapacities[series][193] = 130. + 20. * series;
+    }
+
+    constexpr double tolerance = 10e-6;
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    for (unsigned year = 0; year < 2; ++year)
+    {
+        for (unsigned hour = 192; hour < 194; ++hour)
+        {
+            state.year = year;
+            state.hourInTheYear = hour;
+            state.hourInTheWeek = hour - 168;
+            // Same column-based copy as the weekly problem loader.
+            state.ntc.ValeurDeNTCOrigineVersExtremite[0] = link.directCapacities.getColumn(
+              year)[hour];
+            state.ntc.ValeurDeNTCExtremiteVersOrigine[0] = link.indirectCapacities.getColumn(
+              year)[hour];
+
+            const double direct = link.directCapacities.getCoefficient(year, hour);
+            const double indirect = link.indirectCapacities.getCoefficient(year, hour);
+            for (double flow: {direct, direct - tolerance, -indirect, -indirect + tolerance})
+            {
+                BOOST_TEST_CONTEXT("year=" << year << ", hour=" << hour << ", flow=" << flow)
+                {
+                    check(flow,
+                          nan,
+                          nan,
+                          flow > direct - tolerance ? 50. : 0.,
+                          flow < -indirect + tolerance ? 50. : 0.);
+                }
+            }
+        }
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()
