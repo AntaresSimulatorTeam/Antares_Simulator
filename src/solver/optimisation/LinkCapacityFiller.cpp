@@ -3,6 +3,7 @@
 
 #include "antares/solver/optimisation/LinkCapacityFiller.h"
 
+#include <algorithm>
 #include <fmt/format.h>
 
 #include "antares/exception/RuntimeError.hpp"
@@ -18,6 +19,37 @@ namespace
 {
 constexpr double hurdleCostMargin = 0.01;
 
+void enforceNonnegativeCapacity(ILinearProblem& problem,
+                                const Antares::Optimization::LinearExpression& capacity,
+                                const std::string& constraintName)
+{
+    const bool dependsOnVariables = std::ranges::any_of(capacity,
+                                                        [](const auto& term)
+                                                        { return term.second != 0.; });
+    if (!dependsOnVariables)
+    {
+        if (capacity.constant() < 0.)
+        {
+            throw Antares::Error::RuntimeError(
+              fmt::format("Link capacity must be nonnegative: '{}' evaluates to {}.",
+                          constraintName,
+                          capacity.constant()));
+        }
+        return;
+    }
+
+    auto* constraint = problem.addConstraint(-capacity.constant(),
+                                             problem.infinity(),
+                                             constraintName);
+    for (const auto& [varIndex, coefficient]: capacity)
+    {
+        if (coefficient != 0.)
+        {
+            constraint->setCoefficient(problem.getVariable(varIndex), coefficient);
+        }
+    }
+}
+
 // The constraint reads: sign * flow - capacity(x) <= capacity constant, with capacity(x) the
 // variable part of the capacity expression.
 double solvedCapacity(const IMipConstraint& constraint, int flowVariable, const ILinearProblem& pb)
@@ -30,7 +62,8 @@ double solvedCapacity(const IMipConstraint& constraint, int flowVariable, const 
             capacity -= coef * pb.getVariable(varIndex)->solutionValue();
         }
     }
-    return capacity;
+    // The LP enforces nonnegative capacities, up to solver feasibility tolerance.
+    return std::max(capacity, 0.);
 }
 
 // The capacities are read back from the capacity constraints and the dual from the flow
@@ -159,6 +192,13 @@ void LinkCapacityFiller::addComponentPortContributionToLinkCapacity(
         const int pdt = static_cast<int>(localIndex - ctx.getLocalFirstTimeStep());
         const auto hourSuffix = fmt::format("::hour<{}>",
                                             pdt + problemeHebdo_->weekInTheYear * 168);
+
+        enforceNonnegativeCapacity(pb_,
+                                   directExpression[pdt],
+                                   linkPrefix + "::DirectCapacityNonnegative" + hourSuffix);
+        enforceNonnegativeCapacity(pb_,
+                                   indirectExpression[pdt],
+                                   linkPrefix + "::IndirectCapacityNonnegative" + hourSuffix);
 
         const int directFlowIndex = variableManager_.DirectFlow(interco, pdt);
         auto* directFlow = pb_.getVariable(directFlowIndex);

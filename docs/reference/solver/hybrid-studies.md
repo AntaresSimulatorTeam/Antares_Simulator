@@ -273,10 +273,15 @@ link-capacity-connections:
 For each connected link and each timestep, the two port-field expressions replace the legacy link
 capacity bounds by constraints:
 
+- `capacity_direct >= 0` and `capacity_indirect >= 0`
 - `-capacity_indirect <= NTCDirect <= capacity_direct`
 - if hurdle-cost variables exist:
   - `0 <= IntercoDirectCost <= capacity_direct`
   - `0 <= IntercoIndirectCost <= capacity_indirect`
+
+Negative capacities that can be evaluated without decision variables are rejected when
+building the optimization problem. Variable-dependent capacities are constrained to
+be nonnegative; zero capacity is allowed.
 
 The link reference must use the legacy orientation (`from -> to`) as stored by Antares; if only the
 reverse orientation exists, the solver raises an error.
