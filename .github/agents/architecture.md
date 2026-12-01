@@ -7,14 +7,17 @@ already exists somewhere; see [State that outlives the solve](#state-that-outliv
 
 ```
 simulation (economy.cpp / adequacy.cpp)
-  -> WeeklyOptimization::solve()                      optimisation/weekly_optimization.cpp
-     -> OPT_OptimisationLineaire                      optimisation/opt_optimisation_lineaire.cpp
-        -> runWeeklyOptimization: loop over intervals (1 for weekly, 7 for daily)
-           1. bounds / right-hand side / costs        opt_gestion_des_*.cpp   (legacy arrays)
-           2. OPT_AppelDuSimplexe                     opt_appel_solveur_lineaire.cpp
-              -> SimplexOrchestrator::solve()         optimisation/simplex/
-                 create LP -> fill LP -> export MPS -> solve (OR-Tools) -> fill sim. table
-        -> post-process list (OptPostProcessList)     optim_post_process_list.cpp
+  -> economy: WeeklyOptimization::solve(); adequacy: direct optimizer call
+     -> OPT_OptimisationHebdomadaireLineaire
+        -> ... -> OPT_OptimisationLineaire            optimisation/opt_optimisation_lineaire.cpp
+           -> runWeeklyOptimization: loop over intervals (1 for weekly, 7 for daily)
+              1. bounds / right-hand side / costs     opt_gestion_des_*.cpp (legacy arrays)
+              2. OPT_AppelDuSimplexe                  opt_appel_solveur_lineaire.cpp
+                 -> SimplexOrchestrator::solve()      optimisation/simplex/
+                    create LP -> fill LP -> export MPS -> solve (OR-Tools) -> fill sim. table
+  -> post-processing in the simulation caller after a successful solve:
+     economy: postProcessesList_[numSpace]->runAll(...)
+     adequacy: RemixHydroForAllAreas + DumpSimulationTableStage (inside simplexRunNeeded)
 ```
 
 - Up to two passes per week (`optimizationNumber` 1 and 2). State left behind is the
