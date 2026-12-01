@@ -43,18 +43,21 @@ void checkFlowOnlyBoundedByCapacityConstraints(const LINK_CAPACITY_CONSTRAINTS& 
     const auto* flow = pb.getVariable(link.flowVariable);
     if (flow->getLb() > -pb.infinity() || flow->getUb() < pb.infinity())
     {
+        // Should not happen: internal error, the user cannot act on it
         throw Antares::Error::RuntimeError(
-          fmt::format("Link capacity: flow variable '{}' is bounded by [{}, {}], the legacy "
-                      "bounds were not overridden. LinkCapacityFiller must run after LegacyFiller.",
+          fmt::format("Internal error: link capacity: flow variable '{}' is bounded by [{}, {}], "
+                      "the legacy bounds were not overridden. LinkCapacityFiller must run after "
+                      "LegacyFiller.",
                       flow->getName(),
                       flow->getLb(),
                       flow->getUb()));
     }
     if (link.direct->getCoefficient(flow) != 1. || link.indirect->getCoefficient(flow) != -1.)
     {
+        // Should not happen: internal error, the user cannot act on it
         throw Antares::Error::RuntimeError(
-          fmt::format("Link capacity: unexpected flow coefficients on the capacity constraints of "
-                      "'{}'.",
+          fmt::format("Internal error: link capacity: unexpected flow coefficients on the "
+                      "capacity constraints of '{}'.",
                       flow->getName()));
     }
 }
