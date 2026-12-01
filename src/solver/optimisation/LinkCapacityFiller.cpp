@@ -104,17 +104,6 @@ int LinkCapacityFiller::getIntercoIndex(const std::string& from, const std::stri
     {
         return it->second;
     }
-    const bool reverseExists = intercoIndex_.contains({to, from});
-    if (reverseExists)
-    {
-        throw Error::RuntimeError(
-          fmt::format("Unknown link '{} -> {}' in link capacity connection. A link with reverse "
-                      "orientation '{} -> {}' exists; use Antares lexicographical direction.",
-                      from,
-                      to,
-                      to,
-                      from));
-    }
     throw Error::RuntimeError(
       fmt::format("Unknown link '{} -> {}' in link capacity connection.", from, to));
 }

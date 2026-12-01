@@ -242,24 +242,8 @@ BOOST_AUTO_TEST_CASE(unknown_link_is_rejected)
                           Antares::Error::RuntimeError,
                           [](const Antares::Error::RuntimeError& e)
                           {
-                              const std::string msg = e.what();
-                              return (msg.find("Unknown link 'de -> fr'") != std::string::npos)
-                                     && msg.find("reverse orientation") == std::string::npos;
-                          });
-}
-
-BOOST_AUTO_TEST_CASE(link_declared_in_reverse_orientation_is_rejected_with_a_hint)
-{
-    OptimEntityContainer optimEntityContainer(linearProblem);
-    // The legacy link is fr -> de while the connection is de -> fr
-    BOOST_CHECK_EXCEPTION(setUpLink(optimEntityContainer, {"fr", "de"}),
-                          Antares::Error::RuntimeError,
-                          [](const Antares::Error::RuntimeError& e)
-                          {
-                              const std::string msg = e.what();
-                              return (msg.find("Unknown link 'de -> fr'") != std::string::npos)
-                                     && (msg.find("reverse orientation 'fr -> de'")
-                                         != std::string::npos);
+                              return (std::string(e.what()).find("Unknown link 'de -> fr'")
+                                      != std::string::npos);
                           });
 }
 
