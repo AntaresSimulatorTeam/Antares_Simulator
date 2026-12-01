@@ -5,6 +5,7 @@
 
 #include <memory>
 
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "antares/solver/optimisation/LegacyExtraOutputs.h"
@@ -16,6 +17,8 @@ using Antares::IO::Outputs::SimulationTable;
 using Antares::LinearProblem::Api::FillContext;
 using Antares::Optimization::AddLegacyExtraOutputs;
 using Antares::Optimization::DumpSimulationTableAfterPostProcess;
+using Antares::Optimization::FillLegacySimulationTable;
+using Antares::Optimization::LegacyNameMapper;
 using Antares::Optimization::LegacyVariableInfo;
 using Antares::Optimization::LegacyWeeklyBlock;
 
@@ -421,10 +424,77 @@ BOOST_AUTO_TEST_CASE(extra_output_entries_carry_block_time_and_scenario)
     const auto row = FindRow(table, "prop_cost", "area1_thermal_cluster1");
     BOOST_REQUIRE(row.has_value());
     BOOST_CHECK_EQUAL(row->block, "1");               // currentBlock (0-indexed, same as raw rows)
-    BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "168"); // weekInTheYear * 168 + pdt
+    BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "168"); // interval start + pdt
     BOOST_CHECK_EQUAL(row->blockTimeIndex, "0");      // first timestep of the block
     BOOST_CHECK_EQUAL(row->scenarioIndex, "2");
     BOOST_CHECK_EQUAL(row->basisStatus, "None");
+}
+
+namespace
+{
+// weekInTheYear counts weeks from the start of the simulation, the fill context holds hours of the
+// year: they only coincide when the simulation starts on the first day of the year.
+struct HourCase
+{
+    unsigned weekInTheYear;
+    unsigned intervalFirstHour;
+    unsigned rawPdt;
+};
+
+std::ostream& operator<<(std::ostream& os, const HourCase& c)
+{
+    return os << "week " << c.weekInTheYear << ", interval starts at hour " << c.intervalFirstHour
+              << ", pdt " << c.rawPdt;
+}
+
+const HourCase hourCases[] = {
+  {1, 168, 0}, // simulation starting on the first day, second week
+  {0, 336, 0}, // simulation starting on day 15: weekInTheYear is 0, the hour of the year is 336
+  {0, 336, 5},
+  {4, 1008, 7}, // same start, fifth simulated week
+  {1, 192, 5},  // daily intervals: second day of the week
+};
+} // namespace
+
+BOOST_DATA_TEST_CASE_F(Fixture,
+                       rows_use_the_hour_of_the_year_whatever_the_simulation_start,
+                       boost::unit_test::data::make(hourCases),
+                       hourCase)
+{
+    problem.weekInTheYear = hourCase.weekInTheYear;
+    fillContext = FillContext{0,
+                              23,
+                              hourCase.intervalFirstHour,
+                              hourCase.intervalFirstHour + 23,
+                              2};
+    problem.HeureDansLAnnee = static_cast<int>(hourCase.weekInTheYear * 168);
+
+    // Raw rows carry the variable-name time stamp: weekInTheYear * 168 + pdt
+    auto& solved = *problem.ProblemeAResoudre;
+    solved.LegacyVariablesInfo.resize(solved.NombreDeVariables);
+    solved.LegacyVariablesInfo[directFlowLink0] = LegacyVariableInfo{
+      .name = "DirectFlow",
+      .component = "area1_area2",
+      .timeIndex = hourCase.weekInTheYear * 168 + hourCase.rawPdt};
+
+    FillLegacySimulationTable(table,
+                              problem,
+                              {solved.X, solved.CoutsMarginauxDesContraintes},
+                              fillContext,
+                              LegacyNameMapper{},
+                              currentBlock);
+
+    const auto raw = FindRow(table, "flow", "area1_area2");
+    BOOST_REQUIRE(raw.has_value());
+    BOOST_CHECK_EQUAL(raw->absoluteTimeIndex,
+                      std::to_string(hourCase.intervalFirstHour + hourCase.rawPdt));
+    BOOST_CHECK_EQUAL(raw->blockTimeIndex, std::to_string(hourCase.rawPdt));
+
+    // Derived rows are emitted for the first time step of the interval
+    const auto derived = FindRow(table, "abs_flow", "area1_area2");
+    BOOST_REQUIRE(derived.has_value());
+    BOOST_CHECK_EQUAL(derived->absoluteTimeIndex, std::to_string(hourCase.intervalFirstHour));
+    BOOST_CHECK_EQUAL(derived->blockTimeIndex, "0");
 }
 
 BOOST_AUTO_TEST_CASE(imbalance_cost_combines_unsupplied_and_spilled_energy)

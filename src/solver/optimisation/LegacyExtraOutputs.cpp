@@ -189,7 +189,7 @@ void LegacyExtraOutputEmitter::emit(const std::string& output,
                                     int pdt,
                                     double value) const
 {
-    const unsigned hour = problemeHebdo_.weekInTheYear * 168 + static_cast<unsigned>(pdt);
+    const unsigned hour = fillContext_.getGlobalFirstTimeStep() + static_cast<unsigned>(pdt);
     table_.addEntry({.block = block_,
                      .component = component,
                      .output = output,
