@@ -240,8 +240,7 @@ BOOST_AUTO_TEST_CASE(unknown_link_is_rejected)
     OptimEntityContainer optimEntityContainer(linearProblem);
     BOOST_CHECK_EXCEPTION(setUpLink(optimEntityContainer, {"de", "es"}),
                           Antares::Error::RuntimeError,
-                          [](const Antares::Error::RuntimeError& e)
-                          {
+                          [](const Antares::Error::RuntimeError& e) {
                               return (std::string(e.what()).find("Unknown link 'de -> fr'")
                                       != std::string::npos);
                           });
