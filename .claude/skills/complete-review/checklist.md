@@ -3,6 +3,18 @@
 Lens used by the "Maintainer checklist" pass of the complete-review skill. Derived from recurring
 review feedback on this repository (C++20, Boost.Test, CMake/vcpkg, Python tests).
 
+### Pre-flight: does this add what already exists?
+Run first; it finds the biggest simplifications (#4087 removed `SolvedModelerProblem` and its
+retention flag, ~85 lines, duplicating `PROBLEME_HEBDO::ortoolsProblem_` and `::optimEntityContainer`).
+- For every new struct, member, flag or cache: grep for an existing holder of the same data
+  (see `.github/agents/architecture.md`, "State that outlives the solve").
+- A struct bundling members that already live elsewhere, or a copy of a value the source object
+  can return (`lp.objectiveValue()`)? Ask for removal.
+- Lifetime code (`reset()`, `retain*` flags, "never coexist" comments) without a measurement?
+- A condition recomputed here that another layer already checks (stage selection, daily-range no-op)?
+- Comments longer than the code they justify: the design is probably too heavy.
+- PR says "build and tests not run": flag it.
+
 ### Correctness (always HIGH)
 - Removed resets/initialisations causing accumulation across years (`+=` on stale data).
 - Unchecked preconditions: empty `allCapacityReservations`, null `timeSumNode->from()/to()`, negative index
