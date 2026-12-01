@@ -292,7 +292,7 @@ building the optimization problem. Variable-dependent capacities are constrained
 be nonnegative; zero capacity is allowed.
 
 The link reference must use the legacy orientation (`from -> to`) as stored by Antares; if only the
-reverse orientation exists, the solver raises an error.
+reverse orientation exists, the study is rejected at loading time.
 
 Each legacy link can have at most one link-capacity connection. Set transmission capacities to
 `enabled` on the link and to `local values` in the global parameters; ignored or infinite

@@ -164,7 +164,7 @@ Feature: link capacity connections (hybrid studies)
     And in input "system.yml" the text "      from: a\n      to: b" is replaced by "      from: b\n      to: a"
     When I run antares simulator
     Then the simulation fails
-    And the message "use Antares lexicographical direction" is reported in the logs
+    And the message "in the wrong order" is reported in the logs
 
   @short
   Scenario: Invalid study - link capacity connection to an unknown link
