@@ -45,7 +45,7 @@ Check this table, then grep (`grep -rn "<member>" src/solver`), before adding a 
 | `optimEntityContainer` | `SimplexOrchestrator::createAndFillLp` | Modeler entity -> column/row map for the last pass | same as above |
 | `modelerData` | study loading | Modeler side of the study (null if none) | LP filling, simulation tables, CSR |
 | `ProblemeAResoudre->ProblemesSpx[i]` | `SimplexOrchestrator::solve` | The `MPSolver` of interval `i` (reset on failure) | legacy result extraction, post-processes |
-| `ProblemeAResoudre->X`, `CoutsMarginauxDesContraintes` | solver | Primal values / marginal costs; **post-processes mutate legacy result structures, never `X`** | simulation-table dump reads `X` through address tables |
+| `ProblemeAResoudre->X`, `CoutsMarginauxDesContraintes` | solver | Primal values / marginal costs; **post-processes mutate legacy result structures, never `X`** | post-process simulation-table dump reads updated result slots through address tables, falling back to these arrays for entries without an address |
 
 Rules that follow:
 - One week = one `PROBLEME_HEBDO` per thread (`numSpace`). The LP/container are replaced at
