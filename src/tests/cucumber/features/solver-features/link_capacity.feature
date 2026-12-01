@@ -209,8 +209,8 @@ Feature: link capacity connections (hybrid studies)
     And the message "requires its transmission capacities to be used" is reported in the logs
 
     Examples: transmission capacities modes
-      | mode   |
-      | ignore |
+      | mode     |
+      | ignore   |
       | infinite |
 
   @short
