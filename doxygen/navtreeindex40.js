@@ -1,5 +1,12 @@
 var NAVTREEINDEX40 =
 {
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1detail_1_1AuxiliaryDataType_3_01TraitsT_00_01s7ae8a9e1ef354901ff27fa473e8a5fe0.html":[9,0,0,12,7,5,0,2],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1detail_1_1AuxiliaryDataType_3_01TraitsT_00_01s7ae8a9e1ef354901ff27fa473e8a5fe0.html#ace5d9be9f19e33ff87071acc14b67e31":[9,0,0,12,7,5,0,2,0],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1detail_1_1EmptyAuxiliaryData.html":[9,0,0,12,7,5,0,0],
+"structAntares_1_1Solver_1_1Variable_1_1Empty.html":[9,0,0,12,7,57],
+"structAntares_1_1Solver_1_1Variable_1_1IVariable_1_1Statistics.html":[9,0,0,12,7,61,0],
+"structAntares_1_1Solver_1_1Variable_1_1JoinAll_1_1Statistics.html":[9,0,0,12,7,12,0],
+"structAntares_1_1Solver_1_1Variable_1_1Links_1_1Statistics.html":[9,0,0,12,7,14,0],
 "structAntares_1_1Solver_1_1Variable_1_1PrecisionToPrintfFormat.html":[9,0,0,12,7,46],
 "structAntares_1_1Solver_1_1Variable_1_1PrecisionToPrintfFormat_3_010_01_4.html":[9,0,0,12,7,47],
 "structAntares_1_1Solver_1_1Variable_1_1PrecisionToPrintfFormat_3_011_01_4.html":[9,0,0,12,7,48],
@@ -242,12 +249,5 @@ var NAVTREEINDEX40 =
 "structCAPACITY__RESERVATION.html#a4268a5b2e75c3e16aa7c1c7245d1a123":[9,0,57,13],
 "structCAPACITY__RESERVATION.html#a6393ae822e8163501a350e46bdc6a3bc":[9,0,57,14],
 "structCAPACITY__RESERVATION.html#a795b9e4594ed209991413b293d36031c":[9,0,57,8],
-"structCAPACITY__RESERVATION.html#a87cf2bea02861a82b9497c7b2ada5bf5":[9,0,57,4],
-"structCAPACITY__RESERVATION.html#a8dabc5b986b688003ac69d29c1a4a6a9":[9,0,57,6],
-"structCAPACITY__RESERVATION.html#aa69ed9d91372b94360d4c90249a89a62":[9,0,57,7],
-"structCAPACITY__RESERVATION.html#aa756cbc5e77c5556d850c7484b3b1a33":[9,0,57,0],
-"structCAPACITY__RESERVATION.html#ab45dc1b2a7ec420e249765a319b03376":[9,0,57,3],
-"structCAPACITY__RESERVATION.html#ab9a09257f84e93b55a3816d77d8919bb":[9,0,57,5],
-"structCAPACITY__RESERVATION.html#aba8ec1d668654bcbd311639efb87c9b5":[9,0,57,9],
-"structCAPACITY__RESERVATION.html#ad5ddf7f9eb70e107d5879c14f628f7aa":[9,0,57,10]
+"structCAPACITY__RESERVATION.html#a87cf2bea02861a82b9497c7b2ada5bf5":[9,0,57,4]
 };

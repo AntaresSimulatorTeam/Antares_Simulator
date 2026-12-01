@@ -1,5 +1,12 @@
 var NAVTREEINDEX38 =
 {
+"structAntares_1_1Optimization_1_1VariableBounds.html":[9,0,0,11,7],
+"structAntares_1_1Optimization_1_1VariableBounds.html#a03e3cbbfabe7cc02a18535fd955b7b6e":[9,0,0,11,7,0],
+"structAntares_1_1Optimization_1_1VariableBounds.html#a2212021f92d0c5922a0e698178a2b22a":[9,0,0,11,7,3],
+"structAntares_1_1Optimization_1_1VariableBounds.html#ab585fb575c38a211d9f6a9e3a4b67a71":[9,0,0,11,7,2],
+"structAntares_1_1Optimization_1_1VariableBounds.html#acb6a350257a9655e941067a3383a4041":[9,0,0,11,7,1],
+"structAntares_1_1ScenarioGroupParser_1_1Line.html":[9,0,0,31,0],
+"structAntares_1_1ScenarioGroupParser_1_1Line.html#a6c7b44ff33b68ee45d35bb2374ec2f4f":[9,0,0,31,0,2],
 "structAntares_1_1ScenarioGroupParser_1_1Line.html#aa916761057fc5e3ee82ade8d4d354416":[9,0,0,31,0,0],
 "structAntares_1_1ScenarioGroupParser_1_1Line.html#adaedb692c41c436902463305dce21a0e":[9,0,0,31,0,1],
 "structAntares_1_1Solver_1_1ConstantDataFromAntares.html":[9,0,0,12,30],
@@ -242,12 +249,5 @@ var NAVTREEINDEX38 =
 "structAntares_1_1Solver_1_1Variable_1_1ContainerScopeDefaults.html#ac5d79dc9cd6168df1e817d874355d72b":[9,0,0,12,7,15,7],
 "structAntares_1_1Solver_1_1Variable_1_1ContainerScopeDefaults.html#acb80c7cf57141bc2e37eff31605bffe9":[9,0,0,12,7,15,4],
 "structAntares_1_1Solver_1_1Variable_1_1ContainerScopeDefaults.html#ad5aed74d33b96e98964c2fa79e605b4f":[9,0,0,12,7,15,3],
-"structAntares_1_1Solver_1_1Variable_1_1Container_1_1List_1_1Statistics.html":[9,0,0,12,7,3,0,0],
-"structAntares_1_1Solver_1_1Variable_1_1Container_1_1TupleVariableList_1_1Statistics.html":[9,0,0,12,7,3,1,0],
-"structAntares_1_1Solver_1_1Variable_1_1DummyVariable_1_1Statistics.html":[9,0,0,12,7,63,0],
-"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1AvailableDispatchGenTraits.html":[9,0,0,12,7,5,18],
-"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1AvailableDispatchGenTraits.html#a3c0cf99bebe4f56a06b51738115ebf8f":[9,0,0,12,7,5,18,1],
-"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1AvailableDispatchGenTraits.html#af75c02a2e70bcba45ecf048967871dc0":[9,0,0,12,7,5,18,0],
-"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1BalanceTraits.html":[9,0,0,12,7,5,19],
-"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1BalanceTraits.html#a89a21436553dddcd195ca7a677421dce":[9,0,0,12,7,5,19,0]
+"structAntares_1_1Solver_1_1Variable_1_1Container_1_1List_1_1Statistics.html":[9,0,0,12,7,3,0,0]
 };

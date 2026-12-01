@@ -400,6 +400,10 @@ std::shared_ptr&lt; <a class="el" href="classAntares_1_1LinearProblem_1_1OptimEn
 std::shared_ptr&lt; <a class="el" href="classAntares_1_1LinearProblem_1_1Api_1_1ILinearProblem.html">Antares::LinearProblem::Api::ILinearProblem</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structPROBLEME__HEBDO.html#a4755c69f335ebff029b34bbfec7a06a8">ortoolsProblem_</a></td></tr>
 <tr class="memdesc:a4755c69f335ebff029b34bbfec7a06a8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Keeps the LP alive so optimEntityContainer's reference remains valid. <br /></td></tr>
 <tr class="separator:a4755c69f335ebff029b34bbfec7a06a8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3f1c04d0644470beb86aac4b40bb41b9"><td class="memItemLeft" align="right" valign="top"><a id="a3f1c04d0644470beb86aac4b40bb41b9"></a>
+std::vector&lt; <a class="el" href="structLINK__CAPACITY__CONSTRAINTS.html">LINK_CAPACITY_CONSTRAINTS</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structPROBLEME__HEBDO.html#a3f1c04d0644470beb86aac4b40bb41b9">linkCapacityConstraints</a></td></tr>
+<tr class="memdesc:a3f1c04d0644470beb86aac4b40bb41b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Link capacity constraints of the LP being solved, pointing into ortoolsProblem_. Read after the solve to report the effective NTC and its dual on legacy link outputs. Must be cleared before ortoolsProblem_ is reassigned or destroyed (SimplexOrchestrator does it, and LpFiller::fillLinearProblem again before filling). <br /></td></tr>
+<tr class="separator:a3f1c04d0644470beb86aac4b40bb41b9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <hr/>The documentation for this struct was generated from the following file:<ul>
 <li>src/solver/simulation/include/antares/solver/simulation/<a class="el" href="sim__structure__probleme__economique_8h_source.html">sim_structure_probleme_economique.h</a></li>

@@ -1,5 +1,7 @@
 var NAVTREEINDEX1 =
 {
+"MPSGenerator_8cpp.html#a3f99b6f7324a873f9a3c0a649da2bb4a":[8,0,0,8,1,30],
+"MPSGenerator_8cpp.html#a4200b5dde2cfe0484f2ddb75bf19e356":[8,0,0,8,1,17],
 "MPSGenerator_8cpp.html#a8ee6a048018ca43bf81a0e60f5b4d27c":[8,0,0,8,1,36],
 "MPSGenerator_8cpp.html#aa2c4dc41f52f0af5151dca29393fff5a":[8,0,0,8,1,29],
 "MPSGenerator_8h_source.html":[10,0,0,3,2,0,0,0,0,3],
@@ -12,8 +14,8 @@ var NAVTREEINDEX1 =
 "MinGenerationScaling_8h_source.html":[10,0,0,8,1,0,0,0,0,2,4],
 "MinHydroPower_8h_source.html":[10,0,0,8,6,1,0,0,0,1,41],
 "MinMaxHydroPowerGroup_8h_source.html":[10,0,0,8,6,1,0,0,0,1,42],
-"MipDetection_8h.html#acdb7584e1806b2d8281917fccc137257":[8,0,0,13,49],
-"MipDetection_8h_source.html":[10,0,0,8,6,1,0,0,0,17],
+"MipDetection_8h.html#acdb7584e1806b2d8281917fccc137257":[8,0,0,13,51],
+"MipDetection_8h_source.html":[10,0,0,8,6,1,0,0,0,18],
 "ModelerData_8h.html#a225630154f1454775082506f46929b41":[8,0,0,15,38],
 "ModelerData_8h.html#a3807237afb7d19474c651c800a1277ea":[8,0,0,15,41],
 "ModelerData_8h.html#a3807237afb7d19474c651c800a1277eaacb392e76c12ad269c58036cd69360673":[8,0,0,15,41,0],
@@ -66,8 +68,8 @@ var NAVTREEINDEX1 =
 "PrepareInflows_8h_source.html":[10,0,0,8,1,0,0,0,0,2,5],
 "PrintVisitor_8h.html#ab5ded562bde75e4a3dd84cca95675982":[8,0,0,7,1,43],
 "PrintVisitor_8h_source.html":[10,0,0,2,1,0,0,2,8],
-"ProblemMatrixEssential_8h_source.html":[10,0,0,8,6,1,0,0,0,32],
-"QuadraticProblemMatrix_8h_source.html":[10,0,0,8,6,1,0,0,0,33],
+"ProblemMatrixEssential_8h_source.html":[10,0,0,8,6,1,0,0,0,33],
+"QuadraticProblemMatrix_8h_source.html":[10,0,0,8,6,1,0,0,0,34],
 "RampingDecreaseRate_8h_source.html":[10,0,0,8,6,1,0,0,0,1,58],
 "RampingIncreaseDecreaseRateGroup_8h_source.html":[10,0,0,8,6,1,0,0,0,1,59],
 "RampingIncreaseRate_8h_source.html":[10,0,0,8,6,1,0,0,0,1,60],
@@ -168,10 +170,10 @@ var NAVTREEINDEX1 =
 "SymmetryReserveParticipation_8h_source.html":[10,0,0,8,6,1,0,0,0,1,75],
 "TPlusNode_8h_source.html":[10,0,0,2,1,0,0,1,24],
 "TSnumberData_8h_source.html":[10,0,0,4,0,25,0,0,0,7,20],
-"ThermalCapacityFiller_8h_source.html":[10,0,0,8,6,1,0,0,0,34],
+"ThermalCapacityFiller_8h_source.html":[10,0,0,8,6,1,0,0,0,35],
 "ThermalReserveParticipation_8h_source.html":[10,0,0,8,6,1,0,0,0,1,76],
 "ThermalTSNumberData_8h_source.html":[10,0,0,4,0,25,0,0,0,7,19],
-"TimeDependentLinearExpression_8h.html#a2ee21c86960b2d7fb5ca86724ec77fd0":[8,0,0,13,41],
+"TimeDependentLinearExpression_8h.html#a2ee21c86960b2d7fb5ca86724ec77fd0":[8,0,0,13,43],
 "TimeDependentLinearExpression_8h_source.html":[10,0,0,8,5,0,0,0,0,9],
 "TimeIndexNode_8h_source.html":[10,0,0,2,1,0,0,1,21],
 "TimeShiftNode_8h_source.html":[10,0,0,2,1,0,0,1,22],
@@ -247,7 +249,5 @@ var NAVTREEINDEX1 =
 "application_8h_source.html":[10,0,0,8,0,0,0,0,0],
 "apply-scenario_8cpp.html#a9f5b822061e0b668bb406bc3db2c8d26":[8,0,0,15,44],
 "apply-scenario_8h_source.html":[10,0,0,8,8,0,0,0,0,3],
-"applyToMatrix_8hxx.html#a30244e2def33555914ab5a68ec3a3703":[8,0,0,4,3,21],
-"applyToMatrix_8hxx.html#a31f4bf9a5e1d1b4f96ab5ae02ba37182":[8,0,0,4,3,19],
-"applyToMatrix_8hxx.html#a8c15920b541fc6748d8bee92ad9c049f":[8,0,0,4,3,18]
+"applyToMatrix_8hxx.html#a30244e2def33555914ab5a68ec3a3703":[8,0,0,4,3,21]
 };

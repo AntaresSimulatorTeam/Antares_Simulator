@@ -1,5 +1,12 @@
 var NAVTREEINDEX17 =
 {
+"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1ReserveParticipationByDispatchableOnUnitsPlant.html#a18e3de917a20e9503ff842a5f142ceae":[9,0,0,12,7,5,1,4,7],
+"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1ReserveParticipationByDispatchableOnUnitsPlant.html#a307f8905a2b263e448085fd4599ddd23":[9,0,0,12,7,5,1,4,8],
+"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1ReserveParticipationByDispatchableOnUnitsPlant.html#a496de893790a83fdf91e8e34ede3e109":[9,0,0,12,7,5,1,4,1],
+"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1ReserveParticipationByDispatchableOnUnitsPlant.html#a9a387be663ffda277992860575f822a8":[9,0,0,12,7,5,1,4,6],
+"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1ReserveParticipationByDispatchableOnUnitsPlant.html#ab9ec42897741568ba998756a2dbbbe52":[9,0,0,12,7,5,1,4,3],
+"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1ReserveParticipationByDispatchableOnUnitsPlant.html#ad221eaad596236fd31b4267bbe3898b8":[9,0,0,12,7,5,1,4,0],
+"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1ReserveParticipationByDispatchableOnUnitsPlant.html#ae42f192304e70c1eb8a3e9fe58d933d2":[9,0,0,12,7,5,1,4,4],
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1ReserveParticipationByDispatchableOnUnitsPlant.html#af248a288f729f01f908d8005bf043d61":[9,0,0,12,7,5,1,4,5],
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1ReserveParticipationByHydro.html":[9,0,0,12,7,5,1,5],
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1ReserveParticipationByHydro.html#a18e3de917a20e9503ff842a5f142ceae":[9,0,0,12,7,5,1,5,7],
@@ -242,12 +249,5 @@ var NAVTREEINDEX17 =
 "classAntares_1_1Solver_1_1Variable_1_1IntermediateValues.html#ade98373f7d78dd65f18947cc28edb746":[9,0,0,12,7,58,13],
 "classAntares_1_1Solver_1_1Variable_1_1IntermediateValues.html#af4b9f95d680693e676879f67da048c8d":[9,0,0,12,7,58,3],
 "classAntares_1_1Solver_1_1Variable_1_1IntermediateValues.html#af529b115463afe6ded35fdc8b81bc363":[9,0,0,12,7,58,23],
-"classAntares_1_1Solver_1_1Variable_1_1IntermediateValues.html#afa13bb27014386894d7af4c8aa98ba2f":[9,0,0,12,7,58,2],
-"classAntares_1_1Solver_1_1Variable_1_1JoinAll.html":[9,0,0,12,7,12],
-"classAntares_1_1Solver_1_1Variable_1_1JoinAll.html#a176422ea29c29aa6fadfd8c857aca26f":[9,0,0,12,7,12,7],
-"classAntares_1_1Solver_1_1Variable_1_1JoinAll.html#a1e952aea15d7690545fe8a76cb1b8e3a":[9,0,0,12,7,12,1],
-"classAntares_1_1Solver_1_1Variable_1_1JoinAll.html#a2dc6c3585cb8e48b6e01d0b69fb96055":[9,0,0,12,7,12,8],
-"classAntares_1_1Solver_1_1Variable_1_1JoinAll.html#a324a9c37603e07cc7222ac77537cf3d2":[9,0,0,12,7,12,23],
-"classAntares_1_1Solver_1_1Variable_1_1JoinAll.html#a388e90ba82f4f3c51d980e12861574da":[9,0,0,12,7,12,13],
-"classAntares_1_1Solver_1_1Variable_1_1JoinAll.html#a51d5f3e2b44818818be1371b1881ecbe":[9,0,0,12,7,12,19]
+"classAntares_1_1Solver_1_1Variable_1_1IntermediateValues.html#afa13bb27014386894d7af4c8aa98ba2f":[9,0,0,12,7,58,2]
 };

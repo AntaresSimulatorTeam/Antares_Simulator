@@ -1,5 +1,12 @@
 var NAVTREEINDEX37 =
 {
+"structAntares_1_1Expressions_1_1Visitors_1_1SafeDivides.html":[9,0,0,6,1,8],
+"structAntares_1_1Expressions_1_1Visitors_1_1SafeDivides.html#a4613499a02cc557e9dcb71f3478fec68":[9,0,0,6,1,8,0],
+"structAntares_1_1Expressions_1_1Visitors_1_1SafeDivides.html#a90819b18926bb75109e000f2d413e189":[9,0,0,6,1,8,1],
+"structAntares_1_1IO_1_1Inputs_1_1YmlModel_1_1AreaConnection.html":[9,0,0,7,0,3,9],
+"structAntares_1_1IO_1_1Inputs_1_1YmlModel_1_1AreaConnection.html#a02f7696cba2f875d3e32280b7746306a":[9,0,0,7,0,3,9,1],
+"structAntares_1_1IO_1_1Inputs_1_1YmlModel_1_1AreaConnection.html#a044c1a4878754738f921bdd73218c5c7":[9,0,0,7,0,3,9,3],
+"structAntares_1_1IO_1_1Inputs_1_1YmlModel_1_1AreaConnection.html#a14b632d44ca7592b1c0e9669a21ca582":[9,0,0,7,0,3,9,2],
 "structAntares_1_1IO_1_1Inputs_1_1YmlModel_1_1AreaConnection.html#ae260e569932847e19963e2b886ef1242":[9,0,0,7,0,3,9,0],
 "structAntares_1_1IO_1_1Inputs_1_1YmlModel_1_1Constraint.html":[9,0,0,7,0,3,5],
 "structAntares_1_1IO_1_1Inputs_1_1YmlModel_1_1Constraint.html#a74dacec4631e9143b3bbf2f6598d6122":[9,0,0,7,0,3,5,0],
@@ -242,12 +249,5 @@ var NAVTREEINDEX37 =
 "structAntares_1_1Optimization_1_1SingleOptimOptions.html#a2550791a102cbf59684a5e755ccbdd0e":[9,0,0,11,0,4],
 "structAntares_1_1Optimization_1_1SingleOptimOptions.html#a3e56bcee6a67d46a95748953e277e61e":[9,0,0,11,0,1],
 "structAntares_1_1Optimization_1_1SingleOptimOptions.html#a632d6b77fdd5899c52becbd4fd5458a3":[9,0,0,11,0,2],
-"structAntares_1_1Optimization_1_1SingleOptimOptions.html#ac885da742f60c2e8fca9ed4b5e550be9":[9,0,0,11,0,0],
-"structAntares_1_1Optimization_1_1VariableBounds.html":[9,0,0,11,7],
-"structAntares_1_1Optimization_1_1VariableBounds.html#a03e3cbbfabe7cc02a18535fd955b7b6e":[9,0,0,11,7,0],
-"structAntares_1_1Optimization_1_1VariableBounds.html#a2212021f92d0c5922a0e698178a2b22a":[9,0,0,11,7,3],
-"structAntares_1_1Optimization_1_1VariableBounds.html#ab585fb575c38a211d9f6a9e3a4b67a71":[9,0,0,11,7,2],
-"structAntares_1_1Optimization_1_1VariableBounds.html#acb6a350257a9655e941067a3383a4041":[9,0,0,11,7,1],
-"structAntares_1_1ScenarioGroupParser_1_1Line.html":[9,0,0,31,0],
-"structAntares_1_1ScenarioGroupParser_1_1Line.html#a6c7b44ff33b68ee45d35bb2374ec2f4f":[9,0,0,31,0,2]
+"structAntares_1_1Optimization_1_1SingleOptimOptions.html#ac885da742f60c2e8fca9ed4b5e550be9":[9,0,0,11,0,0]
 };

@@ -1030,6 +1030,7 @@ var namespaces_dup =
         [ "LegacyNameMapper", "classAntares_1_1Optimization_1_1LegacyNameMapper.html", "classAntares_1_1Optimization_1_1LegacyNameMapper" ],
         [ "LegacyOrtoolsLinearProblem", "classAntares_1_1Optimization_1_1LegacyOrtoolsLinearProblem.html", "classAntares_1_1Optimization_1_1LegacyOrtoolsLinearProblem" ],
         [ "LegacyVariableInfo", "structAntares_1_1Optimization_1_1LegacyVariableInfo.html", "structAntares_1_1Optimization_1_1LegacyVariableInfo" ],
+        [ "LinkCapacityFiller", "classAntares_1_1Optimization_1_1LinkCapacityFiller.html", "classAntares_1_1Optimization_1_1LinkCapacityFiller" ],
         [ "ThermalCapacityFiller", "classAntares_1_1Optimization_1_1ThermalCapacityFiller.html", "classAntares_1_1Optimization_1_1ThermalCapacityFiller" ],
         [ "WeeklyOptimization", "classAntares_1_1Optimization_1_1WeeklyOptimization.html", "classAntares_1_1Optimization_1_1WeeklyOptimization" ],
         [ "BasisStatusImpl", "classAntares_1_1Optimization_1_1BasisStatusImpl.html", "classAntares_1_1Optimization_1_1BasisStatusImpl" ],
@@ -1044,6 +1045,7 @@ var namespaces_dup =
           [ "Always", "libs_2antares_2optimization-options_2include_2antares_2optimization-options_2options_8h.html#a4752b5008c7d11307de6a4cea8e4c64ea68eec46437c384d8dad18d5464ebc35c", null ]
         ] ],
         [ "AddLegacyExtraOutputs", "LegacyExtraOutputs_8h.html#a5310d1b9f2d7a1ab18e3b64d8e4054b7", null ],
+        [ "applyLinkCapacityResults", "LinkCapacityFiller_8h.html#ab1ca040c592c5a20eb7dd55e79501ca3", null ],
         [ "applyOperation", "LinearExpression_8h.html#ae0afdb45eb93e24332629b1b32ae10c3", null ],
         [ "applyOperation", "TimeDependentLinearExpression_8h.html#a2ee21c86960b2d7fb5ca86724ec77fd0", null ],
         [ "balanceConstraintIndices", "ComponentToAreaConnectionFiller_8cpp.html#a70b02987bc0443abb2f9fba61f119869", null ],

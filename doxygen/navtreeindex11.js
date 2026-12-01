@@ -1,5 +1,7 @@
 var NAVTREEINDEX11 =
 {
+"classAntares_1_1LinearProblem_1_1Api_1_1LinearProblemBuilder.html":[9,0,0,8,0,9],
+"classAntares_1_1LinearProblem_1_1Api_1_1LinearProblemBuilder.html#ac0d2bdb1758b02ac6c98e2449012626b":[9,0,0,8,0,9,1],
 "classAntares_1_1LinearProblem_1_1Api_1_1LinearProblemBuilder.html#af063ef64fb591185a9302ea891b563e6":[9,0,0,8,0,9,0],
 "classAntares_1_1LinearProblem_1_1Api_1_1LinearProblemFiller.html":[9,0,0,8,0,10],
 "classAntares_1_1LinearProblem_1_1Api_1_1LinearProblemFiller.html#a19ef455616d3c74c22fadc71ae9a3e4d":[9,0,0,8,0,10,3],
@@ -247,7 +249,5 @@ var NAVTREEINDEX11 =
 "classAntares_1_1LinearProblem_1_1OptimEntityContainer.html#a65abd203eff7078bfea8edf600774b1e":[9,0,0,8,5,5],
 "classAntares_1_1LinearProblem_1_1OptimEntityContainer.html#a9fcc41156e66c9db0d54434a6c272d20":[9,0,0,8,5,8],
 "classAntares_1_1LinearProblem_1_1OptimEntityContainer.html#ac09ea60e15255c9c46eb72a5f4e001eb":[9,0,0,8,5,3],
-"classAntares_1_1LinearProblem_1_1OptimEntityContainer.html#acc82f85813954363eeb28049eb494576":[9,0,0,8,5,11],
-"classAntares_1_1LinearProblem_1_1OptimEntityContainer.html#ad619bd1d45731de96e8accb5c66ea158":[9,0,0,8,5,6],
-"classAntares_1_1LinearProblem_1_1OptimEntityContainer.html#ad72c5d8e361a5a5a23b2544faa949839":[9,0,0,8,5,9]
+"classAntares_1_1LinearProblem_1_1OptimEntityContainer.html#acc82f85813954363eeb28049eb494576":[9,0,0,8,5,11]
 };

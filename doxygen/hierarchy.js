@@ -861,8 +861,10 @@ var hierarchy =
       [ "Antares::LinearProblem::ComponentFiller", "classAntares_1_1LinearProblem_1_1ComponentFiller.html", null ],
       [ "Antares::Optimization::ComponentToAreaConnectionFiller", "classAntares_1_1Optimization_1_1ComponentToAreaConnectionFiller.html", null ],
       [ "Antares::Optimization::LegacyFiller", "classAntares_1_1Optimization_1_1LegacyFiller.html", null ],
+      [ "Antares::Optimization::LinkCapacityFiller", "classAntares_1_1Optimization_1_1LinkCapacityFiller.html", null ],
       [ "Antares::Optimization::ThermalCapacityFiller", "classAntares_1_1Optimization_1_1ThermalCapacityFiller.html", null ]
     ] ],
+    [ "LINK_CAPACITY_CONSTRAINTS", "structLINK__CAPACITY__CONSTRAINTS.html", null ],
     [ "Antares::IO::Inputs::YmlSystem::LinkCapacityConnection", "structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1LinkCapacityConnection.html", null ],
     [ "Antares::ModelerStudy::SystemModel::LinkCapacityConnectionFields", "structAntares_1_1ModelerStudy_1_1SystemModel_1_1LinkCapacityConnectionFields.html", null ],
     [ "Antares::IO::Inputs::YmlSystem::LinkComponent", "structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1LinkComponent.html", null ],

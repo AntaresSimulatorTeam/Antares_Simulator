@@ -35,6 +35,7 @@ var structPROBLEME__HEBDO =
     [ "IndexSuivantIntercoOrigine", "structPROBLEME__HEBDO.html#add9542cebc75248e272c90cede2375fb", null ],
     [ "InputGenerationOfArea", "structPROBLEME__HEBDO.html#ac2b1ba57c800b76d1772ed3578d4e269", null ],
     [ "LeProblemeADejaEteInstancie", "structPROBLEME__HEBDO.html#ad4142fb598b4e07a6b3e4ce16f526a13", null ],
+    [ "linkCapacityConstraints", "structPROBLEME__HEBDO.html#a3f1c04d0644470beb86aac4b40bb41b9", null ],
     [ "MatriceDesContraintesCouplantes", "structPROBLEME__HEBDO.html#ac63bbc4fdd336961fb5cb674fc7b7dd7", null ],
     [ "modelerData", "structPROBLEME__HEBDO.html#a64d99b2be2f835fff045e788008ab599", null ],
     [ "NamedProblems", "structPROBLEME__HEBDO.html#a75f65d424a16268b992dc2ef20b81f3f", null ],
