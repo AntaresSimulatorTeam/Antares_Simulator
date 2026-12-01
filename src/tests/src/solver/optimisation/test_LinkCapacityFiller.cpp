@@ -225,7 +225,7 @@ BOOST_AUTO_TEST_CASE(unexpected_flow_coefficients_are_detected)
     auto* flow = linearProblem.lookupVariable("direct_flow_t0");
     linearProblem.lookupConstraint("LinkCapacity::from<de>::to<fr>::NTCDirectUpper::hour<0>")
       ->setCoefficient(flow, 2.);
-    linearProblem.solve(false);
+    // No solve: the check rejects the coefficients before any solution value is read
 
     BOOST_CHECK_EXCEPTION(applyLinkCapacityResults(*problemeHebdo, linearProblem, 0),
                           Antares::Error::RuntimeError,
