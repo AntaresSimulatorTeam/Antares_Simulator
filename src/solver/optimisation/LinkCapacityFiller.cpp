@@ -114,11 +114,14 @@ void LinkCapacityFiller::addComponentPortContributionToLinkCapacity(
   const std::string& portId,
   const LinkComponent& linkConnection)
 {
-    const auto fields = component.getModel()
-                          ->Ports()
-                          .at(portId)
-                          .Type()
-                          .LinkCapacityConnectionFieldIds();
+    const auto* model = component.getModel();
+    if (!model)
+    {
+        // Should not happen: internal error, the user cannot act on it
+        throw Error::RuntimeError(
+          fmt::format("Internal error: component '{}' has no model.", component.Id()));
+    }
+    const auto fields = model->Ports().at(portId).Type().LinkCapacityConnectionFieldIds();
     if (!fields.has_value())
     {
         throw Error::RuntimeError(
