@@ -275,9 +275,17 @@ capacity bounds by constraints:
 
 - `capacity_direct >= 0` and `capacity_indirect >= 0`
 - `-capacity_indirect <= NTCDirect <= capacity_direct`
-- if hurdle-cost variables exist:
-  - `0 <= IntercoDirectCost <= capacity_direct`
-  - `0 <= IntercoIndirectCost <= capacity_indirect`
+
+When hurdle-cost variables exist, the solver also replaces their bounds:
+
+- `0 <= IntercoDirectCost <= capacity_direct + 0.01 - loop_flow`
+- `0 <= IntercoIndirectCost <= capacity_indirect + 0.01 + loop_flow`
+
+Here `loop_flow` is the signed legacy loop flow for that hour (zero if loop flow is disabled).
+The offsets account for the fact that the hurdle-cost variables split the flow **net of loop
+flow** into its direct and indirect parts. The legacy 0.01 MW margin keeps the capacity shadow
+price on the net transmission capacity constraints rather than splitting it with the hurdle-cost
+bounds. The margin does not relax the bounds on `NTCDirect`.
 
 Negative capacities that can be evaluated without decision variables are rejected when
 building the optimization problem. Variable-dependent capacities are constrained to
@@ -285,6 +293,11 @@ be nonnegative; zero capacity is allowed.
 
 The link reference must use the legacy orientation (`from -> to`) as stored by Antares; if only the
 reverse orientation exists, the solver raises an error.
+
+Each legacy link can have at most one link-capacity connection. Set transmission capacities to
+`enabled` on the link and to `local values` in the global parameters; ignored or infinite
+capacities are not supported. A connected link is not treated as inactive just because its
+legacy NTC series are all zero: the component supplies its capacity.
 
 Adequacy-patch curtailment sharing uses the solved link capacities, not the replaced legacy NTC
 series.
