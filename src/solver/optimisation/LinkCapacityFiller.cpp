@@ -76,18 +76,21 @@ void checkFlowOnlyBoundedByCapacityConstraints(const LINK_CAPACITY_CONSTRAINTS& 
     const auto* flow = pb.getVariable(link.flowVariable);
     if (flow->getLb() > -pb.infinity() || flow->getUb() < pb.infinity())
     {
+        // Should not happen: internal error, the user cannot act on it
         throw Antares::Error::RuntimeError(
-          fmt::format("Link capacity: flow variable '{}' is bounded by [{}, {}], the legacy "
-                      "bounds were not overridden. LinkCapacityFiller must run after LegacyFiller.",
+          fmt::format("Internal error: link capacity: flow variable '{}' is bounded by [{}, {}], "
+                      "the legacy bounds were not overridden. LinkCapacityFiller must run after "
+                      "LegacyFiller.",
                       flow->getName(),
                       flow->getLb(),
                       flow->getUb()));
     }
     if (link.direct->getCoefficient(flow) != 1. || link.indirect->getCoefficient(flow) != -1.)
     {
+        // Should not happen: internal error, the user cannot act on it
         throw Antares::Error::RuntimeError(
-          fmt::format("Link capacity: unexpected flow coefficients on the capacity constraints of "
-                      "'{}'.",
+          fmt::format("Internal error: link capacity: unexpected flow coefficients on the "
+                      "capacity constraints of '{}'.",
                       flow->getName()));
     }
 }
@@ -107,6 +110,15 @@ LinkCapacityFiller::LinkCapacityFiller(PROBLEME_HEBDO* problemeHebdo,
     scenarioGroupRepo_(scenarioGroupRepo),
     variableManager_(VariableManagerFromProblemHebdo(problemeHebdo))
 {
+    // NomsDesPays holds the lowercase area ids, like the link capacity connection ends
+    for (uint32_t interco = 0; interco < problemeHebdo_->NombreDInterconnexions; ++interco)
+    {
+        const auto& fromArea = problemeHebdo_->NomsDesPays
+                                 [problemeHebdo_->PaysOrigineDeLInterconnexion[interco]];
+        const auto& toArea = problemeHebdo_->NomsDesPays
+                               [problemeHebdo_->PaysExtremiteDeLInterconnexion[interco]];
+        intercoIndex_.try_emplace({fromArea, toArea}, static_cast<int>(interco));
+    }
 }
 
 void LinkCapacityFiller::addVariables(const FillContext&)
@@ -121,23 +133,11 @@ void LinkCapacityFiller::addObjectives(const FillContext&)
 
 int LinkCapacityFiller::getIntercoIndex(const std::string& from, const std::string& to) const
 {
-    bool reverseExists = false;
-    for (uint32_t interco = 0; interco < problemeHebdo_->NombreDInterconnexions; ++interco)
+    if (const auto it = intercoIndex_.find({from, to}); it != intercoIndex_.end())
     {
-        // Area ids and link capacity connection ends are both lowercase
-        const auto& fromArea = problemeHebdo_->NomsDesPays
-                                 [problemeHebdo_->PaysOrigineDeLInterconnexion[interco]];
-        const auto& toArea = problemeHebdo_->NomsDesPays
-                               [problemeHebdo_->PaysExtremiteDeLInterconnexion[interco]];
-        if (fromArea == from && toArea == to)
-        {
-            return static_cast<int>(interco);
-        }
-        if (fromArea == to && toArea == from)
-        {
-            reverseExists = true;
-        }
+        return it->second;
     }
+    const bool reverseExists = intercoIndex_.contains({to, from});
     if (reverseExists)
     {
         throw Error::RuntimeError(
@@ -158,11 +158,14 @@ void LinkCapacityFiller::addComponentPortContributionToLinkCapacity(
   const std::string& portId,
   const LinkComponent& linkConnection)
 {
-    const auto fields = component.getModel()
-                          ->Ports()
-                          .at(portId)
-                          .Type()
-                          .LinkCapacityConnectionFieldIds();
+    const auto* model = component.getModel();
+    if (!model)
+    {
+        // Should not happen: internal error, the user cannot act on it
+        throw Error::RuntimeError(
+          fmt::format("Internal error: component '{}' has no model.", component.Id()));
+    }
+    const auto fields = model->Ports().at(portId).Type().LinkCapacityConnectionFieldIds();
     if (!fields.has_value())
     {
         throw Error::RuntimeError(
