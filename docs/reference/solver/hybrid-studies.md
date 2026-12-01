@@ -287,6 +287,10 @@ series.
 The standard `CONG. PROB +` and `CONG. PROB -` reports also use the solved capacities for
 each hour, falling back to the legacy NTC when no effective capacity is available.
 
+In adequacy mode, a study with link-capacity connections is solved every week, even when
+legacy demand alone would allow the solver to skip the week. This keeps the effective
+capacities current.
+
 !!! warning "`FLOW QUAD.` is not supported with link-capacity connections"
     The quadratic post-processing behind the `FLOW QUAD.` output variable rebuilds link capacities
     from the average of the legacy NTC time series over the Monte Carlo years. It does not see the

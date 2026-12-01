@@ -277,6 +277,25 @@ Feature: link capacity connections (hybrid studies)
   # ---- Capacity as a time series -------------------------------------------------------------
 
   @short
+  Scenario: Link capacity connection - adequacy solves weeks without residual legacy demand
+    # With no load in a and cheaper local generation in b, flow is zero in both weeks.
+    # Only the first week's zero indirect capacity makes zero flow congested.
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/link_capacity"
+    And the general parameter "mode" is set to "Adequacy"
+    And the general parameter "simulation.end" is set to "14"
+    And in input "system.yml" the parameter "load_value" of component "load_a" is set to "0"
+    And in input "data-series/indirect_capacity.csv" the 8760 lines cycle through "0*168|100*168"
+    And in input "model-libraries/lib_link_capacity.yml" the text "    - id: indirect\n      time-dependent: false" is replaced by "    - id: indirect\n      time-dependent: true"
+    And in input "system.yml" the text "      time-dependent: false\n      scenario-dependent: false\n      value: 150" is replaced by "      time-dependent: true\n      scenario-dependent: false\n      value: indirect_capacity"
+    When I run antares simulator with --output=all
+    Then the simulation succeeds
+    And the modeler outputs contain the following entries with relative tolerance 0.001
+      | block | component | output                  | timestep | scenario | value |
+      |       | a_b       | flow                    | 0-335    | 0        | 0     |
+      |       | a_b       | is_indirectly_congested | 0-167    | 0        | 1     |
+      |       | a_b       | is_indirectly_congested | 168-335  | 0        | 0     |
+
+  @short
   Scenario: Link capacity connection - time-dependent capacity
     # indirect capacity: 150 MW for the first 84 hours of each week, 60 MW for the next 84 hours
     Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/link_capacity"

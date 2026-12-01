@@ -3,11 +3,13 @@
 
 #include "antares/solver/simulation/adequacy.h"
 
+#include <algorithm>
 #include <optional>
 
 #include <antares/exception/AssertionError.hpp>
 #include <antares/exception/UnfeasibleProblemError.hpp>
 #include "antares/io/outputs/OptimisationsSimulationTable.h"
+#include "antares/solver/modeler/ModelerData.h"
 #include "antares/solver/optimisation/LegacySimulationTableSnapshot.h"
 #include "antares/solver/simulation/solver_utils.h"
 #include "antares/study/InactiveComponentsAnalyzerBuilder.h"
@@ -131,6 +133,14 @@ bool Adequacy::year(Variable::State& state,
     failedWeekList.clear();
     auto& currentProblem = pProblemesHebdo[numSpace];
     currentProblem.year = state.year;
+    const auto* modelerData = currentProblem.modelerData;
+    const bool hasModelerLinkCapacity = modelerData && modelerData->system
+                                        && std::ranges::any_of(
+                                          modelerData->system->Components(),
+                                          [](const auto& component) {
+                                              return !component.portToLinkCapacityConnections()
+                                                        .empty();
+                                          });
 
     PrepareRandomNumbers(study, currentProblem, randomForYear);
     SetInitialHydroLevel(study, currentProblem, hydroVentilationResults);
@@ -178,12 +188,12 @@ bool Adequacy::year(Variable::State& state,
                                         randomForYear.pThermalNoisesByArea,
                                         state.year);
 
-        state.simplexRunNeeded = (w == 0)
+        // The legacy demand check cannot determine this week's modeler link capacities.
+        state.simplexRunNeeded = (w == 0) || hasModelerLinkCapacity
                                  || simplexIsRequired(hourInTheYear,
                                                       numSpace,
                                                       hydroVentilationResults);
-        if (state.simplexRunNeeded) // Call to Solver is mandatory for the first week and optional
-                                    // otherwise
+        if (state.simplexRunNeeded)
         {
             uint nbAreas = study.areas.size();
             for (uint ar = 0; ar != nbAreas; ++ar)
