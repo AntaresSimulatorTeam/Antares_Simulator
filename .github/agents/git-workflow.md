@@ -28,5 +28,7 @@ git config core.hooksPath .githooks
     - Motivation (why)
     - Method (how)
     - Proportional to PR complexity
+- **Validation:** Build and run the relevant tests before opening the PR. If you did not,
+  say so in the description and open it as draft.
 - **Draft:** Set PR to draft if not ready for review
 - **Documentation:** Update docs/ if changing documented features
