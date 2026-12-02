@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['jobfilereader_2894',['JobFileReader',['../classJobFileReader.html',1,'']]],
-  ['joinall_2895',['JoinAll',['../classAntares_1_1Solver_1_1Variable_1_1JoinAll.html',1,'Antares::Solver::Variable']]],
-  ['jsoncollector_2896',['jsonCollector',['../classjson__collector_1_1jsonCollector.html',1,'json_collector']]]
+  ['jobfilereader_2893',['JobFileReader',['../classJobFileReader.html',1,'']]],
+  ['joinall_2894',['JoinAll',['../classAntares_1_1Solver_1_1Variable_1_1JoinAll.html',1,'Antares::Solver::Variable']]],
+  ['jsoncollector_2895',['jsonCollector',['../classjson__collector_1_1jsonCollector.html',1,'json_collector']]]
 ];

@@ -1587,6 +1587,7 @@ var hierarchy =
     [ "Antares::Solver::Variable::Economy::TimeSeriesTraits< TraitsType >", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1TimeSeriesTraits.html", [
       [ "Antares::Solver::Variable::Economy::VCardTimeSeriesBase< TraitsType >", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardTimeSeriesBase.html", null ]
     ] ],
+    [ "Antares::Expressions::Visitors::TimeSumWindow", "structAntares_1_1Expressions_1_1Visitors_1_1TimeSumWindow.html", null ],
     [ "check_on_results.tolerances.Tolerances", "classcheck__on__results_1_1tolerances_1_1Tolerances.html", [
       [ "check_on_results.tolerances.Linux_tolerances", "classcheck__on__results_1_1tolerances_1_1Linux__tolerances.html", null ],
       [ "check_on_results.tolerances.Win_tolerances", "classcheck__on__results_1_1tolerances_1_1Win__tolerances.html", null ]
