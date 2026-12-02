@@ -8,12 +8,20 @@ Does the PR add data or logic that the code already has somewhere else? Check th
 sections: it finds the biggest simplifications. Example: #4087 removed `SolvedModelerProblem` and its
 retention flag (~85 lines), because they duplicated `PROBLEME_HEBDO::ortoolsProblem_` and
 `PROBLEME_HEBDO::optimEntityContainer`.
-- For every new struct, member, flag or cache: grep for an existing holder of the same data
-  (see `.github/agents/architecture.md`, "State that outlives the solve").
-- A struct bundling members that already live elsewhere, or a copy of a value the source object
-  can return (`lp.objectiveValue()`)? Ask for removal.
-- Lifetime code (`reset()`, `retain*` flags, "never coexist" comments) without a measurement?
-- A condition recomputed here that another layer already checks (stage selection, daily-range no-op)?
+What to look for:
+- New struct, member, flag or cache: search the code for an object that already stores the same
+  data. If one exists, ask the author to use it instead. The objects that keep solver data after
+  the solve are listed in `.github/agents/architecture.md`, section "State that outlives the solve".
+- New struct that only groups members already stored elsewhere, or a member that copies a value
+  the original object can return on demand (e.g. storing the objective value when
+  `lp.objectiveValue()` already returns it): ask for its removal.
+- New code that frees or keeps data to save memory (`reset()` calls, `retain*` flags, comments such
+  as "these two objects never coexist"): ask for a memory measurement showing it is needed. Without
+  one, it is complexity for no proven gain.
+- New check that another layer already performs (e.g. recomputing which optimisation stage fills the
+  simulation table, which `OptimisationsSimulationTable` already decides, or re-testing for a daily
+  optimisation range, for which the post-process dump already does nothing): the two copies can
+  drift apart; ask for its removal.
 - Comments longer than the code they justify: the design is probably too heavy.
 - PR says "build and tests not run": flag it.
 
