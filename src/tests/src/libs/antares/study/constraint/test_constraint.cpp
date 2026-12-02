@@ -449,6 +449,64 @@ static void loadConstraints(BindingConstraintsRepository& bindingConstraints,
     BOOST_CHECK_EQUAL(loading_ok, true);
 }
 
+BOOST_AUTO_TEST_CASE(BC_headerless_daily_and_weekly_rhs_load_with_padding)
+{
+    auto study = std::make_shared<Study>();
+    auto area1 = addAreaToListOfAreas(study->areas, "area1");
+    auto area2 = addAreaToListOfAreas(study->areas, "area2");
+    AreaAddLinkBetweenAreas(area1, area2);
+    auto dir = CREATE_TMP_DIR_BASED_ON_TEST_NAME();
+
+    for (const auto* type: {"daily", "weekly"})
+    {
+        for (const int rows: {364, 365, 366})
+        {
+            BOOST_TEST_CONTEXT("type=" << type << ", rows=" << rows)
+            {
+                std::ofstream rhs(dir / "dummy_id_eq.txt");
+                for (int i = 0; i < rows; ++i)
+                {
+                    rhs << i + 1 << '\n';
+                }
+                rhs.close();
+
+                BindingConstraintsRepository bcs;
+                loadConstraints(bcs,
+                                dir,
+                                *study,
+                                std::string("[1]\n"
+                                            "name = dummy_name\n"
+                                            "id = dummy_id\n"
+                                            "enabled = true\n"
+                                            "type = ")
+                                  + type
+                                  + "\noperator = equal\n"
+                                    "area1%area2 = 1.000000\n");
+
+                if (rows < 365)
+                {
+                    BOOST_CHECK_EQUAL(bcs.size(), 0);
+                    continue;
+                }
+                BOOST_REQUIRE_EQUAL(bcs.size(), 1);
+                const auto constraint = *bcs.begin();
+                BOOST_CHECK(constraint->enabled());
+                const auto& values = constraint->RHSTimeSeries();
+                BOOST_REQUIRE_EQUAL(values.width(), 1);
+                BOOST_REQUIRE_EQUAL(values.height(), 366);
+                for (int i = 0; i < rows; ++i)
+                {
+                    BOOST_CHECK_EQUAL(values[0][i], i + 1);
+                }
+                if (rows == 365)
+                {
+                    BOOST_CHECK_EQUAL(values[0][365], 0.);
+                }
+            }
+        }
+    }
+}
+
 BOOST_AUTO_TEST_CASE(BC_invalid_name_is_rejected)
 {
     auto study = std::make_shared<Study>();

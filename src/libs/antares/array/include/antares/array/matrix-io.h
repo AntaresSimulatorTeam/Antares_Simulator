@@ -21,7 +21,7 @@ enum class RowPolicy
     Exact,
     Prefix,
     // A header may select a height between minHeaderHeight and the requested
-    // height. Headerless files are read as a prefix of the requested height.
+    // height. Headerless files are read up to the requested height.
     HeaderOrPrefix,
     // A header selects its height; otherwise consume the requested prefix.
     HeaderHeightOrPrefix
@@ -30,7 +30,9 @@ enum class RowPolicy
 // minWidth and height specify the requested matrix shape. AtLeast allows
 // additional columns; Exact requires exactly minWidth. The row policy controls
 // extra rows and whether a header can select the height. minHeaderHeight only
-// applies to HeaderOrPrefix and must not exceed height.
+// applies to HeaderOrPrefix and must not exceed height. minInputHeight allows
+// headerless prefix inputs to contain fewer rows than the requested height;
+// zero means that the full height is required.
 struct LoadOptions
 {
     unsigned int minWidth;
@@ -38,13 +40,16 @@ struct LoadOptions
     WidthPolicy widthPolicy = WidthPolicy::AtLeast;
     RowPolicy rowPolicy = RowPolicy::Exact;
     unsigned int minHeaderHeight = 0;
+    unsigned int minInputHeight = 0;
 };
 
 // Rows and columns in logged errors are one-based. Empty cells contain zero; an
 // empty file represents a zero matrix of the requested size. By default all
 // rows must match the requested height; Prefix explicitly permits extra rows.
 // HeaderOrPrefix accepts an exact header-selected height in [minHeaderHeight,
-// height], or consumes a prefix of height rows when there is no header.
+// height], or consumes up to height rows when there is no header. Headerless
+// prefix inputs require minInputHeight rows (or height if it is zero); any
+// remaining rows in the requested matrix are zero-filled.
 // HeaderHeightOrPrefix consumes the header-selected height, if present, or
 // the requested height otherwise, ignoring any subsequent rows.
 // Returns false and logs an error on failure, leaving destination unchanged.

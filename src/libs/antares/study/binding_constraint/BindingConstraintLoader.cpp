@@ -127,7 +127,9 @@ bool BindingConstraintLoader::loadTimeSeries(EnvForLoading& env,
        .height = (bindingConstraint->type() == BindingConstraint::typeHourly) ? 8784u : 366u,
        .rowPolicy = MatrixIO::RowPolicy::HeaderOrPrefix,
        .minHeaderHeight = (bindingConstraint->type() == BindingConstraint::typeHourly) ? 8760u
-                                                                                       : 365u});
+                                                                                       : 365u,
+       .minInputHeight = (bindingConstraint->type() == BindingConstraint::typeHourly) ? 8784u
+                                                                                      : 365u});
     if (load_ok)
     {
         logs.info() << " loaded time series for `" << bindingConstraint->name() << "` ("

@@ -618,6 +618,32 @@ BOOST_AUTO_TEST_CASE(header_or_prefix_loads_only_complete_bounded_matrices)
     }
 }
 
+BOOST_AUTO_TEST_CASE(headerless_prefix_can_have_a_shorter_minimum_than_storage)
+{
+    using namespace Antares::MatrixIO;
+    Antares::Matrix matrix;
+    const auto load = [&](std::string_view content)
+    {
+        const auto file = writeFile(content);
+        return Antares::MatrixIO::load(matrix,
+                                       file.path,
+                                       {.minWidth = 1,
+                                        .height = 3,
+                                        .rowPolicy = RowPolicy::HeaderOrPrefix,
+                                        .minHeaderHeight = 2,
+                                        .minInputHeight = 2});
+    };
+    BOOST_REQUIRE(load("1\n2\n"));
+    BOOST_REQUIRE_EQUAL(matrix.height(), 3);
+    BOOST_CHECK_EQUAL(matrix[0][0], 1.);
+    BOOST_CHECK_EQUAL(matrix[0][1], 2.);
+    BOOST_CHECK_EQUAL(matrix[0][2], 0.);
+    BOOST_CHECK(!load("1\n"));
+    BOOST_CHECK(!load("size:1x3\n1\n2\n"));
+    BOOST_REQUIRE(load("1\n2\n3\n4\n"));
+    BOOST_CHECK_EQUAL(matrix[0][2], 3.);
+}
+
 BOOST_AUTO_TEST_CASE(header_height_or_prefix_preserves_declared_height)
 {
     using namespace Antares::MatrixIO;

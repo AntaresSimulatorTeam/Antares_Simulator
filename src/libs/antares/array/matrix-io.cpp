@@ -73,6 +73,7 @@ struct LoadState
     unsigned int targetWidth = 0;
     unsigned int targetHeight = 0;
     bool initialized = false;
+    bool hasHeader = false;
     bool headerControlsHeight = false;
 };
 
@@ -161,6 +162,7 @@ std::optional<LoadError> initializeFromHeader(LoadState& state,
     }
     state.matrix.resize(state.targetWidth, state.targetHeight);
     state.initialized = true;
+    state.hasHeader = true;
     return {};
 }
 
@@ -199,7 +201,7 @@ std::optional<LoadError> parseDataRow(LoadState& state,
 bool load(Matrix& destination, const std::filesystem::path& filename, const LoadOptions& options)
 {
     if (!validDimensions(options.minWidth, options.height)
-        || options.minHeaderHeight > options.height)
+        || options.minHeaderHeight > options.height || options.minInputHeight > options.height)
     {
         return reportLoadError(makeError(filename, "matrix dimensions exceed the supported limit"));
     }
@@ -283,10 +285,14 @@ bool load(Matrix& destination, const std::filesystem::path& filename, const Load
         {
             return reportLoadError(*result);
         }
-        if (!state.initialized || state.rowCount < state.targetHeight)
+        const auto requiredHeight = !state.hasHeader && options.rowPolicy != RowPolicy::Exact
+                                        && options.minInputHeight
+                                      ? options.minInputHeight
+                                      : state.targetHeight;
+        if (!state.initialized || state.rowCount < requiredHeight)
         {
             return reportLoadError(makeError(filename,
-                                             "expected " + std::to_string(state.targetHeight)
+                                             "expected " + std::to_string(requiredHeight)
                                                + " rows, got " + std::to_string(state.rowCount)));
         }
         destination.swap(state.matrix);
