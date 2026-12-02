@@ -5,6 +5,7 @@
 #include <charconv>
 #include <fstream>
 #include <limits>
+#include <optional>
 #include <string_view>
 
 #include <antares/array/matrix-io.h>
@@ -75,12 +76,35 @@ struct LoadState
     bool headerControlsHeight = false;
 };
 
+struct LoadError final
+{
+    std::filesystem::path filename;
+    std::optional<std::size_t> row;
+    std::optional<std::size_t> column;
+    std::string message;
+};
+
 LoadError makeError(const std::filesystem::path& filename,
                     std::string message,
                     std::optional<std::size_t> row = {},
                     std::optional<std::size_t> column = {})
 {
     return LoadError{filename, row, column, std::move(message)};
+}
+
+bool reportLoadError(const LoadError& error)
+{
+    auto message = error.filename.string();
+    if (error.row)
+    {
+        message += ":" + std::to_string(*error.row);
+    }
+    if (error.column)
+    {
+        message += ":" + std::to_string(*error.column);
+    }
+    logs.error() << message << ": " << error.message;
+    return false;
 }
 
 bool headerMatchesOptions(unsigned int headerWidth,
@@ -172,24 +196,22 @@ std::optional<LoadError> parseDataRow(LoadState& state,
 }
 } // namespace
 
-std::optional<LoadError> loadDetailed(Matrix& destination,
-                                      const std::filesystem::path& filename,
-                                      const LoadOptions& options)
+bool load(Matrix& destination, const std::filesystem::path& filename, const LoadOptions& options)
 {
     if (!validDimensions(options.minWidth, options.height)
         || options.minHeaderHeight > options.height)
     {
-        return makeError(filename, "matrix dimensions exceed the supported limit");
+        return reportLoadError(makeError(filename, "matrix dimensions exceed the supported limit"));
     }
     std::error_code error;
     const auto size = std::filesystem::file_size(filename, error);
     if (error)
     {
-        return makeError(filename, "cannot read file: " + error.message());
+        return reportLoadError(makeError(filename, "cannot read file: " + error.message()));
     }
     if (size > kMaxMatrixFileSize)
     {
-        return makeError(filename, "matrix file is too large (maximum 1536 MiB)");
+        return reportLoadError(makeError(filename, "matrix file is too large (maximum 1536 MiB)"));
     }
 
     try
@@ -199,11 +221,12 @@ std::optional<LoadError> loadDetailed(Matrix& destination,
             Matrix matrix;
             matrix.reset(options.minWidth, options.height);
             destination.swap(matrix);
-            return {};
+            return true;
         }
         if (!options.minWidth || !options.height)
         {
-            return makeError(filename, "matrix dimensions are required for a non-empty file");
+            return reportLoadError(
+              makeError(filename, "matrix dimensions are required for a non-empty file"));
         }
 
         Statistics::HasReadFromDisk(size);
@@ -258,41 +281,21 @@ std::optional<LoadError> loadDetailed(Matrix& destination,
 
         if (result)
         {
-            return result;
+            return reportLoadError(*result);
         }
         if (!state.initialized || state.rowCount < state.targetHeight)
         {
-            return makeError(filename,
-                             "expected " + std::to_string(state.targetHeight) + " rows, got "
-                               + std::to_string(state.rowCount));
+            return reportLoadError(makeError(filename,
+                                             "expected " + std::to_string(state.targetHeight)
+                                               + " rows, got " + std::to_string(state.rowCount)));
         }
         destination.swap(state.matrix);
-        return {};
+        return true;
     }
     catch (const std::exception& exception)
     {
-        return makeError(filename, exception.what());
+        return reportLoadError(makeError(filename, exception.what()));
     }
-}
-
-bool load(Matrix& matrix, const std::filesystem::path& filename, const LoadOptions& options)
-{
-    const auto error = loadDetailed(matrix, filename, options);
-    if (!error)
-    {
-        return true;
-    }
-    auto message = error->filename.string();
-    if (error->row)
-    {
-        message += ":" + std::to_string(*error->row);
-    }
-    if (error->column)
-    {
-        message += ":" + std::to_string(*error->column);
-    }
-    logs.error() << message << ": " << error->message;
-    return false;
 }
 
 bool load(Matrix& matrix, const std::string& filename, const LoadOptions& options)

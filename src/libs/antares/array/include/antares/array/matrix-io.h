@@ -5,7 +5,6 @@
 
 #include <filesystem>
 #include <functional>
-#include <optional>
 #include <string>
 
 #include "matrix-to-buffer.h"
@@ -41,27 +40,14 @@ struct LoadOptions
     unsigned int minHeaderHeight = 0;
 };
 
-struct LoadError
-{
-    std::filesystem::path filename;
-    std::optional<std::size_t> row;
-    std::optional<std::size_t> column;
-    std::string message;
-};
-
-// Rows and columns in LoadError are one-based. Empty cells contain zero; an
+// Rows and columns in logged errors are one-based. Empty cells contain zero; an
 // empty file represents a zero matrix of the requested size. By default all
 // rows must match the requested height; Prefix explicitly permits extra rows.
 // HeaderOrPrefix accepts an exact header-selected height in [minHeaderHeight,
 // height], or consumes a prefix of height rows when there is no header.
 // HeaderHeightOrPrefix consumes the header-selected height, if present, or
 // the requested height otherwise, ignoring any subsequent rows.
-// Returns an error on failure and leaves destination unchanged.
-[[nodiscard]] std::optional<LoadError> loadDetailed(Matrix& destination,
-                                                    const std::filesystem::path& filename,
-                                                    const LoadOptions& options);
-
-// On failure, destination is unchanged. An empty file represents a zero matrix.
+// Returns false and logs an error on failure, leaving destination unchanged.
 [[nodiscard]] bool load(Matrix& destination,
                         const std::string& filename,
                         const LoadOptions& options);

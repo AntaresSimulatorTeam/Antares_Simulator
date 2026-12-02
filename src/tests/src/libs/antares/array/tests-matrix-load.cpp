@@ -232,12 +232,14 @@ BOOST_AUTO_TEST_CASE(file_larger_than_the_matrix_file_limit_is_rejected)
     std::filesystem::resize_file(file.path, 1536ULL * 1024ULL * 1024ULL + 1);
     Antares::Matrix matrix;
 
-    const auto error = Antares::MatrixIO::loadDetailed(matrix,
-                                                       file.path,
-                                                       {.minWidth = 1, .height = 2});
-    BOOST_REQUIRE(error);
-    BOOST_CHECK(error->filename == file.path);
-    BOOST_CHECK_EQUAL(error->message, "matrix file is too large (maximum 1536 MiB)");
+    {
+        Antares::UnitTests::CaptureAntaresLogs loadLogs;
+        BOOST_CHECK(!Antares::MatrixIO::load(matrix, file.path, {.minWidth = 1, .height = 2}));
+        BOOST_REQUIRE_EQUAL(loadLogs.getErrors().size(), 1);
+        const auto& error = *loadLogs.getErrors().begin();
+        BOOST_CHECK(error.find(file.path.string()) != std::string::npos);
+        BOOST_CHECK(error.find("matrix file is too large (maximum 1536 MiB)") != std::string::npos);
+    }
     BOOST_CHECK(!Antares::MatrixIO::loadOrReset(matrix,
                                                 file.path,
                                                 (Antares::MatrixIO::LoadOptions{.minWidth = 1,
@@ -252,11 +254,13 @@ BOOST_AUTO_TEST_CASE(huge_dimension_header_is_rejected_before_allocation)
     const auto file = writeFile("size:50001x1\n");
     Antares::Matrix matrix;
 
-    const auto error = Antares::MatrixIO::loadDetailed(matrix,
-                                                       file.path,
-                                                       {.minWidth = 1, .height = 1});
-    BOOST_REQUIRE(error);
-    BOOST_CHECK_EQUAL(error->message, "invalid matrix header");
+    {
+        Antares::UnitTests::CaptureAntaresLogs loadLogs;
+        BOOST_CHECK(!Antares::MatrixIO::load(matrix, file.path, {.minWidth = 1, .height = 1}));
+        BOOST_REQUIRE_EQUAL(loadLogs.getErrors().size(), 1);
+        const auto& error = *loadLogs.getErrors().begin();
+        BOOST_CHECK(error.find("invalid matrix header") != std::string::npos);
+    }
     BOOST_CHECK(!Antares::MatrixIO::loadOrReset(matrix,
                                                 file.path,
                                                 (Antares::MatrixIO::LoadOptions{.minWidth = 1,
@@ -503,10 +507,14 @@ BOOST_AUTO_TEST_CASE(missing_files_fail)
     const auto temporary = writeFile("");
     const auto path = temporary.path.string() + ".missing";
 
-    const auto error = Antares::MatrixIO::loadDetailed(matrix, path, {.minWidth = 2, .height = 2});
-    BOOST_REQUIRE(error);
-    BOOST_CHECK(error->filename == path);
-    BOOST_CHECK(error->message.starts_with("cannot read file:"));
+    {
+        Antares::UnitTests::CaptureAntaresLogs loadLogs;
+        BOOST_CHECK(!Antares::MatrixIO::load(matrix, path, {.minWidth = 2, .height = 2}));
+        BOOST_REQUIRE_EQUAL(loadLogs.getErrors().size(), 1);
+        const auto& error = *loadLogs.getErrors().begin();
+        BOOST_CHECK(error.find(path) != std::string::npos);
+        BOOST_CHECK(error.find("cannot read file:") != std::string::npos);
+    }
     Antares::UnitTests::CaptureAntaresLogs logs;
     BOOST_CHECK(!Antares::MatrixIO::loadOrReset(matrix,
                                                 path,
@@ -537,15 +545,12 @@ BOOST_AUTO_TEST_CASE(detailed_error_identifies_invalid_cell)
 {
     const auto file = writeFile("1\t2\n3\tbad\n");
     Antares::Matrix matrix;
-    const auto error = Antares::MatrixIO::loadDetailed(matrix,
-                                                       file.path,
-                                                       {.minWidth = 2, .height = 2});
-    BOOST_REQUIRE(error);
-    BOOST_REQUIRE(error->row);
-    BOOST_REQUIRE(error->column);
-    BOOST_CHECK_EQUAL(*error->row, 2);
-    BOOST_CHECK_EQUAL(*error->column, 2);
-    BOOST_CHECK_EQUAL(error->message, "invalid numeric value");
+    Antares::UnitTests::CaptureAntaresLogs logs;
+    BOOST_CHECK(!Antares::MatrixIO::load(matrix, file.path, {.minWidth = 2, .height = 2}));
+    BOOST_REQUIRE_EQUAL(logs.getErrors().size(), 1);
+    const auto& error = *logs.getErrors().begin();
+    BOOST_CHECK(error.find(file.path.string() + ":2:2:") != std::string::npos);
+    BOOST_CHECK(error.find("invalid numeric value") != std::string::npos);
     BOOST_CHECK(matrix.empty());
 }
 
@@ -553,14 +558,12 @@ BOOST_AUTO_TEST_CASE(detailed_error_identifies_column_mismatch)
 {
     const auto file = writeFile("1\t2\n3\n");
     Antares::Matrix matrix;
-    const auto error = Antares::MatrixIO::loadDetailed(matrix,
-                                                       file.path,
-                                                       {.minWidth = 2, .height = 2});
-    BOOST_REQUIRE(error);
-    BOOST_CHECK(error->filename == file.path);
-    BOOST_REQUIRE(error->row);
-    BOOST_CHECK_EQUAL(*error->row, 2);
-    BOOST_CHECK_EQUAL(error->message, "expected 2 columns, got 1");
+    Antares::UnitTests::CaptureAntaresLogs logs;
+    BOOST_CHECK(!Antares::MatrixIO::load(matrix, file.path, {.minWidth = 2, .height = 2}));
+    BOOST_REQUIRE_EQUAL(logs.getErrors().size(), 1);
+    const auto& error = *logs.getErrors().begin();
+    BOOST_CHECK(error.find(file.path.string() + ":2:") != std::string::npos);
+    BOOST_CHECK(error.find("expected 2 columns, got 1") != std::string::npos);
 }
 
 BOOST_AUTO_TEST_CASE(extra_rows_require_explicit_prefix_policy)
