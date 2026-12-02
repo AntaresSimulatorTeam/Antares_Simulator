@@ -131,6 +131,7 @@ bool readCSVBuffer(std::string_view data,
 }
 } // namespace
 
+// only used for testing
 bool readCSV(std::string_view data, std::string_view separators, const CSVRowCallback& callback)
 {
     return readCSVBuffer(data, separators, callback, 0);
