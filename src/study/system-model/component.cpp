@@ -88,13 +88,18 @@ const std::map<std::string, ThermalComponent>& Component::portToThermalCapacityC
     return portToThermalConnections_;
 }
 
+const std::map<std::string, LinkComponent>& Component::portToLinkCapacityConnections() const
+{
+    return portToLinkConnections_;
+}
+
 Component::Component(const ComponentData& component_data)
 {
     checkComponentDataValidity(component_data);
     data_ = std::move(component_data);
 }
 
-void Component::addComponentConnection(const std::string localPortId, ConnectionEnd&& connexionEnd)
+void Component::addComponentConnection(const std::string& localPortId, ConnectionEnd&& connexionEnd)
 {
     componentConnectionEnds_[localPortId].push_back(std::move(connexionEnd));
 }
@@ -112,13 +117,15 @@ const std::optional<AreaConnection>& Component::areaConnectionAtPort(
     return it->second.Type().areaConnection();
 }
 
-std::vector<ConnectionEnd> Component::componentConnectionsViaPort(const std::string& portId) const
+const std::vector<ConnectionEnd>& Component::componentConnectionsViaPort(
+  const std::string& portId) const
 {
-    if (auto it = componentConnectionEnds_.find(portId); it != componentConnectionEnds_.end())
+    static const std::vector<ConnectionEnd> emptyConnections;
+    if (const auto it = componentConnectionEnds_.find(portId); it != componentConnectionEnds_.end())
     {
         return it->second;
     }
-    return {};
+    return emptyConnections;
 }
 
 Node* Component::nodeAtPortField(const std::string& portId, const std::string& fieldId) const
@@ -177,6 +184,20 @@ void Component::checkPortFieldDefinitionExists(const std::string& portName,
                              fieldName,
                              getModel()->Id());
         }
+    }
+}
+
+void Component::requirePortFieldDefinition(const std::string& portId,
+                                           const std::string& fieldId,
+                                           const std::string& errMsgPrefix) const
+{
+    if (!getModel()->PortFieldDefinitions().contains(PortFieldKey(portId, fieldId)))
+    {
+        throw std::invalid_argument(
+          errMsgPrefix
+          + fmt::format("port field '{}' is not defined in the component's model '{}'",
+                        fieldId,
+                        getModel()->Id()));
     }
 }
 
@@ -250,15 +271,7 @@ void Component::addThermalCapacityConnection(const std::string& portId,
           + fmt::format("port type '{}' has no thermal-capacity-connection field ID defined",
                         port.Type().Id()));
     }
-    PortFieldKey key(portId, thermalCapacityConnectionFieldId.value());
-    if (!data_.model->PortFieldDefinitions().contains(key))
-    {
-        throw std::invalid_argument(
-          exceptionPrefix
-          + fmt::format("port field '{}' is not defined in the component's model '{}'",
-                        thermalCapacityConnectionFieldId.value(),
-                        data_.model->Id()));
-    }
+    requirePortFieldDefinition(portId, thermalCapacityConnectionFieldId.value(), exceptionPrefix);
     if (portToThermalConnections_.contains(portId))
     {
         const auto msg = fmt::format("port '{}' port is already connected to '(area = {}, "
@@ -270,6 +283,38 @@ void Component::addThermalCapacityConnection(const std::string& portId,
     }
 
     portToThermalConnections_.try_emplace(portId, ThermalComponent{toLowerCase(areaId), clusterId});
+}
+
+void Component::addLinkCapacityConnection(const std::string& portId, const LinkComponent& link)
+{
+    const std::string exceptionPrefix = fmt::format(
+      "Cannot connect link '(from = {}, to = {})' to port '{}' of component '{}': ",
+      link.from,
+      link.to,
+      portId,
+      data_.id);
+    const auto& port = findPort(portId, exceptionPrefix);
+    const auto& linkCapacityConnectionFields = port.Type().LinkCapacityConnectionFieldIds();
+    if (!linkCapacityConnectionFields.has_value())
+    {
+        throw std::invalid_argument(
+          exceptionPrefix
+          + fmt::format("port type '{}' has no link-capacity-connection field IDs defined",
+                        port.Type().Id()));
+    }
+    requirePortFieldDefinition(portId, linkCapacityConnectionFields->direct, exceptionPrefix);
+    requirePortFieldDefinition(portId, linkCapacityConnectionFields->indirect, exceptionPrefix);
+    const auto [it, inserted] = portToLinkConnections_.try_emplace(
+      portId,
+      LinkComponent{toLowerCase(link.from), toLowerCase(link.to)});
+    if (!inserted)
+    {
+        throw std::invalid_argument(
+          exceptionPrefix
+          + fmt::format("port is already connected to '(from = {}, to = {})'",
+                        it->second.from,
+                        it->second.to));
+    }
 }
 
 std::optional<std::string> Component::areaConnectedToPort(const std::string& portId) const
