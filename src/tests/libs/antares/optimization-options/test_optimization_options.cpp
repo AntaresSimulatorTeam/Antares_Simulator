@@ -3,6 +3,8 @@
 
 #define WIN32_LEAN_AND_MEAN
 
+#include <type_traits>
+
 #include <unit_test_utils.h>
 
 #include <boost/test/unit_test.hpp>
@@ -69,6 +71,9 @@ BOOST_AUTO_TEST_CASE(initializing_options_from_cmd_line_options)
     cmdLineOptions.quadraticSolver = "coin";
     cmdLineOptions.linearSolverParameters = "opt1 5";
     cmdLineOptions.quadraticSolverParameters = "opt6 7";
+    cmdLineOptions.solverLogs = true;
+    cmdLineOptions.useOptim1BasisInNextWeek = false;
+    cmdLineOptions.useOptim1BasisInOptim2 = true;
 
     OptimizationOptions options;
     options.firstOptimOptions.solverName = "scip";
@@ -82,6 +87,13 @@ BOOST_AUTO_TEST_CASE(initializing_options_from_cmd_line_options)
     BOOST_CHECK_EQUAL(options.quadraticOptimOptions.solverName, "coin");
     BOOST_CHECK_EQUAL(options.firstOptimOptions.solverParameters, "opt1 5");
     BOOST_CHECK_EQUAL(options.quadraticOptimOptions.solverParameters, "opt6 7");
+    BOOST_CHECK(options.firstOptimOptions.solverLogs);
+    BOOST_CHECK(options.secondOptimOptions.solverLogs);
+    BOOST_CHECK(options.quadraticOptimOptions.solverLogs);
+    BOOST_CHECK(!options.firstOptimOptions.solverUsesBasis);
+    BOOST_CHECK(options.firstOptimOptions.solverExportsBasis);
+    BOOST_CHECK(options.secondOptimOptions.solverUsesBasis);
+    BOOST_CHECK(!options.secondOptimOptions.solverExportsBasis);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

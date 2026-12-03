@@ -11,7 +11,7 @@
 #include <antares/solver/optimisation/ortools_quadratic_wrapper.h>
 #include <antares/solver/utils/ortools_utils.h>
 
-using Antares::Optimization::SingleOptimOptions;
+using Antares::Optimization::QuadraticOptimOptions;
 using namespace operations_research::math_opt;
 
 constexpr double infinity = std::numeric_limits<double>::infinity();
@@ -45,7 +45,7 @@ std::unique_ptr<Model> makeQuadraticProblem(PROBLEME_ANTARES_A_RESOUDRE* Problem
     return args;
 
  */
-SolveArguments makeArgsForFlowsRecalculation(const SingleOptimOptions& options)
+SolveArguments makeArgsForFlowsRecalculation(const QuadraticOptimOptions& options)
 {
     if (options.solverLogs)
     {
@@ -61,7 +61,7 @@ SolveArguments makeArgsForFlowsRecalculation(const SingleOptimOptions& options)
     return args;
 }
 
-SolveArguments makeArgsForAdequacyPatch(const SingleOptimOptions& options)
+SolveArguments makeArgsForAdequacyPatch(const QuadraticOptimOptions& options)
 {
     SolveArguments args;
     if (options.solverLogs)
@@ -71,7 +71,7 @@ SolveArguments makeArgsForAdequacyPatch(const SingleOptimOptions& options)
     return args;
 }
 
-SolveArguments extractSolverArgs(const SingleOptimOptions& options, QPsolvingContext solvingContext)
+SolveArguments extractSolverArgs(const QuadraticOptimOptions& options, QPsolvingContext solvingContext)
 {
     if (solvingContext == QPsolvingContext::RecalculateFlows)
     {
@@ -80,7 +80,7 @@ SolveArguments extractSolverArgs(const SingleOptimOptions& options, QPsolvingCon
     return makeArgsForAdequacyPatch(options);
 }
 
-void SolveQuadraticProblemWithOrtools(const SingleOptimOptions& options,
+void SolveQuadraticProblemWithOrtools(const QuadraticOptimOptions& options,
                                       PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
                                       QPsolvingContext solvingContext)
 {
