@@ -29,8 +29,7 @@ int checkedTimeIndex(double value, const Nodes::Node* node, std::string_view wha
                       value,
                       printVisitor.dispatch(node)));
     }
-    if (value < std::numeric_limits<int>::min()
-        || value >= -static_cast<double>(std::numeric_limits<int>::min()))
+    if (value < std::numeric_limits<int>::min() || value > std::numeric_limits<int>::max())
     {
         throw Error::InvalidArgumentError(fmt::format("{} must be in [{}, {}], got '{}' in '{}'.",
                                                       what,
