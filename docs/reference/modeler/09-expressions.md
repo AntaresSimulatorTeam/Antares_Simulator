@@ -150,8 +150,11 @@ the remaining one twice. A window with `S > E` is empty and sums to 0.
 
 **When errors are reported.** Variables, port fields, `dual` and `reduced_cost` operators and time-dependent parameters
 in these arguments are rejected when the study is loaded. Non-integer values and relative bounds that overflow a 32-bit
-integer are rejected when the model of the affected block is built, before that block is optimized, and the error names
-the offending expression.
+integer are rejected when the expression is evaluated, and the error names the offending expression:
+
+- for expressions of the optimization model, when the model of the affected block is built, before that block is
+  optimized;
+- for extra-output expressions, after the optimization, and only if outputs are enabled (`no-output` is off).
 
 **Relative sum bounds.** In `cyclic` mode (the default), relative bounds (`t + N`) wrap cyclically when they extend
 outside the block. For example, `sum(0 .. t+1, x)` adds `x[0]` again at the last time step.
