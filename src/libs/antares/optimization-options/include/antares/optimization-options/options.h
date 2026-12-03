@@ -27,7 +27,7 @@ struct CmdLineOptimOptions
     std::string lpSolverParamOptim2;
     bool useOptim1BasisInNextWeek = true;
     bool useOptim1BasisInOptim2 = true;
-    std::string quadraticSolver = "sirius";
+    std::string quadraticSolver = "scip";
     std::string quadraticSolverParameters;
     bool solverLogs = false;
 };

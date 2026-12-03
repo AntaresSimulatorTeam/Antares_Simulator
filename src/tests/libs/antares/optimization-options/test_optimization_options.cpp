@@ -21,13 +21,9 @@ struct CmdLineOptionsFixture
 
 BOOST_FIXTURE_TEST_SUITE(OptimizationOptionsTests, CmdLineOptionsFixture)
 
-BOOST_AUTO_TEST_CASE(default_QP_solver_is_sirius__exception_raised)
+BOOST_AUTO_TEST_CASE(default_QP_solver_is_highs__no_exception_raised)
 {
-    BOOST_CHECK_EXCEPTION(
-      Check::checkSolverOptions(cmdLineOptions),
-      std::invalid_argument,
-      containsMessage(
-        "Solver sirius is not supported for quadratic problems optimization through MathOpt."));
+    BOOST_CHECK_NO_THROW(Check::checkSolverOptions(cmdLineOptions));
 }
 
 BOOST_AUTO_TEST_CASE(when_cmd_line_options_has_linear_solver_name_empty__exception_raised)
@@ -61,7 +57,11 @@ BOOST_AUTO_TEST_CASE(cmd_line_options_asks_for_MILP_with_Sirius_solver__exceptio
 BOOST_AUTO_TEST_CASE(solver_not_supported)
 {
     cmdLineOptions.quadraticSolver = "sirius";
-    BOOST_CHECK_THROW(Check::checkSolverOptions(cmdLineOptions), std::invalid_argument);
+    BOOST_CHECK_EXCEPTION(
+      Check::checkSolverOptions(cmdLineOptions),
+      std::invalid_argument,
+      containsMessage(
+        "Solver sirius is not supported for quadratic problems optimization through MathOpt."));
 }
 
 BOOST_AUTO_TEST_CASE(MILP_is_required_and_params_for_optim1_is_supplied__exception_raised)
