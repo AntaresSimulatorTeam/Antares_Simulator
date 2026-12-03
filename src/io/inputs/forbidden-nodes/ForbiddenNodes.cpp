@@ -136,6 +136,18 @@ static ForbiddenNodes ForbidNonLinearNodes()
     return f;
 }
 
+ForbiddenNodes ForbidNodesInTimeSumBounds()
+{
+    ForbiddenNodes f;
+    f.forbidGlobally<VariableNode>();
+    f.forbidGlobally<PortFieldSumNode>();
+    f.forbidGlobally<PortFieldNode>();
+    f.forbidGlobally<FunctionNodeType::reduced_cost, FunctionNodeType::dual>();
+    ForbidConstraintSignNodes(f);
+    return f;
+}
+
+const ForbiddenNodes forbiddenInTimeSumBounds = ForbidNodesInTimeSumBounds();
 const ForbiddenNodes forbiddenInConstraint = ForbidNodesInConstraint();
 const ForbiddenNodes forbiddenInBindingConstraint = ForbidNodesInBindingConstraint();
 const ForbiddenNodes forbiddenInVariableBounds = ForbidNodesInVariableBounds();
