@@ -3,6 +3,7 @@
 
 #define WIN32_LEAN_AND_MEAN
 
+#include <chrono>
 #include <map>
 #include <memory>
 #include <optional>
@@ -323,16 +324,24 @@ BOOST_FIXTURE_TEST_CASE(time_sum_inside_fixed_index_uses_the_selected_step,
     BOOST_CHECK(outOfBoundsAt(create<TimeIndexNode>(sumAtZero, create<LiteralNode>(0.)), 1));
 }
 
-BOOST_FIXTURE_TEST_CASE(deeply_nested_time_sums_stay_cheap, PortFieldSumTimeShiftFixture)
+BOOST_FIXTURE_TEST_CASE(deeply_nested_time_sums_are_checked_once_per_time_step,
+                        PortFieldSumTimeShiftFixture)
 {
+    // 6 nested sums over a 20-step block: without caching, the innermost body is visited
+    // 20^6 = 64 million times (several seconds); with it, 6 * 20 times.
+    fillContext = Api::FillContext(0, 19, 0, 19, 0);
     Node* expression = create<LiteralNode>(1.);
-    for (int i = 0; i < 12; ++i)
+    for (int i = 0; i < 6; ++i)
     {
         expression = create<TimeSumNode>(create<LiteralNode>(0.),
-                                         create<LiteralNode>(2.),
+                                         create<LiteralNode>(19.),
                                          expression);
     }
-    BOOST_CHECK(!outOfBoundsAt(expression, 1));
+
+    const auto start = std::chrono::steady_clock::now();
+    BOOST_CHECK(!outOfBoundsAt(expression, 10));
+    const auto elapsed = std::chrono::steady_clock::now() - start;
+    BOOST_CHECK(elapsed < std::chrono::milliseconds(500));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
