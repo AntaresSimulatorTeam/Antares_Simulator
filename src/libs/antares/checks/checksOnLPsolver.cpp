@@ -60,21 +60,10 @@ static void checkLinearSolverOptionsConsistency(const CmdLineOptimOptions& solve
     }
 }
 
-static void checkQuadraticSolverExistence(const CmdLineOptimOptions& solverOptions)
-{
-    if (solverOptions.quadraticSolver == "sirius")
-    {
-        throw std::invalid_argument(
-          "Solver " + solverOptions.quadraticSolver
-          + " is not supported for quadratic problems optimization through MathOpt.");
-    }
-}
-
 void checkSolverOptions(const CmdLineOptimOptions& solverOptions, bool milpRequired)
 {
     checkForSolversExistence(solverOptions);
     checkLinearSolverOptionsConsistency(solverOptions);
-    checkQuadraticSolverExistence(solverOptions);
 
     if (milpRequired)
     {
