@@ -259,9 +259,6 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
     Antares::Expressions::Visitors::checkTimeSumBoundVariability(node->from(), variabilityVisitor);
     Antares::Expressions::Visitors::checkTimeSumBoundVariability(node->to(), variabilityVisitor);
 
-    // Block length as an int, to compare with the (signed) resolved bounds
-    const auto nbSteps = static_cast<int>(nbtimeSteps_);
-
     if (expression.isConstant())
     {
         TimeDependentLinearExpression ret(nbtimeSteps_);
