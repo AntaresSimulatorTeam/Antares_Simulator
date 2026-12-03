@@ -3,9 +3,10 @@
 
 #define WIN32_LEAN_AND_MEAN
 
+#include <unit_test_utils.h>
+
 #include <boost/test/unit_test.hpp>
 
-#include <unit_test_utils.h>
 #include <antares/optimization-options/options.h>
 #include "antares/checks/checksOnLPsolver.h"
 #include "antares/exception/LoadingError.hpp"
@@ -23,7 +24,7 @@ BOOST_FIXTURE_TEST_SUITE(OptimizationOptionsTests, CmdLineOptionsFixture)
 BOOST_AUTO_TEST_CASE(default_QP_solver_is_sirius__exception_raised)
 {
     BOOST_CHECK_EXCEPTION(
-    Check::checkSolverOptions(cmdLineOptions),
+      Check::checkSolverOptions(cmdLineOptions),
       std::invalid_argument,
       containsMessage(
         "Solver sirius is not supported for quadratic problems optimization through MathOpt."));

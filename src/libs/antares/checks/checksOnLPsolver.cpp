@@ -65,8 +65,8 @@ static void checkQuadraticSolverExistence(const CmdLineOptimOptions& solverOptio
     if (solverOptions.quadraticSolver == "sirius")
     {
         throw std::invalid_argument(
-                 "Solver " + solverOptions.quadraticSolver
-                 + " is not supported for quadratic problems optimization through MathOpt.");
+          "Solver " + solverOptions.quadraticSolver
+          + " is not supported for quadratic problems optimization through MathOpt.");
     }
 }
 
