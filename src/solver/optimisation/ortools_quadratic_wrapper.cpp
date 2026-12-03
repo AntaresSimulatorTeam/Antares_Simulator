@@ -24,15 +24,6 @@ void BuildConstraints(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre, Model& mod
 
 void checkOptions(const SingleOptimOptions& options)
 {
-    auto availableSolversList = availableQuadraticSolversList();
-    bool solverFound = std::ranges::find(availableSolversList, options.solverName)
-                       != availableSolversList.end();
-    if (!solverFound || options.solverName.compare("sirius") == 0)
-    {
-        throw std::invalid_argument(
-          "Solver " + options.solverName
-          + " is not supported for quadratic problems optimization through MathOpt.");
-    }
     if (!options.solverParameters.empty())
     {
         // TODO: handle these by mapping them to generic or solver-specific params in mathopt

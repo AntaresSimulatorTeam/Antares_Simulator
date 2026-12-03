@@ -164,16 +164,6 @@ struct QpFixture
 
 BOOST_FIXTURE_TEST_SUITE(tests_on_ortools_quadratic_wrapper, QpFixture)
 
-BOOST_AUTO_TEST_CASE(solver_not_supported)
-{
-    options.solverName = "sirius";
-    BOOST_CHECK_EXCEPTION(
-      solve(),
-      std::invalid_argument,
-      containsMessage(
-        "Solver sirius is not supported for quadratic problems optimization through MathOpt."));
-}
-
 BOOST_AUTO_TEST_CASE(simple_qp_one_var)
 {
     // minimize(x * x - 0.5 * x)
