@@ -9,6 +9,8 @@
 #include <antares/expressions/visitors/NodeVisitor.h>
 #include <antares/expressions/visitors/TimeSumUtils.h>
 #include <antares/expressions/visitors/VariabilityVisitor.h>
+#include <antares/io/inputs/forbidden-nodes/ForbiddenNodes.h>
+#include <antares/io/inputs/forbidden-nodes/ForbiddenNodesVisitor.h>
 #include <antares/optimisation/linear-problem-api/ILinearProblemData.h>
 #include <antares/solver/optim-model-filler/TimeDependentLinearExpression.h>
 #include "antares/exception/InvalidArgumentError.hpp"
@@ -27,6 +29,7 @@
  */
 using namespace Antares::Expressions;
 using namespace Antares::Optimization;
+using namespace Antares::IO::Inputs;
 
 namespace Antares::LinearProblem
 {
@@ -220,6 +223,10 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
     {
         return expression;
     }
+    Expressions::Visitors::PrintVisitor printVisitor;
+    ForbidNodes::ForbiddenNodesVisitor checker(ForbidNodes::forbiddenInTimeSumBounds,
+                                               printVisitor.dispatch(node));
+    checker.dispatch(node->right());
     // it must be single value:  expression[IHaveTobeEvaluatedAsSingleValue]
     const auto timeIndex = static_cast<int>(evalVisitor_.dispatch(node->right()).valueAsDouble());
     expression.rotate(timeIndex);
@@ -234,6 +241,10 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
     {
         return expression;
     }
+    Expressions::Visitors::PrintVisitor printVisitor;
+    ForbidNodes::ForbiddenNodesVisitor checker(ForbidNodes::forbiddenInTimeSumBounds,
+                                               printVisitor.dispatch(node));
+    checker.dispatch(node->right());
     // it must be single value:  expression[IHaveTobeEvaluatedAsSingleValue]
     const auto timeIndex = static_cast<int>(evalVisitor_.dispatch(node->right()).valueAsDouble());
 
@@ -252,6 +263,15 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeSumNode* node)
 {
     auto expression = dispatch(node->expression());
+
+    Expressions::Visitors::PrintVisitor printVisitor;
+    ForbidNodes::ForbiddenNodesVisitor fromChecker(ForbidNodes::forbiddenInTimeSumBounds,
+                                                   printVisitor.dispatch(node));
+    fromChecker.dispatch(node->from());
+
+    ForbidNodes::ForbiddenNodesVisitor toChecker(ForbidNodes::forbiddenInTimeSumBounds,
+                                                 printVisitor.dispatch(node));
+    toChecker.dispatch(node->to());
     Visitors::VariabilityVisitor variabilityVisitor(optimEntityContainer_, component_);
 
     // Variability checks are independent of the local timestep (AST is immutable,
