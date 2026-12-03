@@ -1,9 +1,11 @@
 // Copyright 2007-2026, RTE (https://www.rte-france.com)
 // SPDX-License-Identifier: MPL-2.0
 
+#include <memory>
+#include <vector>
+
 #include <ortools/math_opt/cpp/math_opt.h>
 #include <pi_constantes_externes.h>
-#include <vector>
 
 #include <antares/logs/logs.h>
 #include <antares/solver/optimisation/ortools_quadratic_wrapper.h>
@@ -22,36 +24,73 @@ void BuildConstraints(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre, Model& mod
 //     Probleme->UtiliserLaToleranceDeStationnariteParDefaut = OUI_PI;
 //     Probleme->UtiliserLaToleranceDeComplementariteParDefaut = OUI_PI;
 
-void checkOptions(const SingleOptimOptions& options)
-{
-    if (!options.solverParameters.empty())
-    {
-        // TODO: handle these by mapping them to generic or solver-specific params in mathopt
-        // TODO: or remove this for now?
-        Antares::logs.warning()
-          << "Quadratic solver parameters are not supported yet; they will be ignored.";
-    }
-}
-
 void ProcessSolveResult(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
                         Model& model,
                         absl::StatusOr<SolveResult> resultStatus);
 
-void SolveQuadraticProblemWithOrtools(const SingleOptimOptions& options,
-                                      PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre)
+std::unique_ptr<Model> makeQuadraticProblem(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre)
 {
-    checkOptions(options);
-    Model model("Quadratic problem");
-    BuildVariablesAndObjective(ProblemeAResoudre, model);
-    BuildConstraints(ProblemeAResoudre, model);
+    auto model = std::make_unique<Model>("Quadratic problem");
+    BuildVariablesAndObjective(ProblemeAResoudre, *model);
+    BuildConstraints(ProblemeAResoudre, *model);
+    return model;
+}
+
+/*
+ SolveArguments args;
+    if (options.solverLogs)
+    {
+        args.parameters.enable_output = true;
+    }
+    return args;
+
+ */
+SolveArguments makeArgsForFlowsRecalculation(const SingleOptimOptions& options)
+{
+    if (options.solverLogs)
+    {
+        Antares::logs.warning()
+          << "Flows recalculation Quadratic : solver parameters are not supported yet; they will be ignored.";
+    }
+
     SolveArguments args;
     if (options.solverLogs)
     {
         args.parameters.enable_output = true;
     }
+    return args;
+}
+
+SolveArguments makeArgsForAdequacyPatch(const SingleOptimOptions& options)
+{
+    SolveArguments args;
+    if (options.solverLogs)
+    {
+        args.parameters.enable_output = true;
+    }
+    return args;
+}
+
+SolveArguments extractSolverArgs(const SingleOptimOptions& options, QPsolvingContext solvingContext)
+{
+    if (solvingContext == QPsolvingContext::RecalculateFlows)
+    {
+        return makeArgsForFlowsRecalculation(options);
+    }
+    return makeArgsForAdequacyPatch(options);
+}
+
+void SolveQuadraticProblemWithOrtools(const SingleOptimOptions& options,
+                                      PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
+                                      QPsolvingContext solvingContext)
+{
+    auto model = makeQuadraticProblem(ProblemeAResoudre);
+    SolveArguments args = extractSolverArgs(options, solvingContext);
     auto solverType = OrtoolsUtils::mathoptSolverMap.at(options.solverName);
-    auto resultStatus = Solve(model, solverType, args);
-    ProcessSolveResult(ProblemeAResoudre, model, resultStatus);
+
+    auto resultStatus = Solve(*model, solverType, args);
+
+    ProcessSolveResult(ProblemeAResoudre, *model, resultStatus);
 }
 
 void BuildVariablesAndObjective(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre, Model& model)
