@@ -324,6 +324,17 @@ BOOST_FIXTURE_TEST_CASE(time_sum_inside_fixed_index_uses_the_selected_step,
     BOOST_CHECK(outOfBoundsAt(create<TimeIndexNode>(sumAtZero, create<LiteralNode>(0.)), 1));
 }
 
+BOOST_FIXTURE_TEST_CASE(fixed_index_on_time_independent_operand_is_not_checked,
+                        PortFieldSumTimeShiftFixture)
+{
+    // (1)[7]: a constant is returned as is, whatever the index
+    Node* expression = create<TimeIndexNode>(create<LiteralNode>(1.), create<LiteralNode>(7.));
+    BOOST_CHECK(!outOfBoundsAt(expression, 1));
+    // ...but a shift inside it is still checked: (shift(1, -1))[7] at t = 0
+    Node* shiftedConstant = create<TimeIndexNode>(shifted(-1.), create<LiteralNode>(7.));
+    BOOST_CHECK(outOfBoundsAt(shiftedConstant, 0));
+}
+
 BOOST_FIXTURE_TEST_CASE(deeply_nested_time_sums_are_checked_once_per_time_step,
                         PortFieldSumTimeShiftFixture)
 {

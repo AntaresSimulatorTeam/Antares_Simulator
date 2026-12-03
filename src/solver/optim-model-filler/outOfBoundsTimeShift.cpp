@@ -8,6 +8,7 @@
 #include <antares/expressions/nodes/ExpressionsNodes.h>
 #include <antares/expressions/visitors/EvalVisitor.h>
 #include <antares/expressions/visitors/TimeSumUtils.h>
+#include <antares/expressions/visitors/VariabilityVisitor.h>
 #include <antares/solver/optim-model-filler/outOfBoundsTimeShift.h>
 #include <antares/study/system-model/component.h>
 #include <antares/study/system-model/connection.h>
@@ -25,6 +26,35 @@ bool check(const Expressions::Nodes::Node* node,
            const Api::FillContext& ctx,
            Expressions::Visitors::EvalVisitor& evalVisitor,
            Memo& memo);
+
+bool containsTimeSum(const Expressions::Nodes::Node* node)
+{
+    if (dynamic_cast<const Expressions::Nodes::TimeSumNode*>(node))
+    {
+        return true;
+    }
+    if (const auto* parent = dynamic_cast<const Expressions::Nodes::ParentNode*>(node))
+    {
+        return std::ranges::any_of(parent->getConstOperands(), containsTimeSum);
+    }
+    return false;
+}
+
+// Same criterion as ReadLinearExpressionVisitor, which returns a time-independent operand of
+// expression[i] as is. A time-sum always yields one term per time step, even over a constant.
+bool isTimeIndependent(const Expressions::Nodes::Node* node,
+                       Expressions::Visitors::EvalVisitor& evalVisitor)
+{
+    if (containsTimeSum(node))
+    {
+        return false;
+    }
+    Expressions::Visitors::VariabilityVisitor variabilityVisitor(evalVisitor.optimEntityContainer(),
+                                                                 evalVisitor.component());
+    const auto variability = variabilityVisitor.dispatch(node);
+    return variability != VariabilityType::VARYING_IN_TIME_ONLY
+           && variability != VariabilityType::VARYING_IN_TIME_AND_SCENARIO;
+}
 
 bool checkUncached(const Expressions::Nodes::Node* node,
                    unsigned timeStep,
@@ -113,6 +143,12 @@ bool checkUncached(const Expressions::Nodes::Node* node,
 
     if (const auto* timeIndexNode = dynamic_cast<const Expressions::Nodes::TimeIndexNode*>(node))
     {
+        // A time-independent operand is returned as is: the index is neither checked nor used.
+        if (isTimeIndependent(timeIndexNode->left(), evalVisitor))
+        {
+            return check(timeIndexNode->left(), timeStep, ctx, evalVisitor, memo)
+                   || check(timeIndexNode->right(), timeStep, ctx, evalVisitor, memo);
+        }
         // expression[i] is evaluated at the local index i, whatever the enclosing time step
         const auto index = static_cast<int>(
           evalVisitor.dispatch(timeIndexNode->right()).valueAsDouble());
