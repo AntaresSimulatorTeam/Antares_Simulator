@@ -153,6 +153,13 @@ in these arguments are rejected when the study is loaded. Non-integer values and
 integer are rejected when the model of the affected block is built, before that block is optimized, and the error names
 the offending expression.
 
+**Relative sum bounds.** In `cyclic` mode (the default), relative bounds (`t + N`) wrap cyclically when they extend
+outside the block. For example, `sum(0 .. t+1, x)` adds `x[0]` again at the last time step.
+
+A window can be longer than the block. Each time step of the block is then counted several times: with a block of 4
+time steps, `sum(t-5 .. t+5, x)` covers 11 time steps, so three of the four values of `x` are counted three times and
+the remaining one twice. A window with `S > E` is empty and sums to 0.
+
 Time indices, shift offsets, and sum bounds may only contain literals and parameters, not variables,
 port fields, or `sum_connections` expressions. Parameters in these arguments must be declared
 `time-dependent: false`; they may still be scenario-dependent. Time-dependent parameters are rejected

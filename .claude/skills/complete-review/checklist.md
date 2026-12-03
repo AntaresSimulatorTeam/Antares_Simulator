@@ -3,6 +3,28 @@
 Lens used by the "Maintainer checklist" pass of the complete-review skill. Derived from recurring
 review feedback on this repository (C++20, Boost.Test, CMake/vcpkg, Python tests).
 
+### Duplicated data or logic (check this first)
+Does the PR add data or logic that the code already has somewhere else? Check this before the other
+sections: it finds the biggest simplifications. Example: #4087 removed `SolvedModelerProblem` and its
+retention flag (~85 lines), because they duplicated `PROBLEME_HEBDO::ortoolsProblem_` and
+`PROBLEME_HEBDO::optimEntityContainer`.
+What to look for:
+- New struct, member, flag or cache: search the code for an object that already stores the same
+  data. If one exists, ask the author to use it instead. The objects that keep solver data after
+  the solve are listed in `.github/agents/architecture.md`, section "State that outlives the solve".
+- New struct that only groups members already stored elsewhere, or a member that copies a value
+  the original object can return on demand (e.g. storing the objective value when
+  `lp.objectiveValue()` already returns it): ask for its removal.
+- New code that frees or keeps data to save memory (`reset()` calls, `retain*` flags, comments such
+  as "these two objects never coexist"): ask for a memory measurement showing it is needed. Without
+  one, it is complexity for no proven gain.
+- New check that another layer already performs (e.g. recomputing which optimisation stage fills the
+  simulation table, which `OptimisationsSimulationTable` already decides, or re-testing for a daily
+  optimisation range, for which the post-process dump already does nothing): the two copies can
+  drift apart; ask for its removal.
+- Comments longer than the code they justify: the design is probably too heavy.
+- PR says "build and tests not run": flag it.
+
 ### Correctness (always HIGH)
 - Removed resets/initialisations causing accumulation across years (`+=` on stale data).
 - Unchecked preconditions: empty `allCapacityReservations`, null `timeSumNode->from()/to()`, negative index

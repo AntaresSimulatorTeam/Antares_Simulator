@@ -37,7 +37,7 @@ Each returns findings as `file:line | severity | claim | evidence`.
 1. **Maintainer checklist**: apply `checklist.md` in this skill's directory (correctness, tests, design, idiom, hygiene, docs/CI).
 2. **Bug hunt**: `/code-review high <target>` (correctness bugs only).
 3. **Guidelines**: check the diff against `.github/agents/code-style.md`, `cpp-guidelines.md`,
-   `error-handling.md`, `project-structure.md` (naming, includes, `const`, logging levels, exceptions).
+   `error-handling.md`, `project-structure.md`, `architecture.md` (naming, includes, `const`, logging levels, exceptions).
 4. **Tests and non-regression**: do tests cover every new branch and error path? Do they assert
    values, not just "no exception"? Does the change affect results (then a non-regression study in
    the tests repo is needed)? Are existing tests weakened?
