@@ -307,4 +307,32 @@ BOOST_FIXTURE_TEST_CASE(time_sum_in_constraint_expression, PortFieldSumTimeShift
     BOOST_CHECK(!outOfBoundsAt(expression, 1));
 }
 
+BOOST_FIXTURE_TEST_CASE(time_sum_inside_fixed_index_uses_the_selected_step,
+                        PortFieldSumTimeShiftFixture)
+{
+    // x + (sum(t-1 .. t, 1))[1]: the sum is evaluated at local step 1, window [0, 1]: in bounds
+    Node* sum = create<TimeSumNode>(create<TPlusNode>(create<LiteralNode>(-1.)),
+                                    create<TPlusNode>(create<LiteralNode>(0.)),
+                                    create<LiteralNode>(1.));
+    Node* expression = create<TimeIndexNode>(sum, create<LiteralNode>(1.));
+    BOOST_CHECK(!outOfBoundsAt(expression, 0));
+    // Selected step 0: window [-1, 0] leaves the block
+    Node* sumAtZero = create<TimeSumNode>(create<TPlusNode>(create<LiteralNode>(-1.)),
+                                          create<TPlusNode>(create<LiteralNode>(0.)),
+                                          create<LiteralNode>(1.));
+    BOOST_CHECK(outOfBoundsAt(create<TimeIndexNode>(sumAtZero, create<LiteralNode>(0.)), 1));
+}
+
+BOOST_FIXTURE_TEST_CASE(deeply_nested_time_sums_stay_cheap, PortFieldSumTimeShiftFixture)
+{
+    Node* expression = create<LiteralNode>(1.);
+    for (int i = 0; i < 12; ++i)
+    {
+        expression = create<TimeSumNode>(create<LiteralNode>(0.),
+                                         create<LiteralNode>(2.),
+                                         expression);
+    }
+    BOOST_CHECK(!outOfBoundsAt(expression, 1));
+}
+
 BOOST_AUTO_TEST_SUITE_END()

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 #include <algorithm>
+#include <map>
+#include <tuple>
 
 #include <antares/expressions/nodes/ExpressionsNodes.h>
 #include <antares/expressions/visitors/EvalVisitor.h>
@@ -12,16 +14,24 @@
 
 namespace Antares::LinearProblem
 {
-bool hasOutOfBoundsTimeShift(const Expressions::Nodes::Node* node,
-                             unsigned timeStep,
-                             const Api::FillContext& ctx,
-                             Expressions::Visitors::EvalVisitor& evalVisitor)
+namespace
 {
-    if (!node)
-    {
-        return false;
-    }
+// Results of one top-level check, by (node, component, time step). Nested time-sums would
+// otherwise rescan their body for every index of their window (multiplicative cost).
+using Memo = std::map<std::tuple<const Expressions::Nodes::Node*, const void*, unsigned>, bool>;
 
+bool check(const Expressions::Nodes::Node* node,
+           unsigned timeStep,
+           const Api::FillContext& ctx,
+           Expressions::Visitors::EvalVisitor& evalVisitor,
+           Memo& memo);
+
+bool checkUncached(const Expressions::Nodes::Node* node,
+                   unsigned timeStep,
+                   const Api::FillContext& ctx,
+                   Expressions::Visitors::EvalVisitor& evalVisitor,
+                   Memo& memo)
+{
     if (const auto* timeShiftNode = dynamic_cast<const Expressions::Nodes::TimeShiftNode*>(node))
     {
         // Fractional shifts are truncated toward zero (e.g., 1.5 → 1, -1.5 → -1).
@@ -34,11 +44,12 @@ bool hasOutOfBoundsTimeShift(const Expressions::Nodes::Node* node,
             return true;
         }
         // Shifts compose: the shifted operand is evaluated at the shifted time step
-        return hasOutOfBoundsTimeShift(timeShiftNode->left(),
-                                       static_cast<unsigned>(shiftedTimestep),
-                                       ctx,
-                                       evalVisitor)
-               || hasOutOfBoundsTimeShift(timeShiftNode->right(), timeStep, ctx, evalVisitor);
+        return check(timeShiftNode->left(),
+                     static_cast<unsigned>(shiftedTimestep),
+                     ctx,
+                     evalVisitor,
+                     memo)
+               || check(timeShiftNode->right(), timeStep, ctx, evalVisitor, memo);
     }
 
     if (const auto* portFieldSumNode = dynamic_cast<const Expressions::Nodes::PortFieldSumNode*>(
@@ -54,7 +65,7 @@ bool hasOutOfBoundsTimeShift(const Expressions::Nodes::Node* node,
               auto peerVisitor = evalVisitor.forComponent(peer);
               const auto* peerExpression = peer.nodeAtPortField(connectionEnd.port().Id(),
                                                                 portFieldSumNode->getFieldName());
-              return hasOutOfBoundsTimeShift(peerExpression, timeStep, ctx, peerVisitor);
+              return check(peerExpression, timeStep, ctx, peerVisitor, memo);
           });
         if (peerOutOfBounds)
         {
@@ -88,10 +99,11 @@ bool hasOutOfBoundsTimeShift(const Expressions::Nodes::Node* node,
         // summed expression is evaluated at each time step of the window.
         for (long long index = from; index <= to; ++index)
         {
-            if (hasOutOfBoundsTimeShift(timeSumNode->expression(),
-                                        static_cast<unsigned>(localFirst + index),
-                                        ctx,
-                                        evalVisitor))
+            if (check(timeSumNode->expression(),
+                      static_cast<unsigned>(localFirst + index),
+                      ctx,
+                      evalVisitor,
+                      memo))
             {
                 return true;
             }
@@ -99,11 +111,30 @@ bool hasOutOfBoundsTimeShift(const Expressions::Nodes::Node* node,
         return false;
     }
 
+    if (const auto* timeIndexNode = dynamic_cast<const Expressions::Nodes::TimeIndexNode*>(node))
+    {
+        // expression[i] is evaluated at the local index i, whatever the enclosing time step
+        const auto index = static_cast<int>(
+          evalVisitor.dispatch(timeIndexNode->right()).valueAsDouble());
+        const auto selectedTimeStep = static_cast<long long>(ctx.getLocalFirstTimeStep()) + index;
+        if (selectedTimeStep < static_cast<long long>(ctx.getLocalFirstTimeStep())
+            || selectedTimeStep > static_cast<long long>(ctx.getLocalLastTimeStep()))
+        {
+            return true;
+        }
+        return check(timeIndexNode->left(),
+                     static_cast<unsigned>(selectedTimeStep),
+                     ctx,
+                     evalVisitor,
+                     memo)
+               || check(timeIndexNode->right(), timeStep, ctx, evalVisitor, memo);
+    }
+
     if (const auto* parentNode = dynamic_cast<const Expressions::Nodes::ParentNode*>(node))
     {
         for (const auto* operand: parentNode->getConstOperands())
         {
-            if (hasOutOfBoundsTimeShift(operand, timeStep, ctx, evalVisitor))
+            if (check(operand, timeStep, ctx, evalVisitor, memo))
             {
                 return true;
             }
@@ -111,5 +142,37 @@ bool hasOutOfBoundsTimeShift(const Expressions::Nodes::Node* node,
     }
 
     return false;
+}
+
+bool check(const Expressions::Nodes::Node* node,
+           unsigned timeStep,
+           const Api::FillContext& ctx,
+           Expressions::Visitors::EvalVisitor& evalVisitor,
+           Memo& memo)
+{
+    if (!node)
+    {
+        return false;
+    }
+    const auto key = std::make_tuple(node,
+                                     static_cast<const void*>(&evalVisitor.component()),
+                                     timeStep);
+    if (const auto it = memo.find(key); it != memo.end())
+    {
+        return it->second;
+    }
+    const bool result = checkUncached(node, timeStep, ctx, evalVisitor, memo);
+    memo.emplace(key, result);
+    return result;
+}
+} // namespace
+
+bool hasOutOfBoundsTimeShift(const Expressions::Nodes::Node* node,
+                             unsigned timeStep,
+                             const Api::FillContext& ctx,
+                             Expressions::Visitors::EvalVisitor& evalVisitor)
+{
+    Memo memo;
+    return check(node, timeStep, ctx, evalVisitor, memo);
 }
 } // namespace Antares::LinearProblem
