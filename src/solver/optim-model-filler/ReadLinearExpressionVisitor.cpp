@@ -216,27 +216,27 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeShiftNode* node)
 {
     auto expression = dispatch(node->left());
+    const auto timeShift = Visitors::resolveTimeShift(node->right(), evalVisitor_);
     if (expression.isConstant())
     {
         return expression;
     }
-    // it must be single value:  expression[IHaveTobeEvaluatedAsSingleValue]
-    const auto timeIndex = static_cast<int>(evalVisitor_.dispatch(node->right()).valueAsDouble());
-    expression.rotate(timeIndex);
+    expression.rotate(timeShift);
     return expression;
 }
 
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeIndexNode* node)
 {
     auto expression = dispatch(node->left());
+    Visitors::VariabilityVisitor variabilityVisitor(optimEntityContainer_, component_);
+    const auto timeIndex = Antares::Expressions::Visitors::resolveTimeIndex(node->right(),
+                                                                            evalVisitor_,
+                                                                            variabilityVisitor);
 
     if (expression.isConstant())
     {
         return expression;
     }
-    // it must be single value:  expression[IHaveTobeEvaluatedAsSingleValue]
-    const auto timeIndex = static_cast<int>(evalVisitor_.dispatch(node->right()).valueAsDouble());
-
     if (timeIndex < 0 || static_cast<std::size_t>(timeIndex) >= expression.size())
     {
         Expressions::Visitors::PrintVisitor visitor;
