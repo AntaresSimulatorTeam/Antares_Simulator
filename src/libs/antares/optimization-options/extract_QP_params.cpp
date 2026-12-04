@@ -16,6 +16,12 @@ namespace Antares::Optimization
 {
 namespace
 {
+struct Param
+{
+    std::string name;
+    std::string value;
+};
+
 template<class T>
 struct Parameter
 {
@@ -144,35 +150,34 @@ void validateValue(const SolverParams& parameters, std::string_view name, std::s
         invalidValue(name, value, "must be nonnegative");
     }
 }
-} // namespace
 
-std::vector<std::string> readParameters(const std::string& parameters)
+std::vector<Param> readParameters(const std::string& parameters)
 {
     std::istringstream input(parameters);
-    std::vector<std::string> tokens;
-    for (std::string token; input >> token;)
+    std::vector<Param> params;
+    for (Param parameter; input >> parameter.name;)
     {
-        tokens.push_back(std::move(token));
+        if (!(input >> parameter.value))
+        {
+            std::string err_msg = "Quadratic solver parameters must contain name/value pairs; "
+                                  "missing ";
+            err_msg += "value for '" + parameter.name + "'";
+            throw std::invalid_argument(err_msg);
+        }
+        params.push_back(std::move(parameter));
     }
-    if (tokens.size() % 2 != 0)
-    {
-        std::string err_msg = "Quadratic solver parameters must contain name/value pairs; missing ";
-        err_msg += "value for '" + tokens.back() + "'";
-        throw std::invalid_argument(err_msg);
-    }
-    return tokens;
+    return params;
 }
+} // namespace
 
 SolverParams extractQPparams(const std::string& parameters)
 {
-    std::vector<std::string> tokens = readParameters(parameters);
+    std::vector<Param> params = readParameters(parameters);
 
     SolverParams result;
     std::unordered_set<std::string> names;
-    for (size_t i = 0; i < tokens.size(); i += 2)
+    for (const auto& [name, value]: params)
     {
-        const auto& name = tokens[i];
-        const auto& value = tokens[i + 1];
         if (!names.insert(name).second)
         {
             throw std::invalid_argument("Duplicate quadratic solver parameter '" + name + "'");

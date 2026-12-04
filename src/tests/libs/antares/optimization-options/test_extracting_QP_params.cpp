@@ -15,6 +15,10 @@
 
 using namespace Antares::Optimization;
 
+// gp : to be done :
+// gp : - add a test for error message when we don't an even number of tokens in the input string
+// gp : - next thing to do
+
 BOOST_AUTO_TEST_SUITE(ExtractingQPParamsTests)
 
 BOOST_AUTO_TEST_CASE(empty_input_parameters_list_leaves_all_output_parameters_unset)
@@ -27,9 +31,10 @@ BOOST_AUTO_TEST_CASE(extracts_every_supported_parameter)
 {
     // Arrange
     std::string params = "iteration_limit 100 node_limit 20 cutoff_limit -2.5 objective_limit 3.5 "
-                    "best_bound_limit -4.5 solution_limit 6 threads 7 random_seed -8 "
-                    "absolute_gap_tolerance 9e-4 relative_gap_tolerance 1e-5 solution_pool_size 11 "
-                    "presolve off cuts low heuristics medium scaling very_high";
+                         "best_bound_limit -4.5 solution_limit 6 threads 7 random_seed -8 "
+                         "absolute_gap_tolerance 9e-4 relative_gap_tolerance 1e-5 "
+                         "solution_pool_size 11 "
+                         "presolve off cuts low heuristics medium scaling very_high";
     // Act
     const auto actual = extractQPparams(params);
 
