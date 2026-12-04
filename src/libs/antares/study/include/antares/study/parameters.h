@@ -411,8 +411,6 @@ public:
         HydroPricingMode hpMode = hpHeuristic;
     } hydroPricing;
 
-    bool accurateShavePeaksIncludeShortTermStorage = false;
-
     //! Transmission capacities
     GlobalTransmissionCapacities transmissionCapacities = GlobalTransmissionCapacities::
       localValuesForAllLinks;

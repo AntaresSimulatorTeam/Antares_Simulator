@@ -228,7 +228,6 @@ bool Adequacy::year(Variable::State& state,
                 RemixHydroForAllAreas(study.areas,
                                       currentProblem,
                                       study.parameters,
-                                      numSpace,
                                       hourInTheYear,
                                       resultWriter);
 

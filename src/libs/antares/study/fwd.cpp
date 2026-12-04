@@ -149,20 +149,22 @@ SheddingPolicy StringToSheddingPolicy(const std::string& text)
     }
 
     const std::string s = stringToLower(stringTrim(text));
-    if (s == "shave peaks")
+    if (s == "none" || s == "minimize duration")
+    {
+        return shpNone;
+    }
+    if (s == "shave peaks" || s == "accurate shave peaks")
     {
         return shpShavePeaks;
     }
-    if (s == "accurate shave peaks")
-    {
-        return shpAccurateShavePeaks;
-    }
-    if (s == "minimize duration")
-    {
-        return shpMinimizeDuration;
-    }
 
     return shpUnknown;
+}
+
+bool IsDeprecatedSheddingPolicy(const std::string& text)
+{
+    const std::string s = stringToLower(stringTrim(text));
+    return s == "accurate shave peaks" || s == "minimize duration";
 }
 
 UnitCommitmentMode StringToUnitCommitmentMode(const std::string& text)
@@ -395,10 +397,7 @@ namespace Enum
 template<>
 const std::initializer_list<std::string>& getNames<SheddingPolicy>()
 {
-    static const std::initializer_list<std::string> il = {"shave peaks",
-                                                          "accurate shave peaks",
-                                                          "minimize duration",
-                                                          "unknown"};
+    static const std::initializer_list<std::string> il = {"none", "shave peaks", "unknown"};
     return il;
 }
 

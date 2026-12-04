@@ -723,22 +723,19 @@ These parameters are listed under the `[other preferences]` section in the `.ini
 
 ---
 #### shedding-policy
-[//]: # (TODO: complete the usage paragraph)
 - **Expected value:** one of the following (case-insensitive):
+    - `none`
     - `shave peaks`
-    - `minimize duration`
 - **Required:** no
 - **Default value:** `shave peaks`
-- **Usage:** power shedding policy:
-    - `shave peaks`:
-    - `minimize duration`:
-
----
-#### accurate-shave-peaks-include-short-term-storage
-- **Expected value:** `true` or `false`
-- **Required:** no
-- **Default value:** `false`
-- **Usage:** when the shedding policy is set to `accurate shave peaks`, this parameter controls whether short-term storage (STS) is included in the remix algorithm. If set to `true`, STS is considered alongside conventional hydro storage when solving the power-shaving problem. This can improve the accuracy of the simulation for studies that include short-term storage facilities.
+- **Usage:** power shedding policy, applied after the weekly optimization:
+    - `none`: no post-treatment, unsupplied energy is kept as computed by the optimization.
+    - `shave peaks`: hydro and short-term storage generation (withdrawal, and pumping/injection) is
+      moved within the week from hours of high net generation (load minus unsupplied energy) to
+      hours with unsupplied energy and lower net generation, while respecting storage bounds, rule
+      curves and short-term storage additional constraints.
+- **Note:** the deprecated values `accurate shave peaks` and `minimize duration` are still accepted,
+  with a warning, and read as `shave peaks` and `none` respectively.
 
 ---
 #### unit-commitment-mode
