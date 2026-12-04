@@ -45,7 +45,7 @@ class SimplexOrchestrator final
 {
 public:
     SimplexOrchestrator(
-      Antares::Optimization::SingleOptimOptions options,
+      Antares::Optimization::LinearOptimOptions options,
       PROBLEME_HEBDO& problemeHebdo,
       int NumIntervalle,
       int optimizationNumber,
@@ -79,7 +79,7 @@ private:
     void createAndFillLp();
 
     // Configuration
-    Antares::Optimization::SingleOptimOptions options_;
+    Antares::Optimization::LinearOptimOptions options_;
     PROBLEME_HEBDO& problemeHebdo_;
     int NumIntervalle_;
     int optimizationNumber_;

@@ -241,9 +241,9 @@ void handleInteriorPointError([[maybe_unused]] PROBLEME_ANTARES_A_RESOUDRE& Prob
 #endif
 }
 
-bool Solve(const SingleOptimOptions& options, PROBLEME_ANTARES_A_RESOUDRE& ProblemeAResoudre);
+bool Solve(const QuadraticOptimOptions& options, PROBLEME_ANTARES_A_RESOUDRE& ProblemeAResoudre);
 
-bool ADQ_PATCH_CSR(const SingleOptimOptions& options,
+bool ADQ_PATCH_CSR(const QuadraticOptimOptions& options,
                    PROBLEME_ANTARES_A_RESOUDRE& ProblemeAResoudre,
                    HourlyCSRProblem& hourlyCsrProblem,
                    const AdqPatchParams& adqPatchParams,
@@ -274,7 +274,7 @@ bool ADQ_PATCH_CSR(const SingleOptimOptions& options,
 
 // TODO : there are 2 SolveWithSirius(...) solving a quadratic problem by interior point.
 // TODO : we should try to avoid code duplications.
-bool SolveWithSirius(const SingleOptimOptions& options,
+bool SolveWithSirius(const QuadraticOptimOptions& options,
                      PROBLEME_ANTARES_A_RESOUDRE& ProblemeAResoudre)
 {
     if (!options.solverParameters.empty())
@@ -287,14 +287,14 @@ bool SolveWithSirius(const SingleOptimOptions& options,
     return interiorPointProblem->ExistenceDUneSolution == OUI_PI;
 }
 
-bool SolveWithOrtools(const SingleOptimOptions& options,
+bool SolveWithOrtools(const QuadraticOptimOptions& options,
                       PROBLEME_ANTARES_A_RESOUDRE& ProblemeAResoudre)
 {
     SolveQuadraticProblemWithOrtools(options, &ProblemeAResoudre);
     return ProblemeAResoudre.ExistenceDUneSolution == OUI_PI;
 }
 
-bool Solve(const SingleOptimOptions& options, PROBLEME_ANTARES_A_RESOUDRE& ProblemeAResoudre)
+bool Solve(const QuadraticOptimOptions& options, PROBLEME_ANTARES_A_RESOUDRE& ProblemeAResoudre)
 {
     if (options.solverName.compare("sirius") == 0)
     {

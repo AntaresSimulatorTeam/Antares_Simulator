@@ -1,6 +1,7 @@
 // Copyright 2007-2026, RTE (https://www.rte-france.com)
 // SPDX-License-Identifier: MPL-2.0
 
+#include <memory>
 #include <ortools/math_opt/cpp/math_opt.h>
 #include <pi_constantes_externes.h>
 #include <vector>
@@ -9,7 +10,7 @@
 #include <antares/solver/optimisation/ortools_quadratic_wrapper.h>
 #include <antares/solver/utils/ortools_utils.h>
 
-using Antares::Optimization::SingleOptimOptions;
+using Antares::Optimization::QuadraticOptimOptions;
 using namespace operations_research::math_opt;
 
 constexpr double infinity = std::numeric_limits<double>::infinity();
@@ -22,45 +23,102 @@ void BuildConstraints(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre, Model& mod
 //     Probleme->UtiliserLaToleranceDeStationnariteParDefaut = OUI_PI;
 //     Probleme->UtiliserLaToleranceDeComplementariteParDefaut = OUI_PI;
 
-void checkOptions(const SingleOptimOptions& options)
-{
-    auto availableSolversList = availableQuadraticSolversList();
-    bool solverFound = std::ranges::find(availableSolversList, options.solverName)
-                       != availableSolversList.end();
-    if (!solverFound || options.solverName.compare("sirius") == 0)
-    {
-        throw std::invalid_argument(
-          "Solver " + options.solverName
-          + " is not supported for quadratic problems optimization through MathOpt.");
-    }
-    if (!options.solverParameters.empty())
-    {
-        // TODO: handle these by mapping them to generic or solver-specific params in mathopt
-        // TODO: or remove this for now?
-        Antares::logs.warning()
-          << "Quadratic solver parameters are not supported yet; they will be ignored.";
-    }
-}
-
 void ProcessSolveResult(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
                         Model& model,
                         absl::StatusOr<SolveResult> resultStatus);
 
-void SolveQuadraticProblemWithOrtools(const SingleOptimOptions& options,
-                                      PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre)
+std::unique_ptr<Model> makeQuadraticProblem(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre)
 {
-    checkOptions(options);
-    Model model("Quadratic problem");
-    BuildVariablesAndObjective(ProblemeAResoudre, model);
-    BuildConstraints(ProblemeAResoudre, model);
-    SolveArguments args;
-    if (options.solverLogs)
+    auto model = std::make_unique<Model>("Quadratic problem");
+    BuildVariablesAndObjective(ProblemeAResoudre, *model);
+    BuildConstraints(ProblemeAResoudre, *model);
+    return model;
+}
+
+namespace
+{
+std::optional<Emphasis> toMathOptEmphasis(
+  const std::optional<Antares::Optimization::SolverParamEmphasis>& emphasis)
+{
+    using Antares::Optimization::SolverParamEmphasis;
+    if (!emphasis)
     {
-        args.parameters.enable_output = true;
+        return std::nullopt;
     }
+    switch (*emphasis)
+    {
+    case SolverParamEmphasis::OFF:
+        return Emphasis::kOff;
+    case SolverParamEmphasis::LOW:
+        return Emphasis::kLow;
+    case SolverParamEmphasis::MEDIUM:
+        return Emphasis::kMedium;
+    case SolverParamEmphasis::HIGH:
+        return Emphasis::kHigh;
+    case SolverParamEmphasis::VERY_HIGH:
+        return Emphasis::kVeryHigh;
+    }
+    throw std::invalid_argument("Invalid quadratic solver parameter emphasis");
+}
+} // namespace
+
+SolveArguments makeArgsForFlowsRecalculation(const QuadraticOptimOptions& options)
+{
+    if (!options.solverParameters.empty())
+    {
+        Antares::logs.warning() << "Flows recalculation Quadratic : solver parameters are not "
+                                   "supported yet; they will be ignored.";
+    }
+
+    SolveArguments args;
+    args.parameters.enable_output = options.solverLogs;
+    return args;
+}
+
+SolveArguments makeArgsForAdequacyPatch(const QuadraticOptimOptions& options)
+{
+    SolveArguments args;
+    const auto& parameters = options.solverParameters;
+    args.parameters.enable_output = options.solverLogs;
+    args.parameters.iteration_limit = parameters.iteration_limit;
+    args.parameters.node_limit = parameters.node_limit;
+    args.parameters.cutoff_limit = parameters.cutoff_limit;
+    args.parameters.objective_limit = parameters.objective_limit;
+    args.parameters.best_bound_limit = parameters.best_bound_limit;
+    args.parameters.solution_limit = parameters.solution_limit;
+    args.parameters.threads = parameters.threads;
+    args.parameters.random_seed = parameters.random_seed;
+    args.parameters.absolute_gap_tolerance = parameters.absolute_gap_tolerance;
+    args.parameters.relative_gap_tolerance = parameters.relative_gap_tolerance;
+    args.parameters.solution_pool_size = parameters.solution_pool_size;
+    args.parameters.presolve = toMathOptEmphasis(parameters.presolve);
+    args.parameters.cuts = toMathOptEmphasis(parameters.cuts);
+    args.parameters.heuristics = toMathOptEmphasis(parameters.heuristics);
+    args.parameters.scaling = toMathOptEmphasis(parameters.scaling);
+    return args;
+}
+
+SolveArguments extractSolverArgs(const QuadraticOptimOptions& options,
+                                 QPsolvingContext solvingContext)
+{
+    if (solvingContext == QPsolvingContext::RecalculateFlows)
+    {
+        return makeArgsForFlowsRecalculation(options);
+    }
+    return makeArgsForAdequacyPatch(options);
+}
+
+void SolveQuadraticProblemWithOrtools(const QuadraticOptimOptions& options,
+                                      PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
+                                      QPsolvingContext solvingContext)
+{
+    auto model = makeQuadraticProblem(ProblemeAResoudre);
+    SolveArguments args = extractSolverArgs(options, solvingContext);
     auto solverType = OrtoolsUtils::mathoptSolverMap.at(options.solverName);
-    auto resultStatus = Solve(model, solverType, args);
-    ProcessSolveResult(ProblemeAResoudre, model, resultStatus);
+
+    auto resultStatus = Solve(*model, solverType, args);
+
+    ProcessSolveResult(ProblemeAResoudre, *model, resultStatus);
 }
 
 void BuildVariablesAndObjective(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre, Model& model)
