@@ -37,7 +37,7 @@ struct Param
 }
 
 template<class T>
-T parseValue(std::string_view name, std::string_view value)
+T convertValue(std::string_view name, std::string_view value)
 {
     T result;
     auto number = value;
@@ -58,7 +58,7 @@ T parseValue(std::string_view name, std::string_view value)
 }
 
 template<>
-SolverParamEmphasis parseValue(std::string_view name, std::string_view value)
+SolverParamEmphasis convertValue(std::string_view name, std::string_view value)
 {
     constexpr std::pair<std::string_view, SolverParamEmphasis> values[] = {
       {"off", SolverParamEmphasis::OFF},
@@ -90,7 +90,7 @@ class ParamValueExtraction
 {
 public:
     virtual ~ParamValueExtraction() = default;
-    virtual ParameterValue checkValue(std::string_view name, std::string_view value) const = 0;
+    virtual ParameterValue converValue(std::string_view name, std::string_view value) const = 0;
     virtual void assignValue(SolverParams& result, const ParameterValue& value) const = 0;
 };
 
@@ -105,32 +105,33 @@ public:
     {
     }
 
-    ParameterValue checkValue(std::string_view name, std::string_view value) const override
+    ParameterValue converValue(std::string_view name, std::string_view value_str) const override
     {
-        const T parsed = parseValue<T>(name, value);
+        const T value = convertValue<T>(name, value_str);
+        
         if constexpr (std::is_same_v<T, double>)
         {
-            if (std::isnan(parsed))
+            if (std::isnan(value))
             {
-                invalidValue(name, value, "must not be NaN");
+                invalidValue(name, value_str, "must not be NaN");
             }
-            if (rule_ == ValueRule::FINITE && !std::isfinite(parsed))
+            if (rule_ == ValueRule::FINITE && !std::isfinite(value))
             {
-                invalidValue(name, value, "must be finite");
+                invalidValue(name, value_str, "must be finite");
             }
         }
         if constexpr (std::is_arithmetic_v<T>)
         {
-            if (rule_ == ValueRule::NONNEGATIVE && parsed < 0)
+            if (rule_ == ValueRule::NONNEGATIVE && value < 0)
             {
-                invalidValue(name, value, "must be nonnegative");
+                invalidValue(name, value_str, "must be nonnegative");
             }
-            if (rule_ == ValueRule::POSITIVE && parsed <= 0)
+            if (rule_ == ValueRule::POSITIVE && value <= 0)
             {
-                invalidValue(name, value, "must be positive");
+                invalidValue(name, value_str, "must be positive");
             }
         }
-        return parsed;
+        return value;
     }
 
     void assignValue(SolverParams& result, const ParameterValue& value) const override
@@ -226,12 +227,12 @@ void throwWhenDuplicateParameter(const std::vector<Param>& params)
     }
 }
 
-void checkParametersAreReferenced(const std::vector<Param>& params,
-                                  const ValueExtractors& container)
+void checkParametersHaveExpectedNames(const std::vector<Param>& params,
+                                  const ValueExtractors& valueExtractors)
 {
     for (const auto& [name, value]: params)
     {
-        if (!container.contains(name))
+        if (!valueExtractors.contains(name))
         {
             throw std::invalid_argument("Unknown quadratic solver parameter '" + name + "'");
         }
@@ -245,13 +246,13 @@ SolverParams extractQPparams(const std::string& parameters)
     std::vector<Param> params = readParameters(parameters);
     throwWhenDuplicateParameter(params);
     static const auto valueExtractors = makeValueExtractors();
-    checkParametersAreReferenced(params, valueExtractors);
+    checkParametersHaveExpectedNames(params, valueExtractors);
 
     SolverParams result;
     for (const auto& [name, value]: params)
     {
         const auto& extractor = valueExtractors.at(name);
-        const auto parsed = extractor->checkValue(name, value);
+        const auto parsed = extractor->converValue(name, value);
         extractor->assignValue(result, parsed);
     }
     return result;
