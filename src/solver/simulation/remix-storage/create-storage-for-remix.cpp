@@ -3,6 +3,8 @@
 
 #include "antares/solver/simulation/remix-storage/create-storage-for-remix.h"
 
+#include <utility>
+
 #include "antares/solver/simulation/remix-storage/storage-for-remix-with-levels.h"
 
 namespace Antares::Solver::Simulation
@@ -15,7 +17,8 @@ std::shared_ptr<IStorageForRemix> makeHydroForRemix(std::vector<double>& generat
                                                     const std::vector<double>& Pmin,
                                                     const std::vector<double>& inflows,
                                                     const std::vector<double>& overflow,
-                                                    const std::vector<double>& pump,
+                                                    std::vector<double>& pump,
+                                                    const std::vector<double>& pumpMax,
                                                     const double initLevel,
                                                     const double reservoirCapacity,
                                                     const double pumpEfficiency,
@@ -39,6 +42,7 @@ std::shared_ptr<IStorageForRemix> makeHydroForRemix(std::vector<double>& generat
                                                        inflows,
                                                        overflow,
                                                        pump,
+                                                       pumpMax,
                                                        lowRuleCurve,
                                                        upRuleCurve,
                                                        initLevel,
@@ -50,16 +54,19 @@ std::shared_ptr<IStorageForRemix> makeHydroForRemix(std::vector<double>& generat
 std::shared_ptr<IStorageForRemix> makeSTSforRemix(std::vector<double>& withdrawal,
                                                   std::vector<double>& unsupE,
                                                   std::vector<double>& levels,
-                                                  const std::vector<double>& pmax,
+                                                  const std::vector<double>& withdrawalMax,
                                                   const std::vector<double>& inflows,
                                                   const std::vector<double>& overflows,
-                                                  const std::vector<double>& injection,
+                                                  std::vector<double>& injection,
+                                                  const std::vector<double>& injectionMax,
                                                   const std::vector<double>& lowRuleCurve,
                                                   const std::vector<double>& upRuleCurve,
                                                   const double initLevel,
                                                   const double withdrawalEff,
                                                   const double injectionEff,
-                                                  const std::string& name)
+                                                  const std::string& name,
+                                                  std::vector<CumulationConstraintForRemix>
+                                                    cumulationConstraints)
 {
     size_t size = withdrawal.size();
     std::vector<double> pmin(size, 0.);
@@ -67,17 +74,19 @@ std::shared_ptr<IStorageForRemix> makeSTSforRemix(std::vector<double>& withdrawa
     return std::make_shared<StorageForRemixWithLevels>(withdrawal,
                                                        unsupE,
                                                        levels,
-                                                       pmax,
+                                                       withdrawalMax,
                                                        pmin,
                                                        inflows,
                                                        overflows,
                                                        injection,
+                                                       injectionMax,
                                                        lowRuleCurve,
                                                        upRuleCurve,
                                                        initLevel,
                                                        withdrawalEff,
                                                        injectionEff,
-                                                       name);
+                                                       name,
+                                                       std::move(cumulationConstraints));
 }
 
 } // namespace Antares::Solver::Simulation

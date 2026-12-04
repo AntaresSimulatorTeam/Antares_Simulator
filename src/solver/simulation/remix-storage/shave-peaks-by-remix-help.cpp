@@ -21,7 +21,7 @@ bool Exchange::isPossible() const
 std::set<unsigned> ValidHours(const std::vector<double>& Spillage,
                               const std::vector<double>& DTG_MRG)
 {
-    auto isValidHour = [&](int h) { return std::abs(Spillage[h] + DTG_MRG[h]) < eps; };
+    auto isValidHour = [&](int h) { return std::abs(Spillage[h]) < eps; };
 
     auto allHours = vws::iota(0, (int)Spillage.size());
     auto validHours = allHours | vws::filter(isValidHour);
@@ -34,7 +34,12 @@ void updateValidHours(std::set<unsigned>& validHours,
                       const std::vector<double>& UnsupEinit)
 {
     std::erase_if(validHours,
-                  [&](int h) { return storage.initWithdrawal()[h] + UnsupEinit[h] <= eps; });
+                  [&](int h)
+                  {
+                      return storage.initWithdrawal()[h] + storage.initInjection()[h]
+                               + UnsupEinit[h]
+                             <= eps;
+                  });
 }
 
 double computeExchange(const unsigned hourOfMinGen,
@@ -91,9 +96,7 @@ void update(const Exchange& exchange,
     unsigned hourOfMinGen = exchange.hourOfMinGen.value();
     unsigned hourOfMaxGen = exchange.hourOfMaxGen.value();
 
-    storage.withdrawal()[hourOfMaxGen] -= amount;
-    storage.withdrawal()[hourOfMinGen] += amount;
-    storage.update();
+    storage.applyExchange(hourOfMaxGen, hourOfMinGen, amount);
 
     UnsupE[hourOfMaxGen] += amount;
     UnsupE[hourOfMinGen] -= amount;
