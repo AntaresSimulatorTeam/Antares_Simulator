@@ -17,7 +17,8 @@ using namespace Antares::Optimization;
 
 // gp : to be done :
 // gp : - add a test for error message when we don't an even number of tokens in the input string
-// gp : - next thing to do
+// gp : - add a test for error message when we don't have a valid emphasis value for an emphasis parameter
+// gp : - add test to detect exception for message "Duplicate quadratic solver parameter"
 
 BOOST_AUTO_TEST_SUITE(ExtractingQPParamsTests)
 

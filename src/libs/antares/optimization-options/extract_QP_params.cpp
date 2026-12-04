@@ -186,13 +186,10 @@ std::vector<Param> readParameters(const std::string& parameters)
 
     return makeParamsFromTokens(tokens);
 }
-} // namespace
 
-SolverParams extractQPparams(const std::string& parameters)
+
+void throwWhenDuplicateParameter(const std::vector<Param>& params)
 {
-    std::vector<Param> params = readParameters(parameters);
-
-    SolverParams result;
     std::unordered_set<std::string> names;
     for (const auto& [name, value]: params)
     {
@@ -200,6 +197,19 @@ SolverParams extractQPparams(const std::string& parameters)
         {
             throw std::invalid_argument("Duplicate quadratic solver parameter '" + name + "'");
         }
+    }
+}
+
+} // namespace
+
+SolverParams extractQPparams(const std::string& parameters)
+{
+    std::vector<Param> params = readParameters(parameters);
+    throwWhenDuplicateParameter(params);
+
+    SolverParams result;
+    for (const auto& [name, value]: params)
+    {
         if (!extractParameter(result, name, value, kInt64Parameters)
             && !extractParameter(result, name, value, kInt32Parameters)
             && !extractParameter(result, name, value, kDoubleParameters)
