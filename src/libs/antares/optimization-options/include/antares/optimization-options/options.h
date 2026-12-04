@@ -4,6 +4,8 @@
 #pragma once
 #include <string>
 
+#include "antares/optimization-options/extract_QP_params.h"
+
 namespace Antares::Optimization
 {
 struct SolverOptimOptions
@@ -23,7 +25,7 @@ struct LinearOptimOptions: SolverOptimOptions
 
 struct QuadraticOptimOptions: SolverOptimOptions
 {
-    std::string solverParameters;
+    SolverParams solverParameters;
 };
 
 struct CmdLineOptimOptions

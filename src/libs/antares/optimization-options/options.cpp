@@ -37,6 +37,7 @@ void OptimizationOptions::initializeWith(const CmdLineOptimOptions& cmdLineOptim
     }
 
     // Quadratic solver parameters
-    quadraticOptimOptions.solverParameters = cmdLineOptimOptions.quadraticSolverParameters;
+    quadraticOptimOptions.solverParameters = extractQPparams(
+      cmdLineOptimOptions.quadraticSolverParameters);
 }
 } // namespace Antares::Optimization

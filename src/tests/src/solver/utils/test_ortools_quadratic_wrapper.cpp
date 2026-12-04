@@ -4,6 +4,7 @@
 #define WIN32_LEAN_AND_MEAN
 
 #include <cmath>
+#include <ortools/math_opt/cpp/math_opt.h>
 #include <pi_constantes_externes.h>
 #include <unit_test_utils.h>
 
@@ -12,6 +13,101 @@
 #include <antares/solver/optimisation/ortools_quadratic_wrapper.h>
 
 #include "spx_constantes_externes.h"
+
+operations_research::math_opt::SolveArguments makeArgsForAdequacyPatch(
+  const Antares::Optimization::QuadraticOptimOptions& options);
+operations_research::math_opt::SolveArguments makeArgsForFlowsRecalculation(
+  const Antares::Optimization::QuadraticOptimOptions& options);
+
+BOOST_AUTO_TEST_SUITE(QuadraticSolveArgumentsTests)
+
+BOOST_AUTO_TEST_CASE(forwards_all_optional_parameters)
+{
+    using namespace operations_research::math_opt;
+    Antares::Optimization::QuadraticOptimOptions options;
+    options.solverParameters = Antares::Optimization::extractQPparams(
+      "iteration_limit 100 node_limit 20 cutoff_limit -2.5 objective_limit 3.5 "
+      "best_bound_limit -4.5 solution_limit 6 threads 7 random_seed -8 "
+      "absolute_gap_tolerance 9e-4 relative_gap_tolerance 1e-5 solution_pool_size 11 "
+      "presolve off cuts low heuristics medium scaling very_high");
+    const auto args = makeArgsForAdequacyPatch(options);
+    SolveParameters expected;
+    expected.iteration_limit = 100;
+    expected.node_limit = 20;
+    expected.cutoff_limit = -2.5;
+    expected.objective_limit = 3.5;
+    expected.best_bound_limit = -4.5;
+    expected.solution_limit = 6;
+    expected.threads = 7;
+    expected.random_seed = -8;
+    expected.absolute_gap_tolerance = 9e-4;
+    expected.relative_gap_tolerance = 1e-5;
+    expected.solution_pool_size = 11;
+    expected.presolve = Emphasis::kOff;
+    expected.cuts = Emphasis::kLow;
+    expected.heuristics = Emphasis::kMedium;
+    expected.scaling = Emphasis::kVeryHigh;
+    BOOST_CHECK_EQUAL(args.parameters.Proto().SerializeAsString(),
+                      expected.Proto().SerializeAsString());
+}
+
+BOOST_AUTO_TEST_CASE(translates_all_emphasis_levels)
+{
+    using namespace operations_research::math_opt;
+    const std::pair<std::string, Emphasis> levels[] = {{"off", Emphasis::kOff},
+                                                       {"low", Emphasis::kLow},
+                                                       {"medium", Emphasis::kMedium},
+                                                       {"high", Emphasis::kHigh},
+                                                       {"very_high", Emphasis::kVeryHigh}};
+    for (const auto& [text, emphasis]: levels)
+    {
+        Antares::Optimization::QuadraticOptimOptions options;
+        options.solverParameters = Antares::Optimization::extractQPparams(
+          "presolve " + text + " cuts " + text + " heuristics " + text + " scaling " + text);
+        const auto args = makeArgsForAdequacyPatch(options);
+        BOOST_CHECK(args.parameters.presolve == emphasis);
+        BOOST_CHECK(args.parameters.cuts == emphasis);
+        BOOST_CHECK(args.parameters.heuristics == emphasis);
+        BOOST_CHECK(args.parameters.scaling == emphasis);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(empty_parameters_preserve_mathopt_defaults_and_logging)
+{
+    Antares::Optimization::QuadraticOptimOptions options;
+    operations_research::math_opt::SolveParameters expected;
+    BOOST_CHECK_EQUAL(makeArgsForAdequacyPatch(options).parameters.Proto().SerializeAsString(),
+                      expected.Proto().SerializeAsString());
+    options.solverLogs = true;
+    expected.enable_output = true;
+    BOOST_CHECK_EQUAL(makeArgsForAdequacyPatch(options).parameters.Proto().SerializeAsString(),
+                      expected.Proto().SerializeAsString());
+}
+
+BOOST_AUTO_TEST_CASE(flow_recalculation_warns_and_ignores_parameters_without_solver_logging)
+{
+    Antares::UnitTests::CaptureAntaresLogs logs;
+    Antares::Optimization::QuadraticOptimOptions options;
+    options.solverParameters = Antares::Optimization::extractQPparams("threads 2");
+    const auto args = makeArgsForFlowsRecalculation(options);
+    operations_research::math_opt::SolveParameters expected;
+    BOOST_CHECK_EQUAL(args.parameters.Proto().SerializeAsString(),
+                      expected.Proto().SerializeAsString());
+    BOOST_CHECK_EQUAL(logs.getWarnings().size(), 1);
+}
+
+BOOST_AUTO_TEST_CASE(flow_recalculation_logging_alone_does_not_warn)
+{
+    Antares::UnitTests::CaptureAntaresLogs logs;
+    Antares::Optimization::QuadraticOptimOptions options;
+    options.solverLogs = true;
+    const auto args = makeArgsForFlowsRecalculation(options);
+    BOOST_CHECK(args.parameters.enable_output);
+    BOOST_CHECK(logs.getWarnings().empty());
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 static double tolerance = 1e-5;
 
 struct QpFixture

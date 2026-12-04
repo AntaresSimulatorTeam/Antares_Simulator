@@ -168,7 +168,9 @@ bool OPT_AppelDuSolveurQuadratique(const Optimization::QuadraticOptimOptions& op
     }
     else
     {
-        SolveQuadraticProblemWithOrtools(options, ProblemeAResoudre);
+        SolveQuadraticProblemWithOrtools(options,
+                                         ProblemeAResoudre,
+                                         QPsolvingContext::RecalculateFlows);
     }
     ProcessResult(ProblemeAResoudre);
     return ProblemeAResoudre->ExistenceDUneSolution == OUI_PI;

@@ -568,8 +568,29 @@ _**This section is under construction**_
 - **Expected value:** a string
 - **Required:** **no**
 - **Default value:** empty
-- **Usage:** Set solver-specific parameters for quadratic problems, for instance `--quadratic-solver-param="THREADS 1 PRESOLVE 1"` 
-  for XPRESS or `--quadratic-solver-param="parallel/maxnthreads 1, lp/presolving TRUE"` for SCIP. Syntax is solver-dependent, and only supported for SCIP & XPRESS.
+- **Usage:** Set generic MathOpt parameters for adequacy-patch quadratic solves, for instance
+  `--quadratic-solver-param="threads 2 presolve high relative_gap_tolerance 1e-4"`.
+  Supply a single quoted string of whitespace-separated name/value pairs. Names and emphasis values
+  are case-sensitive. Repeated whitespace is allowed; duplicate names, missing values, unknown names,
+  malformed numbers, and out-of-range values are rejected during initialization.
+
+| Parameter | Accepted value |
+|---|---|
+| `iteration_limit`, `node_limit` | Nonnegative signed 64-bit integer |
+| `solution_limit`, `threads`, `solution_pool_size` | Positive signed 32-bit integer |
+| `random_seed` | Signed 32-bit integer; MathOpt normalizes it for the selected solver |
+| `cutoff_limit` | Finite floating-point number |
+| `objective_limit`, `best_bound_limit` | Floating-point number, including `inf` and `-inf`, but not NaN |
+| `absolute_gap_tolerance`, `relative_gap_tolerance` | Nonnegative floating-point number, including `inf`, but not NaN |
+| `presolve`, `cuts`, `heuristics`, `scaling` | `off`, `low`, `medium`, `high`, or `very_high` |
+
+Omitted parameters retain MathOpt's defaults. Scientific notation is accepted for floating-point
+values. `time_limit`, `enable_output`, `lp_algorithm`, and solver-specific controls are not accepted
+in this string. Use `--solver-logs` to enable solver output.
+
+Parameter support depends on the selected MathOpt backend; unsupported combinations are reported
+by MathOpt at solve time. Sirius and flow recalculation do not apply these parameters and issue a
+warning when any are supplied. Their input is still parsed and validated during initialization.
 
 ---
 ## Adequacy-patch parameters

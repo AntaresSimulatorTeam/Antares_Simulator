@@ -4,7 +4,6 @@
 #define WIN32_LEAN_AND_MEAN
 
 #include <type_traits>
-
 #include <unit_test_utils.h>
 
 #include <boost/test/unit_test.hpp>
@@ -70,7 +69,7 @@ BOOST_AUTO_TEST_CASE(initializing_options_from_cmd_line_options)
 {
     cmdLineOptions.quadraticSolver = "coin";
     cmdLineOptions.linearSolverParameters = "opt1 5";
-    cmdLineOptions.quadraticSolverParameters = "opt6 7";
+    cmdLineOptions.quadraticSolverParameters = "threads 7";
     cmdLineOptions.solverLogs = true;
     cmdLineOptions.useOptim1BasisInNextWeek = false;
     cmdLineOptions.useOptim1BasisInOptim2 = true;
@@ -79,14 +78,17 @@ BOOST_AUTO_TEST_CASE(initializing_options_from_cmd_line_options)
     options.firstOptimOptions.solverName = "scip";
     options.quadraticOptimOptions.solverName = "xpress";
     options.firstOptimOptions.solverParameters = "opt2 52";
-    options.quadraticOptimOptions.solverParameters = "opt9 23";
+    options.quadraticOptimOptions.solverParameters.iteration_limit = 23;
 
     options.initializeWith(cmdLineOptions);
 
     BOOST_CHECK_EQUAL(options.firstOptimOptions.solverName, "sirius");
     BOOST_CHECK_EQUAL(options.quadraticOptimOptions.solverName, "coin");
     BOOST_CHECK_EQUAL(options.firstOptimOptions.solverParameters, "opt1 5");
-    BOOST_CHECK_EQUAL(options.quadraticOptimOptions.solverParameters, "opt6 7");
+    const auto& quadraticParameters = options.quadraticOptimOptions.solverParameters;
+    BOOST_REQUIRE(quadraticParameters.threads);
+    BOOST_CHECK_EQUAL(*quadraticParameters.threads, 7);
+    BOOST_CHECK(!quadraticParameters.iteration_limit);
     BOOST_CHECK(options.firstOptimOptions.solverLogs);
     BOOST_CHECK(options.secondOptimOptions.solverLogs);
     BOOST_CHECK(options.quadraticOptimOptions.solverLogs);
@@ -94,6 +96,27 @@ BOOST_AUTO_TEST_CASE(initializing_options_from_cmd_line_options)
     BOOST_CHECK(options.firstOptimOptions.solverExportsBasis);
     BOOST_CHECK(options.secondOptimOptions.solverUsesBasis);
     BOOST_CHECK(!options.secondOptimOptions.solverExportsBasis);
+}
+
+BOOST_AUTO_TEST_CASE(reinitializing_clears_quadratic_parameters)
+{
+    OptimizationOptions options;
+    cmdLineOptions.quadraticSolverParameters = "threads 2 presolve off";
+    options.initializeWith(cmdLineOptions);
+    BOOST_CHECK(!options.quadraticOptimOptions.solverParameters.empty());
+
+    cmdLineOptions.quadraticSolverParameters.clear();
+    options.initializeWith(cmdLineOptions);
+    BOOST_CHECK(options.quadraticOptimOptions.solverParameters.empty());
+}
+
+BOOST_AUTO_TEST_CASE(invalid_quadratic_parameters_are_reported_during_initialization)
+{
+    OptimizationOptions options;
+    cmdLineOptions.quadraticSolverParameters = "threads invalid";
+    BOOST_CHECK_EXCEPTION(options.initializeWith(cmdLineOptions),
+                          std::invalid_argument,
+                          containsMessage("threads"));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
