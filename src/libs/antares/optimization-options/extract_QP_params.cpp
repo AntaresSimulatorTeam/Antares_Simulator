@@ -149,27 +149,17 @@ public:
         member_(member),
         validations_(std::move(validations))
     {
-        if constexpr (!std::is_arithmetic_v<T>)
-        {
-            if (!validations_.empty())
-            {
-                throw std::logic_error("Numeric validation for a nonnumeric solver parameter");
-            }
-        }
     }
 
     ParameterValue converValue(std::string_view name, std::string_view value_str) const override
     {
         const T value = convertValue<T>(name, value_str);
 
-        if constexpr (std::is_arithmetic_v<T>)
+        for (const auto& validation: validations_)
         {
-            for (const auto& validation: validations_)
+            if (!validation.check(static_cast<double>(value)))
             {
-                if (!validation.check(static_cast<double>(value)))
-                {
-                    invalidValue(name, value_str, validation.error);
-                }
+                invalidValue(name, value_str, validation.error);
             }
         }
         return value;
