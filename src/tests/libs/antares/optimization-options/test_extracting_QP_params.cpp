@@ -160,6 +160,19 @@ BOOST_AUTO_TEST_CASE(accepts_mathopt_supported_infinite_limits_and_tolerances)
     BOOST_CHECK(actual.relative_gap_tolerance == infinity);
 }
 
+BOOST_AUTO_TEST_CASE(accepts_unrestricted_values_and_negative_zero)
+{
+    const auto actual = extractQPparams("random_seed -42 objective_limit -3 best_bound_limit -4 "
+                                        "iteration_limit -0 absolute_gap_tolerance -0 "
+                                        "presolve high");
+    BOOST_CHECK(actual.random_seed == -42);
+    BOOST_CHECK(actual.objective_limit == -3);
+    BOOST_CHECK(actual.best_bound_limit == -4);
+    BOOST_CHECK(actual.iteration_limit == 0);
+    BOOST_CHECK(actual.absolute_gap_tolerance == 0);
+    BOOST_CHECK(actual.presolve == SolverParamEmphasis::HIGH);
+}
+
 BOOST_AUTO_TEST_CASE(rejects_missing_values)
 {
     for (const std::string input: {"threads",
@@ -292,6 +305,40 @@ BOOST_AUTO_TEST_CASE(rejects_invalid_numeric_ranges)
         BOOST_TEST_CONTEXT(input)
         {
             BOOST_CHECK_THROW(extractQPparams(input), std::invalid_argument);
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(reports_specific_numeric_validation_failures)
+{
+    for (const auto& [input, reason]:
+         {std::pair{"iteration_limit -1", "must be nonnegative"},
+          std::pair{"threads 0", "must be positive"},
+          std::pair{"cutoff_limit inf", "must be finite"},
+          std::pair{"absolute_gap_tolerance -1", "must be nonnegative"}})
+    {
+        BOOST_TEST_CONTEXT(input)
+        {
+            BOOST_CHECK_EXCEPTION(extractQPparams(input),
+                                  std::invalid_argument,
+                                  containsMessage(reason));
+        }
+    }
+
+    for (const std::string name: {"cutoff_limit",
+                                  "objective_limit",
+                                  "best_bound_limit",
+                                  "absolute_gap_tolerance",
+                                  "relative_gap_tolerance"})
+    {
+        for (const std::string value: {"nan", "-nan"})
+        {
+            BOOST_TEST_CONTEXT(name << " " << value)
+            {
+                BOOST_CHECK_EXCEPTION(extractQPparams(name + " " + value),
+                                      std::invalid_argument,
+                                      containsMessage("must not be NaN"));
+            }
         }
     }
 }

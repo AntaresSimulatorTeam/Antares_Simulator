@@ -69,13 +69,68 @@ SolverParamEmphasis convertValue(std::string_view name, std::string_view value)
 
 using ParameterValue = std::variant<int64_t, int32_t, double, SolverParamEmphasis>;
 
-enum class ValueRule
+enum class ValidationRule
 {
     NONE,
+    NOT_NAN,
     NONNEGATIVE,
     POSITIVE,
     FINITE
 };
+
+struct AtomicValidation
+{
+    bool (*check)(double);
+    std::string_view error;
+};
+
+bool isNotNan(double value)
+{
+    return !std::isnan(value);
+}
+
+bool isNonnegative(double value)
+{
+    return value >= 0;
+}
+
+bool isPositive(double value)
+{
+    return value > 0;
+}
+
+bool isFinite(double value)
+{
+    return std::isfinite(value);
+}
+
+std::vector<AtomicValidation> makeValidator(ValidationRule rule)
+{
+    std::vector<AtomicValidation> validations;
+    switch (rule)
+    {
+    case ValidationRule::NONE:
+        break;
+    case ValidationRule::NOT_NAN:
+        validations.push_back({isNotNan, "must not be NaN"});
+        break;
+    case ValidationRule::NONNEGATIVE:
+        validations.push_back({isNotNan, "must not be NaN"});
+        validations.push_back({isNonnegative, "must be nonnegative"});
+        break;
+    case ValidationRule::POSITIVE:
+        validations.push_back({isNotNan, "must not be NaN"});
+        validations.push_back({isPositive, "must be positive"});
+        break;
+    case ValidationRule::FINITE:
+        validations.push_back({isNotNan, "must not be NaN"});
+        validations.push_back({isFinite, "must be finite"});
+        break;
+    default:
+        throw std::logic_error("Invalid quadratic solver parameter validation rule");
+    }
+    return validations;
+}
 
 class ParamValueExtraction
 {
@@ -89,37 +144,32 @@ template<class T>
 class TypedValueExtraction final: public ParamValueExtraction
 {
 public:
-    explicit TypedValueExtraction(std::optional<T> SolverParams::*member,
-                                  ValueRule rule = ValueRule::NONE):
+    TypedValueExtraction(std::optional<T> SolverParams::*member,
+                         std::vector<AtomicValidation> validations):
         member_(member),
-        rule_(rule)
+        validations_(std::move(validations))
     {
+        if constexpr (!std::is_arithmetic_v<T>)
+        {
+            if (!validations_.empty())
+            {
+                throw std::logic_error("Numeric validation for a nonnumeric solver parameter");
+            }
+        }
     }
 
     ParameterValue converValue(std::string_view name, std::string_view value_str) const override
     {
         const T value = convertValue<T>(name, value_str);
 
-        if constexpr (std::is_same_v<T, double>)
-        {
-            if (std::isnan(value))
-            {
-                invalidValue(name, value_str, "must not be NaN");
-            }
-            if (rule_ == ValueRule::FINITE && !std::isfinite(value))
-            {
-                invalidValue(name, value_str, "must be finite");
-            }
-        }
         if constexpr (std::is_arithmetic_v<T>)
         {
-            if (rule_ == ValueRule::NONNEGATIVE && value < 0)
+            for (const auto& validation: validations_)
             {
-                invalidValue(name, value_str, "must be nonnegative");
-            }
-            if (rule_ == ValueRule::POSITIVE && value <= 0)
-            {
-                invalidValue(name, value_str, "must be positive");
+                if (!validation.check(static_cast<double>(value)))
+                {
+                    invalidValue(name, value_str, validation.error);
+                }
             }
         }
         return value;
@@ -132,38 +182,41 @@ public:
 
 private:
     std::optional<T> SolverParams::*member_;
-    ValueRule rule_;
+    std::vector<AtomicValidation> validations_;
 };
 
 using ValueExtractors = std::map<std::string, std::unique_ptr<const ParamValueExtraction>>;
 
 template<class T>
-std::unique_ptr<const ParamValueExtraction> makeExtractor(std::optional<T> SolverParams::*member,
-                                                          ValueRule rule = ValueRule::NONE)
+std::unique_ptr<const ParamValueExtraction> makeExtractor(
+  std::optional<T> SolverParams::*member,
+  ValidationRule rule = ValidationRule::NONE)
 {
-    return std::make_unique<TypedValueExtraction<T>>(member, rule);
+    return std::make_unique<TypedValueExtraction<T>>(member, makeValidator(rule));
 }
 
 ValueExtractors makeValueExtractors()
 {
     ValueExtractors valueExtractors;
     valueExtractors["iteration_limit"] = makeExtractor(&SolverParams::iteration_limit,
-                                                       ValueRule::NONNEGATIVE);
+                                                       ValidationRule::NONNEGATIVE);
     valueExtractors["node_limit"] = makeExtractor(&SolverParams::node_limit,
-                                                  ValueRule::NONNEGATIVE);
+                                                  ValidationRule::NONNEGATIVE);
     valueExtractors["solution_limit"] = makeExtractor(&SolverParams::solution_limit,
-                                                      ValueRule::POSITIVE);
-    valueExtractors["threads"] = makeExtractor(&SolverParams::threads, ValueRule::POSITIVE);
+                                                      ValidationRule::POSITIVE);
+    valueExtractors["threads"] = makeExtractor(&SolverParams::threads, ValidationRule::POSITIVE);
     valueExtractors["random_seed"] = makeExtractor(&SolverParams::random_seed);
     valueExtractors["solution_pool_size"] = makeExtractor(&SolverParams::solution_pool_size,
-                                                          ValueRule::POSITIVE);
-    valueExtractors["cutoff_limit"] = makeExtractor(&SolverParams::cutoff_limit, ValueRule::FINITE);
-    valueExtractors["objective_limit"] = makeExtractor(&SolverParams::objective_limit);
-    valueExtractors["best_bound_limit"] = makeExtractor(&SolverParams::best_bound_limit);
+                                                          ValidationRule::POSITIVE);
+    valueExtractors["cutoff_limit"] = makeExtractor(&SolverParams::cutoff_limit, ValidationRule::FINITE);
+    valueExtractors["objective_limit"] = makeExtractor(&SolverParams::objective_limit,
+                                                        ValidationRule::NOT_NAN);
+    valueExtractors["best_bound_limit"] = makeExtractor(&SolverParams::best_bound_limit,
+                                                         ValidationRule::NOT_NAN);
     valueExtractors["absolute_gap_tolerance"] = makeExtractor(&SolverParams::absolute_gap_tolerance,
-                                                              ValueRule::NONNEGATIVE);
+                                                              ValidationRule::NONNEGATIVE);
     valueExtractors["relative_gap_tolerance"] = makeExtractor(&SolverParams::relative_gap_tolerance,
-                                                              ValueRule::NONNEGATIVE);
+                                                              ValidationRule::NONNEGATIVE);
     valueExtractors["presolve"] = makeExtractor(&SolverParams::presolve);
     valueExtractors["cuts"] = makeExtractor(&SolverParams::cuts);
     valueExtractors["heuristics"] = makeExtractor(&SolverParams::heuristics);
@@ -240,11 +293,11 @@ SolverParams extractQPparams(const std::string& parameters)
     checkParametersHaveExpectedNames(params, valueExtractors);
 
     SolverParams result;
-    for (const auto& [name, value]: params)
+    for (const auto& [name, str_value]: params)
     {
         const auto& extractor = valueExtractors.at(name);
-        const auto parsed = extractor->converValue(name, value);
-        extractor->assignValue(result, parsed);
+        const auto value = extractor->converValue(name, str_value);
+        extractor->assignValue(result, value);
     }
     return result;
 }
