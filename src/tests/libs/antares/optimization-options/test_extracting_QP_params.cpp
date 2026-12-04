@@ -61,13 +61,29 @@ BOOST_AUTO_TEST_CASE(extracts_every_supported_parameter)
     BOOST_CHECK(actual == expected_output);
 }
 
-BOOST_AUTO_TEST_CASE(input_params_string_accepts_whitespace_reordering_and_explicit_plus_signs)
+BOOST_AUTO_TEST_CASE(input_params_string_accepts_whitespace_and_reordering)
 {
-    // gp : do we need the sign plus acceptance ?
-    std::string params = " \t presolve high \nthreads +2  objective_limit +1.25e2 ";
+    std::string params = " \t presolve high \nthreads 2  objective_limit 1.25e+2 ";
     std::string params_reordered = "objective_limit 125 threads 2 presolve high";
     BOOST_CHECK(extractQPparams(params) == extractQPparams(params_reordered));
     BOOST_CHECK(extractQPparams("\r\vthreads\f2\n") == extractQPparams("threads 2"));
+}
+
+BOOST_AUTO_TEST_CASE(rejects_leading_plus_signs_in_numeric_values)
+{
+    for (const std::string input: {"iteration_limit +2",
+                                   "random_seed +2",
+                                   "threads +2",
+                                   "objective_limit +1.25e2",
+                                   "cutoff_limit +inf"})
+    {
+        BOOST_TEST_CONTEXT(input)
+        {
+            BOOST_CHECK_EXCEPTION(extractQPparams(input),
+                                  std::invalid_argument,
+                                  containsMessage("Invalid quadratic solver parameter"));
+        }
+    }
 }
 
 BOOST_AUTO_TEST_CASE(extracts_each_emphasis_value_for_each_emphasis_parameter)

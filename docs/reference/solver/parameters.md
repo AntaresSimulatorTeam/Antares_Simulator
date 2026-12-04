@@ -584,9 +584,10 @@ _**This section is under construction**_
 | `absolute_gap_tolerance`, `relative_gap_tolerance` | Nonnegative floating-point number, including `inf`, but not NaN |
 | `presolve`, `cuts`, `heuristics`, `scaling` | `off`, `low`, `medium`, `high`, or `very_high` |
 
-Omitted parameters retain MathOpt's defaults. Scientific notation is accepted for floating-point
-values. `time_limit`, `enable_output`, `lp_algorithm`, and solver-specific controls are not accepted
-in this string. Use `--solver-logs` to enable solver output.
+Omitted parameters retain MathOpt's defaults. Numeric values cannot begin with `+`; negative values
+are accepted where permitted. Scientific notation is accepted for floating-point values, including
+an exponent sign (for example, `1e+2`). `time_limit`, `enable_output`, `lp_algorithm`, and
+solver-specific controls are not accepted in this string. Use `--solver-logs` to enable solver output.
 
 Parameter support depends on the selected MathOpt backend; unsupported combinations are reported
 by MathOpt at solve time. Sirius and flow recalculation do not apply these parameters and issue a

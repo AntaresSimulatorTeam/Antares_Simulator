@@ -40,17 +40,8 @@ template<class T>
 T convertValue(std::string_view name, std::string_view value)
 {
     T result;
-    auto number = value;
-    if (number.starts_with('+'))
-    {
-        number.remove_prefix(1);
-        if (number.empty() || number.starts_with('-') || number.starts_with('+'))
-        {
-            invalidValue(name, value, "expected a number");
-        }
-    }
-    const auto [end, error] = std::from_chars(number.data(), number.data() + number.size(), result);
-    if (error != std::errc{} || end != number.data() + number.size())
+    const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), result);
+    if (error != std::errc{} || end != value.data() + value.size())
     {
         invalidValue(name, value, "expected a number within the parameter's numeric range");
     }
@@ -108,7 +99,7 @@ public:
     ParameterValue converValue(std::string_view name, std::string_view value_str) const override
     {
         const T value = convertValue<T>(name, value_str);
-        
+
         if constexpr (std::is_same_v<T, double>)
         {
             if (std::isnan(value))
