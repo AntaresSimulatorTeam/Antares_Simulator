@@ -18,8 +18,7 @@ bool Exchange::isPossible() const
     return amount > eps && hourOfMinGen.has_value() && hourOfMaxGen.has_value();
 }
 
-std::set<unsigned> ValidHours(const std::vector<double>& Spillage,
-                              const std::vector<double>& DTG_MRG)
+std::set<unsigned> ValidHours(const std::vector<double>& Spillage)
 {
     auto isValidHour = [&](int h) { return std::abs(Spillage[h]) < eps; };
 

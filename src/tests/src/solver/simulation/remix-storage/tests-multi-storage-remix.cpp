@@ -68,8 +68,7 @@ struct InputFixture
         Load(nb_hours, 0.),
         TotaGenWithoutStorage(nb_hours, 0.),
         UnsupE(nb_hours, 0.),
-        Spillage(nb_hours, 0.),
-        DTG_MRG(nb_hours, 0.)
+        Spillage(nb_hours, 0.)
     {
         STS_holders.resize(nb_storage);
     }
@@ -88,12 +87,12 @@ struct InputFixture
             storagesForRemix.push_back(sts.createSTS(UnsupE, "some STS name"));
         }
 
-        shavePeaksByRemixingStorageGen(Load, UnsupE, Spillage, DTG_MRG, storagesForRemix);
+        shavePeaksByRemixingStorageGen(Load, UnsupE, Spillage, storagesForRemix);
     }
 
     std::vector<STS_holder<nb_hours>> STS_holders;
 
-    std::vector<double> Load, TotaGenWithoutStorage, UnsupE, Spillage, DTG_MRG;
+    std::vector<double> Load, TotaGenWithoutStorage, UnsupE, Spillage;
 
     ListStorageForRemix storagesForRemix;
 };
@@ -119,7 +118,6 @@ BOOST_AUTO_TEST_CASE(create_2_STS_for_nb_of_hours_not_equal___check_input_for_al
     std::vector<double> Load(5);
     std::vector<double> TotaGenWithoutStorage(5);
     std::vector<double> Spillage(5);
-    std::vector<double> DTG_MRG(5);
 
     // Creating sts_1 for 5 hours
     std::vector<double> unsupE_1(5, 0.);
@@ -136,7 +134,7 @@ BOOST_AUTO_TEST_CASE(create_2_STS_for_nb_of_hours_not_equal___check_input_for_al
     storagesForRemix.push_back(sts_2);
 
     std::string err_msg = "Remix storage input : arrays of different sizes";
-    BOOST_CHECK_EXCEPTION(checkInput(Load, unsupE_1, Spillage, DTG_MRG, storagesForRemix),
+    BOOST_CHECK_EXCEPTION(checkInput(Load, unsupE_1, Spillage, storagesForRemix),
                           std::invalid_argument,
                           containsMessage(err_msg));
 }

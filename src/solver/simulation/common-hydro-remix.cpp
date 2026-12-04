@@ -233,12 +233,6 @@ std::vector<double> extractHydroPmin(const Data::Area& area,
     return {hydroPmin + firstHourOfWeek, hydroPmin + firstHourOfWeek + HOURS_IN_WEEK};
 }
 
-std::vector<double> extractDTG_MRG(const Data::Area& area, uint numSpace)
-{
-    const double* dtgMrg = area.scratchpad[numSpace].dispatchableGenerationMargin;
-    return {dtgMrg, dtgMrg + HOURS_IN_WEEK};
-}
-
 std::shared_ptr<IStorageForRemix> extractHydroForRemix(const Data::Area& area,
                                                        PROBLEME_HEBDO& problem,
                                                        unsigned firstHourOfWeek)
@@ -454,7 +448,6 @@ ListStorageForRemix extractListSTSforRemix(const Data::Area& area,
 
 static void RunAccurateShavePeaks(const Data::AreaList& areas,
                                   PROBLEME_HEBDO& problem,
-                                  uint numSpace,
                                   uint firstHourOfWeek,
                                   bool includeSTS,
                                   IResultWriter* writer)
@@ -469,7 +462,6 @@ static void RunAccurateShavePeaks(const Data::AreaList& areas,
           const auto load = extractLoadForCurrentWeek(area, problem.year, firstHourOfWeek);
           auto& unsupE = weeklyResults.ValeursHorairesDeDefaillancePositive;
           const auto& spillage = weeklyResults.ValeursHorairesDeDefaillanceNegative;
-          const auto dtgMrg = extractDTG_MRG(area, numSpace);
 
           ListStorageForRemix listStorage;
 
@@ -483,8 +475,8 @@ static void RunAccurateShavePeaks(const Data::AreaList& areas,
           }
           try
           {
-              checkInput(load, unsupE, spillage, dtgMrg, listStorage);
-              shavePeaksByRemixingStorageGen(load, unsupE, spillage, dtgMrg, listStorage);
+              checkInput(load, unsupE, spillage, listStorage);
+              shavePeaksByRemixingStorageGen(load, unsupE, spillage, listStorage);
               if (writer)
               {
                   collectRemixDebugInfo(listStorage, debugStream);
@@ -552,7 +544,6 @@ void RemixHydroForAllAreas(const Data::AreaList& areas,
         {
             RunAccurateShavePeaks(areas,
                                   problem,
-                                  numSpace,
                                   hourInYear,
                                   includeSTS,
                                   debugInfos ? &resultWriter : nullptr);
