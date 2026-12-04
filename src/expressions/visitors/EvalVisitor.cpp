@@ -47,6 +47,11 @@ const ModelerStudy::SystemModel::Component& EvalVisitor::component() const
     return component_;
 }
 
+const LinearProblem::OptimEntityContainer& EvalVisitor::optimEntityContainer() const
+{
+    return optimContainer_;
+}
+
 EvalVisitor EvalVisitor::forComponent(const ModelerStudy::SystemModel::Component& component) const
 {
     return EvalVisitor(optimContainer_,
