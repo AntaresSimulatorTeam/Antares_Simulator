@@ -232,6 +232,15 @@ BOOST_FIXTURE_TEST_CASE(operatorArray, Fixture)
     auto col = ts[2];
     col[27] = 12;
     BOOST_CHECK_EQUAL(ts.getCoefficient(2, 27), 12);
+    BOOST_CHECK(ts[4].empty());
+}
+
+BOOST_AUTO_TEST_CASE(empty_timeseries_numbers_have_empty_dimensions)
+{
+    TimeSeriesNumbers numbers;
+    std::string data;
+    numbers.saveToBuffer(data);
+    BOOST_CHECK_EQUAL(data, "size:0x0\n");
 }
 
 BOOST_FIXTURE_TEST_CASE(getCoefficientSpecificData, Fixture)

@@ -63,7 +63,8 @@ void TimeSeriesNumbers::clear()
 
 void TimeSeriesNumbers::saveToBuffer(std::string& data) const
 {
-    std::string serialized = "size:1x" + std::to_string(height()) + '\n';
+    std::string serialized = "size:" + std::to_string(tsNumbers.empty() ? 0 : 1) + 'x'
+                             + std::to_string(height()) + '\n';
     for (const uint32_t number: tsNumbers)
     {
         serialized += std::to_string(static_cast<uint64_t>(number) + 1) + '\n';
@@ -150,6 +151,10 @@ uint32_t TimeSeries::getSeriesIndex(uint32_t year) const
 
 Matrix::ColumnType TimeSeries::operator[](uint32_t index)
 {
+    if (index >= timeSeries.width())
+    {
+        return {};
+    }
     return timeSeries[index];
 }
 

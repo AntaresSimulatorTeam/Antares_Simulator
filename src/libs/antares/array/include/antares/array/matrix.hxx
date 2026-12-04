@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <cmath>
+
 namespace Antares
 {
 inline unsigned int Matrix::width() const noexcept
@@ -42,8 +44,7 @@ bool Matrix::containsOnlyZero(const PredicateT& predicate) const
     {
         for (const auto& value: storage_[x])
         {
-            // Exact zero is required: small nonzero values must be serialized.
-            if (predicate(value) != 0.) // NOSONAR
+            if (!(std::abs(predicate(value)) < 1.e-6))
             {
                 return false;
             }

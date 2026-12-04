@@ -16,6 +16,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "../../../../../libs/antares/array/matrix-io-limits.h"
+
 namespace
 {
 struct TemporaryFile final
@@ -97,9 +99,22 @@ BOOST_AUTO_TEST_CASE(loads_infinite_binding_constraint_bounds)
     BOOST_CHECK(std::isinf(matrix[2][1]) && std::signbit(matrix[2][1]));
 }
 
+BOOST_AUTO_TEST_CASE(infinite_bounds_survive_save_and_reload)
+{
+    const auto source = writeFile("inf\t-inf\n");
+    const auto target = writeFile("");
+    Antares::Matrix matrix;
+    BOOST_REQUIRE(Antares::MatrixIO::load(matrix, source.path, {.minWidth = 2, .height = 1}));
+    BOOST_REQUIRE(Antares::MatrixIO::save(matrix, target.path.string()));
+    Antares::Matrix restored;
+    BOOST_REQUIRE(Antares::MatrixIO::load(restored, target.path, {.minWidth = 2, .height = 1}));
+    BOOST_CHECK(std::isinf(restored[0][0]) && !std::signbit(restored[0][0]));
+    BOOST_CHECK(std::isinf(restored[1][0]) && std::signbit(restored[1][0]));
+}
+
 BOOST_AUTO_TEST_CASE(rejects_nan_and_invalid_infinity_values)
 {
-    for (const auto value: {"nan", "-nan", "infjunk", "1e309"})
+    for (const auto value: {"nan", "-nan", "infjunk"})
     {
         const auto file = writeFile(std::string(value) + "\n");
         Antares::Matrix matrix;
@@ -197,6 +212,29 @@ BOOST_AUTO_TEST_CASE(loads_dimension_header_with_trailing_whitespace)
     }
 }
 
+BOOST_AUTO_TEST_CASE(headers_and_required_width_are_validated)
+{
+    using namespace Antares::MatrixIO;
+    Antares::Matrix matrix;
+    for (const auto text: {"size:broken\n1\n", "size:0x1\n1\n", "size:1x0\n1\n"})
+    {
+        const auto file = writeFile(text);
+        BOOST_CHECK(!load(matrix, file.path, {.minWidth = 1, .height = 1}));
+    }
+    const auto header = writeFile("size:2x2\n1\t2\n3\t4\n5\t6\n");
+    BOOST_CHECK(
+      !load(matrix, header.path, {.minWidth = 1, .height = 2, .widthPolicy = WidthPolicy::Exact}));
+    BOOST_REQUIRE(load(matrix,
+                       header.path,
+                       {.minWidth = 2,
+                        .height = 1,
+                        .widthPolicy = WidthPolicy::Exact,
+                        .rowPolicy = RowPolicy::Prefix}));
+    BOOST_CHECK_EQUAL(matrix[1][0], 2.);
+    const auto input = writeFile("1\n");
+    BOOST_CHECK(!load(matrix, input.path, {.minWidth = 0, .height = 1}));
+}
+
 BOOST_AUTO_TEST_CASE(dimension_header_must_match_requested_height)
 {
     const auto file = writeFile("size:1x1\n7\n");
@@ -226,27 +264,14 @@ BOOST_AUTO_TEST_CASE(exact_width_ignores_trailing_tab_padding)
     BOOST_CHECK_EQUAL(matrix[0][1], 2.);
 }
 
-BOOST_AUTO_TEST_CASE(file_larger_than_the_matrix_file_limit_is_rejected)
+BOOST_AUTO_TEST_CASE(matrix_size_limits_are_checked_without_large_files)
 {
-    const auto file = writeFile("");
-    std::filesystem::resize_file(file.path, 1536ULL * 1024ULL * 1024ULL + 1);
-    Antares::Matrix matrix;
-
-    {
-        Antares::UnitTests::CaptureAntaresLogs loadLogs;
-        BOOST_CHECK(!Antares::MatrixIO::load(matrix, file.path, {.minWidth = 1, .height = 2}));
-        BOOST_REQUIRE_EQUAL(loadLogs.getErrors().size(), 1);
-        const auto& error = *loadLogs.getErrors().begin();
-        BOOST_CHECK(error.find(file.path.string()) != std::string::npos);
-        BOOST_CHECK(error.find("matrix file is too large (maximum 1536 MiB)") != std::string::npos);
-    }
-    BOOST_CHECK(!Antares::MatrixIO::loadOrReset(matrix,
-                                                file.path,
-                                                (Antares::MatrixIO::LoadOptions{.minWidth = 1,
-                                                                                .height = 2})));
-    BOOST_REQUIRE_EQUAL(matrix.width(), 1);
-    BOOST_REQUIRE_EQUAL(matrix.height(), 2);
-    BOOST_CHECK(matrix.containsOnlyZero());
+    using namespace Antares::MatrixIO::detail;
+    BOOST_CHECK_EQUAL(kMaxMatrixFileSize, 1536ULL * 1024 * 1024);
+    BOOST_CHECK(validFileSize(kMaxMatrixFileSize));
+    BOOST_CHECK(!validFileSize(kMaxMatrixFileSize + 1));
+    BOOST_CHECK(validDecodedSize(20000, 50000));
+    BOOST_CHECK(!validDecodedSize(50000, 50000));
 }
 
 BOOST_AUTO_TEST_CASE(huge_dimension_header_is_rejected_before_allocation)
@@ -402,7 +427,7 @@ BOOST_AUTO_TEST_CASE(whitespace_only_cells_are_treated_as_zero)
     BOOST_CHECK_EQUAL(matrix[2][1], 0.);
 }
 
-BOOST_AUTO_TEST_CASE(dimension_checks_allow_large_decoded_matrices)
+BOOST_AUTO_TEST_CASE(dimension_checks_reject_excessive_dimensions)
 {
     Antares::Matrix matrix;
     const auto file = writeFile("");
@@ -414,6 +439,39 @@ BOOST_AUTO_TEST_CASE(dimension_checks_allow_large_decoded_matrices)
       !Antares::MatrixIO::load(matrix,
                                file.path,
                                (Antares::MatrixIO::LoadOptions{.minWidth = 1, .height = 50001})));
+}
+
+BOOST_AUTO_TEST_CASE(load_or_reset_preserves_matrix_for_unsupported_dimensions)
+{
+    const auto file = writeFile("");
+    Antares::Matrix matrix(1, 1);
+    matrix[0][0] = 42.;
+    for (const auto options: {Antares::MatrixIO::LoadOptions{.minWidth = 50001, .height = 1},
+                              Antares::MatrixIO::LoadOptions{.minWidth = 1, .height = 50001},
+                              Antares::MatrixIO::LoadOptions{.minWidth = 50000, .height = 50000}})
+    {
+        BOOST_CHECK(!Antares::MatrixIO::loadOrReset(matrix, file.path, options));
+        BOOST_CHECK_EQUAL(matrix[0][0], 42.);
+    }
+    const auto header = writeFile("size:50000x50000\n");
+    BOOST_CHECK(
+      !Antares::MatrixIO::load(matrix,
+                               header.path,
+                               {.minWidth = 1,
+                                .height = 1,
+                                .rowPolicy = Antares::MatrixIO::RowPolicy::HeaderHeightOrPrefix}));
+    BOOST_CHECK_EQUAL(matrix[0][0], 42.);
+}
+
+BOOST_AUTO_TEST_CASE(matrix_range_errors_follow_legacy_numeric_behavior)
+{
+    const auto file = writeFile("1e-400\t-1e-9999\t1e999\t-1e999\n");
+    Antares::Matrix matrix;
+    BOOST_REQUIRE(Antares::MatrixIO::load(matrix, file.path, {.minWidth = 4, .height = 1}));
+    BOOST_CHECK_EQUAL(matrix[0][0], 0.);
+    BOOST_CHECK(std::signbit(matrix[1][0]));
+    BOOST_CHECK(std::isinf(matrix[2][0]) && !std::signbit(matrix[2][0]));
+    BOOST_CHECK(std::isinf(matrix[3][0]) && std::signbit(matrix[3][0]));
 }
 
 BOOST_AUTO_TEST_CASE(reloading_overwrites_previous_values)

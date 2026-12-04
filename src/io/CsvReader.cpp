@@ -3,8 +3,10 @@
 
 #include "antares/io/CsvReader.h"
 
+#include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -13,7 +15,10 @@
 
 namespace Antares::IO
 {
-bool parseCSVDouble(std::string_view text, double& value, CSVDoublePolicy policy)
+bool parseCSVDouble(std::string_view text,
+                    double& value,
+                    CSVDoublePolicy policy,
+                    CSVRangePolicy rangePolicy)
 {
     constexpr std::string_view whitespace = " \t\r\n\f\v";
     const auto first = text.find_first_not_of(whitespace);
@@ -32,7 +37,82 @@ bool parseCSVDouble(std::string_view text, double& value, CSVDoublePolicy policy
     }
     double parsed = 0.;
     const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), parsed);
-    if (error != std::errc{} || end != text.data() + text.size() || std::isnan(parsed)
+    if (error == std::errc::result_out_of_range && end == text.data() + text.size()
+        && rangePolicy == CSVRangePolicy::LegacyMatrix)
+    {
+        long double extended = 0.;
+        const auto [extendedEnd, extendedError] = std::from_chars(text.data(),
+                                                                  text.data() + text.size(),
+                                                                  extended);
+        if (extendedEnd != text.data() + text.size())
+        {
+            return false;
+        }
+        if (extendedError == std::errc{})
+        {
+            if (std::abs(extended) > std::numeric_limits<double>::max())
+            {
+                parsed = std::copysign(std::numeric_limits<double>::infinity(), extended);
+            }
+            else
+            {
+                parsed = static_cast<double>(extended);
+            }
+        }
+        else if (extendedError == std::errc::result_out_of_range)
+        {
+            // A long-double range error is far beyond double's limits. Determine
+            // whether the decimal magnitude is below or above one without parsing
+            // an arbitrarily large exponent into an integer.
+            const auto exponent = text.find_first_of("eE");
+            const auto mantissa = text.substr(text.front() == '-' ? 1 : 0,
+                                              exponent == std::string_view::npos
+                                                ? std::string_view::npos
+                                                : exponent - (text.front() == '-' ? 1 : 0));
+            const auto decimal = mantissa.find('.');
+            const auto first = mantissa.find_first_of("123456789");
+            const auto digitsBeforeDecimal = decimal == std::string_view::npos ? mantissa.size()
+                                                                               : decimal;
+            // Clamp positions and exponent separately; a string cannot contain
+            // enough digits to cancel an exponent larger than its own length.
+            const auto bound = static_cast<long long>(text.size()) + 10000;
+            long long order = first == std::string_view::npos
+                                ? -bound
+                                : static_cast<long long>(digitsBeforeDecimal)
+                                    - static_cast<long long>(first)
+                                    - (first < digitsBeforeDecimal ? 1 : 0);
+            if (exponent != std::string_view::npos)
+            {
+                auto exp = text.substr(exponent + 1);
+                const bool negative = !exp.empty() && exp.front() == '-';
+                if (!exp.empty() && (exp.front() == '-' || exp.front() == '+'))
+                {
+                    exp.remove_prefix(1);
+                }
+                long long magnitude = 0;
+                for (const char digit: exp)
+                {
+                    magnitude = std::min(bound, magnitude * 10 + (digit - '0'));
+                }
+                order += negative ? -magnitude : magnitude;
+            }
+            const bool underflow = order < 0;
+            parsed = underflow ? 0. : std::numeric_limits<double>::infinity();
+            if (text.front() == '-')
+            {
+                parsed = -parsed;
+            }
+        }
+        else
+        {
+            return false;
+        }
+    }
+    else if (error != std::errc{})
+    {
+        return false;
+    }
+    if (end != text.data() + text.size() || std::isnan(parsed)
         || (policy == CSVDoublePolicy::FiniteOnly && std::isinf(parsed)))
     {
         return false;
@@ -43,6 +123,21 @@ bool parseCSVDouble(std::string_view text, double& value, CSVDoublePolicy policy
 
 namespace
 {
+#ifdef _WIN32
+// Boost.Iostreams' path adapter accepts path-like objects with a codecvt_type
+// and a native() string, but does not accept std::filesystem::path directly.
+struct NativeMappedPath
+{
+    using codecvt_type = void;
+    const std::wstring& path;
+
+    const std::wstring& native() const
+    {
+        return path;
+    }
+};
+#endif
+
 bool readCSVBuffer(std::string_view data,
                    std::string_view separators,
                    const CSVRowCallback& callback,
@@ -155,10 +250,18 @@ bool readCSVFile(const std::filesystem::path& filename,
         return true;
     }
 
-    boost::iostreams::mapped_file_source file(filename.string());
-    if (!file.is_open())
+    boost::iostreams::mapped_file_source file;
+    try
     {
-        throw CSVReaderError("Failed to open file: " + filename.string());
+#ifdef _WIN32
+        file.open(NativeMappedPath{filename.native()});
+#else
+        file.open(filename.native());
+#endif
+    }
+    catch (const std::ios_base::failure& exception)
+    {
+        throw CSVReaderError("Failed to open file: " + filename.string() + ": " + exception.what());
     }
 
     return readCSVBuffer(std::string_view(file.data(), file.size()),

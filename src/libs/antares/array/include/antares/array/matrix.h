@@ -11,7 +11,7 @@
 namespace Antares
 {
 /*!
-** \brief A n-by-n matrix of doubles
+** \brief A rectangular matrix of doubles
 **
 ** \ingroup matrix
 */
@@ -75,7 +75,7 @@ public:
     /*!
     ** \brief Resize the matrix
     **
-    ** All data will be lost in the process.
+    ** Values are preserved when the shape is unchanged; otherwise they are reset.
     ** \param w The new width
     ** \param h The new height
     */

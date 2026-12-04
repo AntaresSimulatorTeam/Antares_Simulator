@@ -20,6 +20,36 @@
 using Antares::UnitTests::CaptureAntaresLogs;
 using namespace Antares::Data;
 
+BOOST_AUTO_TEST_CASE(reserve_need_loads_hourly_prefix)
+{
+    const auto directory = CREATE_TMP_DIR_BASED_ON_TEST_NAME();
+    const auto path = directory / "need.txt";
+    TimeSeriesNumbers numbers;
+    CapacityReservation reserve(numbers);
+    for (const unsigned int count: {HOURS_PER_YEAR, HOURS_PER_YEAR + 24})
+    {
+        {
+            std::ofstream output(path);
+            for (unsigned int hour = 0; hour < count; ++hour)
+            {
+                output << hour << '\n';
+            }
+            output << '\n';
+        }
+        BOOST_CHECK_NO_THROW(reserve.loadNeedFromFile(path));
+        BOOST_CHECK_EQUAL(reserve.need.timeSeries[0][HOURS_PER_YEAR - 1], HOURS_PER_YEAR - 1);
+    }
+    {
+        std::ofstream output(path);
+        for (unsigned int hour = 0; hour < HOURS_PER_YEAR - 1; ++hour)
+        {
+            output << hour << '\n';
+        }
+    }
+    BOOST_CHECK_THROW(reserve.loadNeedFromFile(path), std::runtime_error);
+    std::filesystem::remove_all(directory);
+}
+
 void addThermalCluster(Area* area, const std::string& name)
 {
     auto c = std::make_shared<ThermalCluster>(area);
@@ -176,7 +206,7 @@ struct OneProblemWithReservesTwoAreas
 
 BOOST_AUTO_TEST_SUITE(reserves_operations_load)
 
-BOOST_AUTO_TEST_CASE(reserve_need_requires_exact_hourly_height)
+BOOST_AUTO_TEST_CASE(reserve_need_ignores_extra_hours)
 {
     const auto path = CREATE_TMP_DIR_BASED_ON_TEST_NAME();
     const auto file = path / "need.txt";
@@ -201,7 +231,7 @@ BOOST_AUTO_TEST_CASE(reserve_need_requires_exact_hourly_height)
             output << "8\n";
         }
     }
-    BOOST_CHECK_THROW(reserve.loadNeedFromFile(file), std::runtime_error);
+    BOOST_CHECK_NO_THROW(reserve.loadNeedFromFile(file));
     BOOST_CHECK_EQUAL(reserve.need.timeSeries[0][HOURS_PER_YEAR - 1], 7.);
     std::filesystem::remove_all(path);
 }

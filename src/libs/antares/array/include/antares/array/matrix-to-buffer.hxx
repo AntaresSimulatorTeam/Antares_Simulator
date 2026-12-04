@@ -12,25 +12,30 @@
 
 namespace Antares
 {
-namespace // anonymous
+namespace detail
 {
 struct MatrixScalar
 {
     static void Append(std::string& file, double v, unsigned int precision)
     {
-        if (!std::isfinite(v))
+        if (std::isnan(v))
         {
-            throw MatrixSerializationError("Cannot serialize non-finite matrix value");
+            throw MatrixSerializationError("Cannot serialize NaN matrix value");
         }
-        if (v == 0.) // NOSONAR
+        if (std::isinf(v))
         {
-            v = 0.;
+            file += std::signbit(v) ? "-inf" : "inf";
+            return;
+        }
+        if (std::abs(v) < 1.e-6)
+        {
+            file += '0';
+            return;
         }
         // A finite double in fixed notation needs at most 309 integer digits,
         // a sign, a decimal point and the supported fractional digits.
         char buffer[328];
-        // Only exactly integral values can be printed without fractional digits.
-        const int digits = (v == std::trunc(v)) ? 0 : static_cast<int>(precision); // NOSONAR
+        const int digits = std::abs(v - std::floor(v)) < 1.e-6 ? 0 : static_cast<int>(precision);
         const auto [end, error] = std::to_chars(buffer,
                                                 buffer + sizeof(buffer),
                                                 v,
@@ -44,7 +49,7 @@ struct MatrixScalar
     }
 };
 
-} // anonymous namespace
+} // namespace detail
 
 template<class PredicateT>
 void matrixToBuffer(const Matrix& matrix,
@@ -62,7 +67,9 @@ void matrixToBuffer(const Matrix& matrix,
             {
                 data += '\t';
             }
-            MatrixScalar::Append(data, static_cast<double>(predicate(matrix[x][y])), precision);
+            detail::MatrixScalar::Append(data,
+                                         static_cast<double>(predicate(matrix[x][y])),
+                                         precision);
         }
         data += '\n';
     }

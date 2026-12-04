@@ -37,13 +37,21 @@ enum class CSVDoublePolicy
     AllowInfinity,
 };
 
+enum class CSVRangePolicy
+{
+    Reject,
+    LegacyMatrix,
+};
+
 /**
  * Parse a complete number, allowing surrounding whitespace and a leading plus.
  * Infinity is accepted only with AllowInfinity; NaN is always rejected.
+ * LegacyMatrix also accepts out-of-range values as signed zero or infinity.
  */
 bool parseCSVDouble(std::string_view text,
                     double& value,
-                    CSVDoublePolicy policy = CSVDoublePolicy::FiniteOnly);
+                    CSVDoublePolicy policy = CSVDoublePolicy::FiniteOnly,
+                    CSVRangePolicy rangePolicy = CSVRangePolicy::Reject);
 
 /**
  * Read CSV rows from an in-memory buffer.

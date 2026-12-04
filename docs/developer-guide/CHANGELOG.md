@@ -8,6 +8,10 @@ toc_depth: 2
 
 #### Breaking changes
 
+* Matrix input rows must have consistent widths. The legacy `optNeverFails` mode,
+  which tolerated ragged or incomplete matrices, has been removed. Prefix-based
+  inputs still ignore rows beyond the requested height. Decoded matrices are
+  limited to 8 GiB and 50,000 rows or columns (#3960).
 * A simulation table with no rows no longer produces a header-only file. In practice this means
   no `simulation-table-<year>-optim-nb-2` file at all when the second optimisation pass does not
   run, i.e. when `unit-commitment-mode = milp` or in Expansion mode. See the
@@ -3417,4 +3421,3 @@ features to be used without hassle.
 ----------------------------
 
 - Refer to project development archives (TRAC thread)
-

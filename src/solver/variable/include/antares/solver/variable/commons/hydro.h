@@ -111,7 +111,7 @@ public:
      *        ↓
      * getSeriesIndex(year) → Maps to specific hydrological scenario
      *        ↓
-     * ror.timeSeries.entry[nbchro] → Actual time series data
+     * ror.timeSeries[nbchro] → Actual time series data
      *        ↓
      * fatalValues[space] → Cached pointer for hourly access
      * ```

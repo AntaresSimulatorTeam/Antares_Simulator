@@ -117,7 +117,7 @@ BOOST_AUTO_TEST_CASE(save_replaces_existing_file)
     std::filesystem::remove(filename);
 }
 
-BOOST_AUTO_TEST_CASE(nonfinite_save_returns_false_and_preserves_existing_file)
+BOOST_AUTO_TEST_CASE(nan_save_returns_false_and_preserves_existing_file)
 {
     const auto filename = temporaryMatrixPath();
     {
@@ -127,9 +127,7 @@ BOOST_AUTO_TEST_CASE(nonfinite_save_returns_false_and_preserves_existing_file)
     }
 
     Matrix matrix(1, 1);
-    for (double value: {std::numeric_limits<double>::quiet_NaN(),
-                        std::numeric_limits<double>::infinity(),
-                        -std::numeric_limits<double>::infinity()})
+    for (double value: {std::numeric_limits<double>::quiet_NaN()})
     {
         matrix[0][0] = value;
         BOOST_CHECK(!MatrixIO::save(matrix, filename.string()));
@@ -357,6 +355,24 @@ BOOST_AUTO_TEST_CASE(shared_storage_resize_reset_swap_and_move)
     BOOST_CHECK_EQUAL(moved[0][0], 3.);
 }
 
+BOOST_AUTO_TEST_CASE(column_operations_and_rounded_average_preserve_values)
+{
+    Matrix matrix(2, 2);
+    const double values[] = {1.2, -2.7};
+    matrix.pasteToColumn(0, values);
+    matrix.fillColumn(1, 2.2);
+    matrix.roundAllEntries();
+    BOOST_CHECK_EQUAL(matrix[0][0], 1.);
+    BOOST_CHECK_EQUAL(matrix[0][1], -3.);
+    BOOST_CHECK_EQUAL(matrix[1][0], 2.);
+    matrix.averageTimeseries(true);
+    BOOST_CHECK_EQUAL(matrix.width(), 1);
+    BOOST_CHECK_EQUAL(matrix[0][0], 2.);
+    BOOST_CHECK_EQUAL(matrix[0][1], -1.);
+    matrix.columnToZero(0);
+    BOOST_CHECK(matrix.containsOnlyZero());
+}
+
 BOOST_AUTO_TEST_CASE(fill_unit_handles_rectangular_matrices)
 {
     Matrix matrix(3, 1);
@@ -453,14 +469,22 @@ BOOST_AUTO_TEST_SUITE_END()
 // =============================
 BOOST_AUTO_TEST_SUITE(matrix_serialization)
 
-BOOST_AUTO_TEST_CASE(serializes_small_and_near_integer_values_at_requested_precision)
+BOOST_AUTO_TEST_CASE(serializes_near_zero_and_near_integer_values_with_legacy_tolerance)
 {
-    Matrix matrix(2, 1);
+    Matrix matrix(5, 1);
     matrix[0][0] = 0.0000005;
     matrix[1][0] = 1.0000005;
+    matrix[2][0] = -0.0000005;
+    matrix[3][0] = 0.000001;
+    matrix[4][0] = 2.9999999;
     std::string result;
     MatrixIO::saveToBuffer(matrix, result, 7);
-    BOOST_CHECK_EQUAL(result, "0.0000005\t1.0000005\n");
+    BOOST_CHECK_EQUAL(result, "0\t1\t0\t0.0000010\t2.9999999\n");
+    Matrix small(1, 1);
+    small[0][0] = 1e-9;
+    BOOST_CHECK(small.containsOnlyZero());
+    MatrixIO::saveToBuffer(small, result);
+    BOOST_CHECK(result.empty());
 }
 
 BOOST_AUTO_TEST_CASE(negative_zero_is_serialized_as_zero)
@@ -473,12 +497,22 @@ BOOST_AUTO_TEST_CASE(negative_zero_is_serialized_as_zero)
     BOOST_CHECK_EQUAL(result, "0\t1.50\n");
 }
 
-BOOST_AUTO_TEST_CASE(nonfinite_values_are_not_silently_serialized)
+BOOST_AUTO_TEST_CASE(nan_values_are_not_silently_serialized)
 {
     Matrix matrix(1, 1);
-    matrix[0][0] = std::numeric_limits<double>::infinity();
+    matrix[0][0] = std::numeric_limits<double>::quiet_NaN();
     std::string result;
     BOOST_CHECK_THROW(MatrixIO::saveToBuffer(matrix, result), std::invalid_argument);
+}
+
+BOOST_AUTO_TEST_CASE(infinite_values_are_serialized)
+{
+    Matrix matrix(2, 1);
+    matrix[0][0] = std::numeric_limits<double>::infinity();
+    matrix[1][0] = -std::numeric_limits<double>::infinity();
+    std::string result;
+    MatrixIO::saveToBuffer(matrix, result);
+    BOOST_CHECK_EQUAL(result, "inf\t-inf\n");
 }
 
 BOOST_AUTO_TEST_CASE(large_finite_values_are_serialized)

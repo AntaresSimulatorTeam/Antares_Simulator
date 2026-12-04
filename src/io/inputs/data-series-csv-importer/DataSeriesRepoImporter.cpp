@@ -33,8 +33,9 @@ static std::vector<std::vector<double>> readCSV(const std::filesystem::path& fil
           {
               values.clear();
               values.reserve(row.size());
-              for (const auto& cell: row)
+              for (std::size_t column = 0; column < row.size(); ++column)
               {
+                  const auto& cell = row[column];
                   if (cell.value.empty())
                   {
                       continue;
@@ -43,8 +44,9 @@ static std::vector<std::vector<double>> readCSV(const std::filesystem::path& fil
                   double value = 0.;
                   if (!IO::parseCSVDouble(cell.value, value, IO::CSVDoublePolicy::AllowInfinity))
                   {
-                      const char invalid = cell.value.front();
-                      throw InputError(filename.string() + ": \"" + invalid + "\" is not a number");
+                      throw InputError(filename.string() + ": row " + std::to_string(rowIndex + 1)
+                                       + ", column " + std::to_string(column + 1) + ": \""
+                                       + std::string(cell.value) + "\" is not a number");
                   }
                   values.push_back(value);
               }

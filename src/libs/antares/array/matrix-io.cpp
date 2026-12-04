@@ -13,15 +13,16 @@
 #include <antares/io/statistics.h>
 #include <antares/logs/logs.h>
 
+#include "matrix-io-limits.h"
+
 namespace Antares::MatrixIO
 {
 namespace
 {
-constexpr std::uintmax_t kMaxMatrixFileSize = 1536ULL * 1024ULL * 1024ULL;
-
 bool validDimensions(unsigned int width, unsigned int height)
 {
-    return width <= Matrix::kMaxDimension && height <= Matrix::kMaxDimension;
+    return width <= Matrix::kMaxDimension && height <= Matrix::kMaxDimension
+           && detail::validDecodedSize(width, height);
 }
 
 bool parseHeader(std::string_view text, unsigned int& width, unsigned int& height)
@@ -187,7 +188,10 @@ std::optional<LoadError> parseDataRow(LoadState& state,
             continue;
         }
         double value = 0.;
-        if (!IO::parseCSVDouble(cell, value, IO::CSVDoublePolicy::AllowInfinity))
+        if (!IO::parseCSVDouble(cell,
+                                value,
+                                IO::CSVDoublePolicy::AllowInfinity,
+                                IO::CSVRangePolicy::LegacyMatrix))
         {
             return makeError(filename, "invalid numeric value", fileRow + 1, column + 1);
         }
@@ -211,9 +215,12 @@ bool load(Matrix& destination, const std::filesystem::path& filename, const Load
     {
         return reportLoadError(makeError(filename, "cannot read file: " + error.message()));
     }
-    if (size > kMaxMatrixFileSize)
+    if (!detail::validFileSize(size))
     {
-        return reportLoadError(makeError(filename, "matrix file is too large (maximum 1536 MiB)"));
+        return reportLoadError(
+          makeError(filename,
+                    "matrix file is too large (maximum "
+                      + std::to_string(detail::kMaxMatrixFileSize / 1024 / 1024) + " MiB)"));
     }
 
     try
@@ -268,6 +275,13 @@ bool load(Matrix& destination, const std::filesystem::path& filename, const Load
                   state.targetWidth = options.widthPolicy == WidthPolicy::Exact
                                         ? options.minWidth
                                         : std::max<unsigned int>(options.minWidth, row.size());
+                  if (!validDimensions(state.targetWidth, options.height))
+                  {
+                      result = makeError(filename,
+                                         "matrix dimensions exceed the supported limit",
+                                         fileRow + 1);
+                      return false;
+                  }
                   state.matrix.resize(state.targetWidth, options.height);
                   state.initialized = true;
               }
@@ -315,10 +329,24 @@ bool loadOrReset(Matrix& matrix, const std::filesystem::path& filename, const Lo
     {
         return true;
     }
-    matrix.reset(options.minWidth, options.height);
+    if (!validDimensions(options.minWidth, options.height))
+    {
+        return false;
+    }
+    try
+    {
+        matrix.reset(options.minWidth, options.height);
+    }
+    catch (const std::exception& exception)
+    {
+        return reportLoadError(
+          makeError(filename, std::string("cannot reset matrix: ") + exception.what()));
+    }
     return false;
 }
 
+namespace detail
+{
 void logSerializationError(const std::string& filename, const std::string& message)
 {
     logs.error() << "I/O error: " << filename << ": " << message;
@@ -347,4 +375,5 @@ bool writeBuffer(const std::string& filename, const std::string& data)
     Statistics::HasWrittenToDisk(data.size());
     return true;
 }
+} // namespace detail
 } // namespace Antares::MatrixIO

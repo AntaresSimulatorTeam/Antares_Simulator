@@ -417,9 +417,9 @@ bool AreaLinksInternalLoadFromProperty(AreaLink& link,
 bool AreaLink::hasNonNullImpedance() const
 {
     constexpr double impedanceThreshold = 1e-100;
-    const auto& impedances = parameters[fhlImpedances];
-    return std::any_of(impedances,
-                       impedances + HOURS_PER_YEAR,
+    const auto impedances = parameters[fhlImpedances];
+    return std::any_of(impedances.begin(),
+                       impedances.end(),
                        [](double impedance) { return std::abs(impedance) >= impedanceThreshold; });
 }
 

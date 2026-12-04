@@ -52,6 +52,7 @@ struct LoadOptions
 // remaining rows in the requested matrix are zero-filled.
 // HeaderHeightOrPrefix consumes the header-selected height, if present, or
 // the requested height otherwise, ignoring any subsequent rows.
+// The decoded matrix is limited to 8 GiB and each dimension to 50,000.
 // Returns false and logs an error on failure, leaving destination unchanged.
 [[nodiscard]] bool load(Matrix& destination,
                         const std::string& filename,
@@ -59,12 +60,17 @@ struct LoadOptions
 [[nodiscard]] bool load(Matrix& destination,
                         const std::filesystem::path& filename,
                         const LoadOptions& options);
+// On load failure, reset to the requested shape. If that shape is unsupported
+// or resetting fails, the existing destination is left unchanged.
 [[nodiscard]] bool loadOrReset(Matrix& destination,
                                const std::filesystem::path& filename,
                                const LoadOptions& options);
 
+namespace detail
+{
 bool writeBuffer(const std::string& filename, const std::string& data);
 void logSerializationError(const std::string& filename, const std::string& message);
+} // namespace detail
 
 template<class Predicate = std::identity>
 void saveToBuffer(const Matrix& matrix,
@@ -108,9 +114,9 @@ template<class Predicate = std::identity>
     }
     catch (const MatrixSerializationError& error)
     {
-        logSerializationError(filename, error.what());
+        detail::logSerializationError(filename, error.what());
         return false;
     }
-    return writeBuffer(filename, data);
+    return detail::writeBuffer(filename, data);
 }
 } // namespace Antares::MatrixIO
