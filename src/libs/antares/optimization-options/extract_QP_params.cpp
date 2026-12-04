@@ -146,60 +146,36 @@ private:
 using ValueExtractors = std::map<std::string, std::unique_ptr<const ParamValueExtraction>>;
 
 template<class T>
-void addValueExtraction(ValueExtractors& container,
-                        std::string name,
-                        std::optional<T> SolverParams::*member,
-                        ValueRule rule = ValueRule::NONE)
+std::unique_ptr<const ParamValueExtraction> makeExtractor(std::optional<T> SolverParams::*member,
+                                                          ValueRule rule = ValueRule::NONE)
 {
-    const auto [it, inserted] = container.emplace(std::move(name),
-                                                  std::make_unique<TypedValueExtraction<T>>(member,
-                                                                                            rule));
-    if (!inserted)
-    {
-        throw std::logic_error("Duplicate quadratic solver parameter registration '" + it->first
-                               + "'");
-    }
+    return std::make_unique<TypedValueExtraction<T>>(member, rule);
 }
 
 ValueExtractors makeValueExtractors()
 {
     ValueExtractors valueExtractors;
-    addValueExtraction(valueExtractors,
-                       "iteration_limit",
-                       &SolverParams::iteration_limit,
-                       ValueRule::NONNEGATIVE);
-    addValueExtraction(valueExtractors,
-                       "node_limit",
-                       &SolverParams::node_limit,
-                       ValueRule::NONNEGATIVE);
-    addValueExtraction(valueExtractors,
-                       "solution_limit",
-                       &SolverParams::solution_limit,
-                       ValueRule::POSITIVE);
-    addValueExtraction(valueExtractors, "threads", &SolverParams::threads, ValueRule::POSITIVE);
-    addValueExtraction(valueExtractors, "random_seed", &SolverParams::random_seed);
-    addValueExtraction(valueExtractors,
-                       "solution_pool_size",
-                       &SolverParams::solution_pool_size,
-                       ValueRule::POSITIVE);
-    addValueExtraction(valueExtractors,
-                       "cutoff_limit",
-                       &SolverParams::cutoff_limit,
-                       ValueRule::FINITE);
-    addValueExtraction(valueExtractors, "objective_limit", &SolverParams::objective_limit);
-    addValueExtraction(valueExtractors, "best_bound_limit", &SolverParams::best_bound_limit);
-    addValueExtraction(valueExtractors,
-                       "absolute_gap_tolerance",
-                       &SolverParams::absolute_gap_tolerance,
-                       ValueRule::NONNEGATIVE);
-    addValueExtraction(valueExtractors,
-                       "relative_gap_tolerance",
-                       &SolverParams::relative_gap_tolerance,
-                       ValueRule::NONNEGATIVE);
-    addValueExtraction(valueExtractors, "presolve", &SolverParams::presolve);
-    addValueExtraction(valueExtractors, "cuts", &SolverParams::cuts);
-    addValueExtraction(valueExtractors, "heuristics", &SolverParams::heuristics);
-    addValueExtraction(valueExtractors, "scaling", &SolverParams::scaling);
+    valueExtractors["iteration_limit"] = makeExtractor(&SolverParams::iteration_limit,
+                                                       ValueRule::NONNEGATIVE);
+    valueExtractors["node_limit"] = makeExtractor(&SolverParams::node_limit,
+                                                  ValueRule::NONNEGATIVE);
+    valueExtractors["solution_limit"] = makeExtractor(&SolverParams::solution_limit,
+                                                      ValueRule::POSITIVE);
+    valueExtractors["threads"] = makeExtractor(&SolverParams::threads, ValueRule::POSITIVE);
+    valueExtractors["random_seed"] = makeExtractor(&SolverParams::random_seed);
+    valueExtractors["solution_pool_size"] = makeExtractor(&SolverParams::solution_pool_size,
+                                                          ValueRule::POSITIVE);
+    valueExtractors["cutoff_limit"] = makeExtractor(&SolverParams::cutoff_limit, ValueRule::FINITE);
+    valueExtractors["objective_limit"] = makeExtractor(&SolverParams::objective_limit);
+    valueExtractors["best_bound_limit"] = makeExtractor(&SolverParams::best_bound_limit);
+    valueExtractors["absolute_gap_tolerance"] = makeExtractor(&SolverParams::absolute_gap_tolerance,
+                                                              ValueRule::NONNEGATIVE);
+    valueExtractors["relative_gap_tolerance"] = makeExtractor(&SolverParams::relative_gap_tolerance,
+                                                              ValueRule::NONNEGATIVE);
+    valueExtractors["presolve"] = makeExtractor(&SolverParams::presolve);
+    valueExtractors["cuts"] = makeExtractor(&SolverParams::cuts);
+    valueExtractors["heuristics"] = makeExtractor(&SolverParams::heuristics);
+    valueExtractors["scaling"] = makeExtractor(&SolverParams::scaling);
     return valueExtractors;
 }
 
