@@ -5,12 +5,13 @@
 
 #include <charconv>
 #include <cmath>
-#include <sstream>
 #include <stdexcept>
 #include <string_view>
 #include <unordered_set>
 #include <utility>
 #include <vector>
+
+#include <boost/algorithm/string.hpp>
 
 namespace Antares::Optimization
 {
@@ -151,22 +152,39 @@ void validateValue(const SolverParams& parameters, std::string_view name, std::s
     }
 }
 
-std::vector<Param> readParameters(const std::string& parameters)
+std::vector<std::string> readTokens(const std::string& parameters)
 {
-    std::istringstream input(parameters);
-    std::vector<Param> params;
-    for (Param parameter; input >> parameter.name;)
+    const auto trimmed = boost::trim_copy(parameters);
+    std::vector<std::string> tokens;
+    if (!trimmed.empty())
     {
-        if (!(input >> parameter.value))
-        {
-            std::string err_msg = "Quadratic solver parameters must contain name/value pairs; "
-                                  "missing ";
-            err_msg += "value for '" + parameter.name + "'";
-            throw std::invalid_argument(err_msg);
-        }
-        params.push_back(std::move(parameter));
+        boost::split(tokens, trimmed, boost::is_space(), boost::token_compress_on);
+    }
+    return tokens;
+}
+
+std::vector<Param> makeParamsFromTokens(std::vector<std::string> tokens)
+{
+    std::vector<Param> params;
+    for (size_t i = 0; i < tokens.size(); i += 2)
+    {
+        params.push_back({std::move(tokens[i]), std::move(tokens[i + 1])});
     }
     return params;
+}
+
+std::vector<Param> readParameters(const std::string& parameters)
+{
+    std::vector<std::string> tokens = readTokens(parameters);
+
+    if (tokens.size() % 2 != 0)
+    {
+        std::string err_msg = "Quadratic solver parameters : should contain name/value pairs, ";
+        err_msg += " the number of tokens should be even. Found an odd number of tokens.";
+        throw std::invalid_argument(err_msg);
+    }
+
+    return makeParamsFromTokens(tokens);
 }
 } // namespace
 

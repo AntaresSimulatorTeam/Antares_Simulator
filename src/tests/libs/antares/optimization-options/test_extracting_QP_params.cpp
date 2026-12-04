@@ -25,6 +25,7 @@ BOOST_AUTO_TEST_CASE(empty_input_parameters_list_leaves_all_output_parameters_un
 {
     BOOST_CHECK(extractQPparams("").empty());
     BOOST_CHECK(extractQPparams(" \t\n ").empty());
+    BOOST_CHECK(extractQPparams("\r\v\f").empty());
 }
 
 BOOST_AUTO_TEST_CASE(extracts_every_supported_parameter)
@@ -65,6 +66,7 @@ BOOST_AUTO_TEST_CASE(input_params_string_accepts_whitespace_reordering_and_expli
     std::string params = " \t presolve high \nthreads +2  objective_limit +1.25e2 ";
     std::string params_reordered = "objective_limit 125 threads 2 presolve high";
     BOOST_CHECK(extractQPparams(params) == extractQPparams(params_reordered));
+    BOOST_CHECK(extractQPparams("\r\vthreads\f2\n") == extractQPparams("threads 2"));
 }
 
 BOOST_AUTO_TEST_CASE(extracts_each_emphasis_value_for_each_emphasis_parameter)
@@ -143,7 +145,10 @@ BOOST_AUTO_TEST_CASE(accepts_mathopt_supported_infinite_limits_and_tolerances)
 
 BOOST_AUTO_TEST_CASE(rejects_missing_values)
 {
-    for (const std::string input: {"threads", "threads 2 presolve", "threads 2 3"})
+    for (const std::string input: {"threads",
+                                   "threads 2 presolve",
+                                   "threads 2 3",
+                                   " \tunknown 1 presolve \n"})
     {
         BOOST_TEST_CONTEXT(input)
         {
