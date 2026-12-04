@@ -161,44 +161,46 @@ void addValueExtraction(ValueExtractors& container,
     }
 }
 
-const ValueExtractors& makeValueExtractors()
+ValueExtractors makeValueExtractors()
 {
-    static const ValueExtractors container = []
-    {
-        ValueExtractors result;
-        addValueExtraction(result,
-                           "iteration_limit",
-                           &SolverParams::iteration_limit,
-                           ValueRule::NONNEGATIVE);
-        addValueExtraction(result, "node_limit", &SolverParams::node_limit, ValueRule::NONNEGATIVE);
-        addValueExtraction(result,
-                           "solution_limit",
-                           &SolverParams::solution_limit,
-                           ValueRule::POSITIVE);
-        addValueExtraction(result, "threads", &SolverParams::threads, ValueRule::POSITIVE);
-        addValueExtraction(result, "random_seed", &SolverParams::random_seed);
-        addValueExtraction(result,
-                           "solution_pool_size",
-                           &SolverParams::solution_pool_size,
-                           ValueRule::POSITIVE);
-        addValueExtraction(result, "cutoff_limit", &SolverParams::cutoff_limit, ValueRule::FINITE);
-        addValueExtraction(result, "objective_limit", &SolverParams::objective_limit);
-        addValueExtraction(result, "best_bound_limit", &SolverParams::best_bound_limit);
-        addValueExtraction(result,
-                           "absolute_gap_tolerance",
-                           &SolverParams::absolute_gap_tolerance,
-                           ValueRule::NONNEGATIVE);
-        addValueExtraction(result,
-                           "relative_gap_tolerance",
-                           &SolverParams::relative_gap_tolerance,
-                           ValueRule::NONNEGATIVE);
-        addValueExtraction(result, "presolve", &SolverParams::presolve);
-        addValueExtraction(result, "cuts", &SolverParams::cuts);
-        addValueExtraction(result, "heuristics", &SolverParams::heuristics);
-        addValueExtraction(result, "scaling", &SolverParams::scaling);
-        return result;
-    }();
-    return container;
+    ValueExtractors valueExtractors;
+    addValueExtraction(valueExtractors,
+                       "iteration_limit",
+                       &SolverParams::iteration_limit,
+                       ValueRule::NONNEGATIVE);
+    addValueExtraction(valueExtractors,
+                       "node_limit",
+                       &SolverParams::node_limit,
+                       ValueRule::NONNEGATIVE);
+    addValueExtraction(valueExtractors,
+                       "solution_limit",
+                       &SolverParams::solution_limit,
+                       ValueRule::POSITIVE);
+    addValueExtraction(valueExtractors, "threads", &SolverParams::threads, ValueRule::POSITIVE);
+    addValueExtraction(valueExtractors, "random_seed", &SolverParams::random_seed);
+    addValueExtraction(valueExtractors,
+                       "solution_pool_size",
+                       &SolverParams::solution_pool_size,
+                       ValueRule::POSITIVE);
+    addValueExtraction(valueExtractors,
+                       "cutoff_limit",
+                       &SolverParams::cutoff_limit,
+                       ValueRule::FINITE);
+    addValueExtraction(valueExtractors, "objective_limit", &SolverParams::objective_limit);
+    addValueExtraction(valueExtractors, "best_bound_limit", &SolverParams::best_bound_limit);
+    addValueExtraction(valueExtractors,
+                       "absolute_gap_tolerance",
+                       &SolverParams::absolute_gap_tolerance,
+                       ValueRule::NONNEGATIVE);
+    addValueExtraction(valueExtractors,
+                       "relative_gap_tolerance",
+                       &SolverParams::relative_gap_tolerance,
+                       ValueRule::NONNEGATIVE);
+    addValueExtraction(valueExtractors, "presolve", &SolverParams::presolve);
+    addValueExtraction(valueExtractors, "cuts", &SolverParams::cuts);
+    addValueExtraction(valueExtractors, "heuristics", &SolverParams::heuristics);
+    addValueExtraction(valueExtractors, "scaling", &SolverParams::scaling);
+    return valueExtractors;
 }
 
 std::vector<std::string> readTokens(const std::string& parameters)
@@ -236,7 +238,6 @@ std::vector<Param> readParameters(const std::string& parameters)
     return makeParamsFromTokens(tokens);
 }
 
-
 void throwWhenDuplicateParameter(const std::vector<Param>& params)
 {
     std::unordered_set<std::string> names;
@@ -267,7 +268,7 @@ SolverParams extractQPparams(const std::string& parameters)
 {
     std::vector<Param> params = readParameters(parameters);
     throwWhenDuplicateParameter(params);
-    const auto& valueExtractors = makeValueExtractors();
+    static const auto valueExtractors = makeValueExtractors();
     checkParametersAreReferenced(params, valueExtractors);
 
     SolverParams result;
