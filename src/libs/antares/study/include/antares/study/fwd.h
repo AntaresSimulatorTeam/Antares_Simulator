@@ -365,16 +365,23 @@ PowerFluctuations StringToPowerFluctuations(const std::string& text);
 
 enum SheddingPolicy
 {
-    shpShavePeaks = 0,
-    shpAccurateShavePeaks,
-    shpMinimizeDuration,
+    shpNone = 0,
+    shpShavePeaks,
     shpUnknown,
 };
 
 /*!
 ** \brief Convert a text into a global shedding policy
+**
+** Deprecated values are still accepted: "accurate shave peaks" (-> shave peaks)
+** and "minimize duration" (-> none).
 */
 SheddingPolicy StringToSheddingPolicy(const std::string& text);
+
+/*!
+** \brief Whether the text is a deprecated alias of a shedding policy
+*/
+bool IsDeprecatedSheddingPolicy(const std::string& text);
 
 enum UnitCommitmentMode
 {

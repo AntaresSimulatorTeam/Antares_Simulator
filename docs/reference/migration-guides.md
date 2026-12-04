@@ -3,6 +3,26 @@
 This is a list of all recent changes that came with new Antares Simulator features. The main goal of this document is to
 lower the costs of changing existing interfaces, both GUI and scripts.
 
+## Unreleased
+
+### Input
+
+#### Shedding policy
+
+In file `settings/generaldata.ini`, section `other preferences`, property `shedding-policy` now
+accepts `none` and `shave peaks` (default):
+
+- `shave peaks` now always runs the storage remix algorithm (previously `accurate shave peaks`). The
+  former `shave peaks` algorithm has been removed, so results of studies using it change.
+- `accurate shave peaks` is deprecated and read as `shave peaks`, with a warning.
+- `minimize duration` is deprecated and read as `none`, with a warning.
+
+Short-term storages are now always included in the remix. Property
+`accurate-shave-peaks-include-short-term-storage` is ignored with a warning and should be removed.
+
+The remix now also moves hydro pumping and short-term storage injection, respects short-term storage
+additional constraints, and no longer excludes hours with a positive dispatchable generation margin.
+
 ## v10.3.0
 
 ### Input

@@ -24,7 +24,7 @@ AdqPatchPostProcessList::AdqPatchPostProcessList(
       std::make_unique<DispatchableMarginPostProcessCmd>(problemeHebdo_, numSpace_, areas));
 
     post_process_list.push_back(
-      std::make_unique<RemixHydroPostProcessCmd>(problemeHebdo_, areas, params, numSpace, writer));
+      std::make_unique<RemixHydroPostProcessCmd>(problemeHebdo_, areas, params, writer));
 
     post_process_list.push_back(
       std::make_unique<DumpSimulationTablePostProcessCmd>(problemeHebdo_,

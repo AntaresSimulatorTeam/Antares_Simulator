@@ -780,6 +780,12 @@ static bool SGDIntLoadFamily_OtherPreferences(Parameters& d,
         auto policy = StringToSheddingPolicy(value);
         if (policy != shpUnknown)
         {
+            if (IsDeprecatedSheddingPolicy(value))
+            {
+                logs.warning() << "parameters: shedding policy '" << value
+                               << "' is deprecated, use '" << Enum::toString(policy)
+                               << "' instead";
+            }
             d.shedding.policy = policy;
             return true;
         }
@@ -808,7 +814,9 @@ static bool SGDIntLoadFamily_OtherPreferences(Parameters& d,
 
     if (key == "accurate-shave-peaks-include-short-term-storage")
     {
-        d.accurateShavePeaksIncludeShortTermStorage = Antares::stringToBool(value);
+        logs.warning() << "parameters: '" << key
+                       << "' is no longer supported and will be ignored: short-term storages are "
+                          "always included in the hydro remix";
         return true;
     }
 
