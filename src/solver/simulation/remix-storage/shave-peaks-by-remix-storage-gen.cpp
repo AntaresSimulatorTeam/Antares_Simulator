@@ -60,7 +60,8 @@ void checkInput(const std::vector<double>& Load,
 void shavePeaksByRemixingStorageGen(const std::vector<double>& Load,
                                     std::vector<double>& UnsupE,
                                     const std::vector<double>& Spillage,
-                                    ListStorageForRemix listStorage)
+                                    ListStorageForRemix listStorage,
+                                    RemixObjective objective)
 {
     const std::vector<double> UnsupEinit = UnsupE;
     std::vector<double> TotalGen = Load - UnsupEinit;
@@ -79,7 +80,11 @@ void shavePeaksByRemixingStorageGen(const std::vector<double>& Load,
         // Filter a copy so that one storage's filter does not restrict the others
         std::set<unsigned> storageValidHours(validHours);
         updateValidHours(storageValidHours, **cyclic_it, UnsupEinit);
-        auto exchange = searchForExhange(storageValidHours, TotalGen, UnsupE, **cyclic_it);
+        auto exchange = searchForExhange(storageValidHours,
+                                         TotalGen,
+                                         UnsupE,
+                                         **cyclic_it,
+                                         objective);
 
         if (!exchange.isPossible())
         {

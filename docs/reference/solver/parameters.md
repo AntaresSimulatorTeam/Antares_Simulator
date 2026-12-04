@@ -722,6 +722,7 @@ These parameters are listed under the `[other preferences]` section in the `.ini
 - **Expected value:** one of the following (case-insensitive):
     - `none`
     - `shave peaks`
+    - `smooth unsupplied energy`
 - **Required:** no
 - **Default value:** `shave peaks`
 - **Usage:** power shedding policy, applied after the weekly optimization:
@@ -730,6 +731,9 @@ These parameters are listed under the `[other preferences]` section in the `.ini
       moved within the week from hours of high net generation (load minus unsupplied energy) to
       hours with unsupplied energy and lower net generation, while respecting storage bounds, rule
       curves and short-term storage additional constraints.
+    - `smooth unsupplied energy`: same remix of hydro and short-term storage generation, but
+      generation is moved from hours of low unsupplied energy to hours of high unsupplied energy,
+      so as to flatten unsupplied energy over the week.
 - **Note:** the deprecated values `accurate shave peaks` and `minimize duration` are still accepted,
   with a warning, and read as `shave peaks` and `none` respectively.
 

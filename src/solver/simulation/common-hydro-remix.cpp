@@ -255,10 +255,11 @@ ListStorageForRemix extractListSTSforRemix(const Data::Area& area,
     return stsListSort.makeSortedList();
 }
 
-static void RunShavePeaks(const Data::AreaList& areas,
-                          PROBLEME_HEBDO& problem,
-                          uint firstHourOfWeek,
-                          IResultWriter* writer)
+static void RunRemix(const Data::AreaList& areas,
+                     PROBLEME_HEBDO& problem,
+                     uint firstHourOfWeek,
+                     RemixObjective objective,
+                     IResultWriter* writer)
 {
     std::stringstream debugStream;
     areas.each(
@@ -281,7 +282,7 @@ static void RunShavePeaks(const Data::AreaList& areas,
           try
           {
               checkInput(load, unsupE, spillage, listStorage);
-              shavePeaksByRemixingStorageGen(load, unsupE, spillage, listStorage);
+              shavePeaksByRemixingStorageGen(load, unsupE, spillage, listStorage, objective);
               if (writer)
               {
                   collectRemixDebugInfo(listStorage, debugStream);
@@ -317,17 +318,26 @@ void RemixHydroForAllAreas(const Data::AreaList& areas,
                            uint hourInYear,
                            IResultWriter& resultWriter)
 {
-    if (params.shedding.policy != Data::shpShavePeaks)
+    RemixObjective objective;
+    switch (params.shedding.policy)
     {
+    case Data::shpShavePeaks:
+        objective = RemixObjective::ShavePeaks;
+        break;
+    case Data::shpSmoothUnsuppliedEnergy:
+        objective = RemixObjective::SmoothUnsuppliedEnergy;
+        break;
+    default:
         return;
     }
 
     try
     {
-        RunShavePeaks(areas,
-                      problem,
-                      hourInYear,
-                      params.remixStorageDebug ? &resultWriter : nullptr);
+        RunRemix(areas,
+                 problem,
+                 hourInYear,
+                 objective,
+                 params.remixStorageDebug ? &resultWriter : nullptr);
     }
     catch (std::invalid_argument& invalidArgExc)
     {

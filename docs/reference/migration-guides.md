@@ -10,12 +10,14 @@ lower the costs of changing existing interfaces, both GUI and scripts.
 #### Shedding policy
 
 In file `settings/generaldata.ini`, section `other preferences`, property `shedding-policy` now
-accepts `none` and `shave peaks` (default):
+accepts `none`, `shave peaks` (default) and `smooth unsupplied energy`:
 
 - `shave peaks` now always runs the storage remix algorithm (previously `accurate shave peaks`). The
   former `shave peaks` algorithm has been removed, so results of studies using it change.
 - `accurate shave peaks` is deprecated and read as `shave peaks`, with a warning.
 - `minimize duration` is deprecated and read as `none`, with a warning.
+- New value `smooth unsupplied energy` runs the same storage remix, but flattens unsupplied energy
+  instead of net generation.
 
 Short-term storages are now always included in the remix. Property
 `accurate-shave-peaks-include-short-term-storage` is ignored with a warning and should be removed.

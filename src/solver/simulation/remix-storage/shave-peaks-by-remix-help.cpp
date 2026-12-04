@@ -50,10 +50,11 @@ double computeExchange(const unsigned hourOfMinGen,
     return std::max(std::min(maxExchangeFromStorage, maxVariationGen / 2.), 0.);
 }
 
-Exchange searchForExhange(const std::set<unsigned>& validHours,
-                          const std::vector<double>& TotalGen,
-                          const std::vector<double>& UnsupE,
-                          const IStorageForRemix& storage)
+// Moves generation from the hour of max net generation to the hour of min net generation
+static Exchange searchForShavePeaksExchange(const std::set<unsigned>& validHours,
+                                            const std::vector<double>& TotalGen,
+                                            const std::vector<double>& UnsupE,
+                                            const IStorageForRemix& storage)
 {
     auto totalGenProjection = [&](int h) { return TotalGen[h]; };
 
@@ -84,6 +85,57 @@ Exchange searchForExhange(const std::set<unsigned>& validHours,
         validHoursForMin.erase(hourOfMinGen);
     }
     return {};
+}
+
+// Moves generation from the hour of min unsupplied energy to the hour of max unsupplied energy
+static Exchange searchForSmoothUnsuppliedEnergyExchange(const std::set<unsigned>& validHours,
+                                                        const std::vector<double>& UnsupE,
+                                                        const IStorageForRemix& storage)
+{
+    auto unsupEProjection = [&](int h) { return UnsupE[h]; };
+
+    std::set<unsigned> validHoursForMax(validHours);
+
+    while (!validHoursForMax.empty())
+    {
+        auto hourOfMaxUnsup = std::ranges::max_element(validHoursForMax, {}, unsupEProjection);
+
+        std::set<unsigned> validHoursForMin(validHours);
+        double unsupEMax = UnsupE[*hourOfMaxUnsup];
+        std::erase_if(validHoursForMin, [&](int h) { return UnsupE[h] > unsupEMax - eps; });
+
+        while (!validHoursForMin.empty())
+        {
+            auto hourOfMinUnsup = std::ranges::min_element(validHoursForMin, {}, unsupEProjection);
+
+            double maxVariationGen = unsupEMax - UnsupE[*hourOfMinUnsup];
+            auto exchange = computeExchange(*hourOfMaxUnsup,
+                                            *hourOfMinUnsup,
+                                            maxVariationGen,
+                                            storage);
+
+            if (exchange > eps)
+            {
+                return {*hourOfMaxUnsup, *hourOfMinUnsup, exchange};
+            }
+            validHoursForMin.erase(hourOfMinUnsup);
+        }
+        validHoursForMax.erase(hourOfMaxUnsup);
+    }
+    return {};
+}
+
+Exchange searchForExhange(const std::set<unsigned>& validHours,
+                          const std::vector<double>& TotalGen,
+                          const std::vector<double>& UnsupE,
+                          const IStorageForRemix& storage,
+                          RemixObjective objective)
+{
+    if (objective == RemixObjective::SmoothUnsuppliedEnergy)
+    {
+        return searchForSmoothUnsuppliedEnergyExchange(validHours, UnsupE, storage);
+    }
+    return searchForShavePeaksExchange(validHours, TotalGen, UnsupE, storage);
 }
 
 void update(const Exchange& exchange,
