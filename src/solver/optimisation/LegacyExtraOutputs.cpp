@@ -133,6 +133,11 @@ public:
 private:
     void emit(const std::string& output, const std::string& component, int pdt, double value) const;
 
+    [[nodiscard]] std::size_t weekTimeIndex(int pdt) const
+    {
+        return fillContext_.getGlobalFirstTimeStep() - problemeHebdo_.HeureDansLAnnee + pdt;
+    }
+
     // Not const: the variable manager's index accessors are not const.
     [[nodiscard]] double numberOfUnitsOn(uint32_t pays, int index, int pdt);
     [[nodiscard]] std::pair<double, double> unitCommitmentCosts(uint32_t pays, int index, int pdt);
@@ -189,7 +194,7 @@ void LegacyExtraOutputEmitter::emit(const std::string& output,
                                     int pdt,
                                     double value) const
 {
-    const unsigned hour = problemeHebdo_.weekInTheYear * 168 + static_cast<unsigned>(pdt);
+    const unsigned hour = fillContext_.getGlobalFirstTimeStep() + static_cast<unsigned>(pdt);
     table_.addEntry({.block = block_,
                      .component = component,
                      .output = output,
@@ -236,9 +241,10 @@ double LegacyExtraOutputEmitter::numberOfUnitsOn(uint32_t pays, int index, int p
     }
 
     const auto& disp = paliers.PuissanceDisponibleEtCout[index];
-    const double committedUnits = Utils::floor(disp.PuissanceMinDuPalierThermique[pdt]
+    const auto weekPdt = weekTimeIndex(pdt);
+    const double committedUnits = Utils::floor(disp.PuissanceMinDuPalierThermique[weekPdt]
                                                / minPowerOfAUnit);
-    const double availableUnits = std::ceil(disp.PuissanceDisponibleDuPalierThermique[pdt]
+    const double availableUnits = std::ceil(disp.PuissanceDisponibleDuPalierThermique[weekPdt]
                                             / unitSize);
     return std::clamp(committedUnits, unitsCarryingTheGeneration, availableUnits);
 }
@@ -315,8 +321,10 @@ void LegacyExtraOutputEmitter::areaOutputs(uint32_t pays, int pdt)
          x(unsupplied) > significantLossOfLoadThreshold ? 1. : 0.);
     emit("is_loss_of_load", area, pdt, x(unsupplied) > 0. ? 1. : 0.);
 
-    const double rawLoad = problemeHebdo_.ConsommationsAbattues[pdt].ConsommationAbattueDuPays[pays]
-                           + problemeHebdo_.AllMustRunGeneration[pdt]
+    const auto weekPdt = weekTimeIndex(pdt);
+    const double rawLoad = problemeHebdo_.ConsommationsAbattues[weekPdt]
+                             .ConsommationAbattueDuPays[pays]
+                           + problemeHebdo_.AllMustRunGeneration[weekPdt]
                                .AllMustRunGenerationOfArea[pays];
     const bool loadIsSuppressed = inactiveComponents_ && inactiveComponents_->loadIsAllZero(pays);
     if (!loadIsSuppressed)
@@ -343,12 +351,12 @@ void LegacyExtraOutputEmitter::areaOutputs(uint32_t pays, int pdt)
     emit("domestic_unsupplied_energy",
          area,
          pdt,
-         problemeHebdo_.ResultatsHoraires[pays].ValeursHorairesDENS[pdt]);
+         problemeHebdo_.ResultatsHoraires[pays].ValeursHorairesDENS[weekPdt]);
     emit("is_local_matching_rule_violated",
          area,
          pdt,
          static_cast<double>(
-           problemeHebdo_.ResultatsHoraires[pays].ValeursHorairesLmrViolations[pdt]));
+           problemeHebdo_.ResultatsHoraires[pays].ValeursHorairesLmrViolations[weekPdt]));
 
     // Port fields of the load and long_term_storage models, emitted on their
     // own components ({area}_load, {area}_hydro_storage) so their balance_port.flow
@@ -389,9 +397,12 @@ void LegacyExtraOutputEmitter::areaOutputs(uint32_t pays, int pdt)
     {
         emit("level_percentage", hydroComponent, pdt, x(hydroLevel) / hydro.TailleReservoir * 100.);
     }
-    if (static_cast<std::size_t>(pdt) < hydro.ApportNaturelHoraire.size())
+    if (weekPdt < hydro.ApportNaturelHoraire.size())
     {
-        emit("actual_inflows", hydroComponent, pdt, std::round(hydro.ApportNaturelHoraire[pdt]));
+        emit("actual_inflows",
+             hydroComponent,
+             pdt,
+             std::round(hydro.ApportNaturelHoraire[weekPdt]));
     }
 }
 
@@ -412,18 +423,18 @@ void LegacyExtraOutputEmitter::linkOutputs(uint32_t interco, int pdt)
     emit("out_port.flow", link, pdt, flow);
     emit("in_port.flow", link, pdt, -flow);
 
-    const auto& ntc = problemeHebdo_.ValeursDeNTC[pdt];
+    const auto& ntc = problemeHebdo_.ValeursDeNTC[weekTimeIndex(pdt)];
     emit("actual_loop_flow", link, pdt, ntc.ValeurDeLoopFlowOrigineVersExtremite[interco]);
 
     constexpr double saturationEpsilon = 1e-5;
     emit("is_directly_congested",
          link,
          pdt,
-         flow >= ntc.ValeurDeNTCOrigineVersExtremite[interco] - saturationEpsilon ? 1. : 0.);
+         flow >= ntc.directCapacity(interco) - saturationEpsilon ? 1. : 0.);
     emit("is_indirectly_congested",
          link,
          pdt,
-         -flow >= ntc.ValeurDeNTCExtremiteVersOrigine[interco] - saturationEpsilon ? 1. : 0.);
+         -flow >= ntc.indirectCapacity(interco) - saturationEpsilon ? 1. : 0.);
 
     const double priceDelta = areaPrice(destination, pdt) - areaPrice(origin, pdt);
     emit("abs_congestion_fee", link, pdt, std::abs(flow) * std::abs(priceDelta));
@@ -454,14 +465,15 @@ void LegacyExtraOutputEmitter::thermalOutputs(uint32_t pays, int index, int pdt)
 
     const int production = variableManager_.DispatchableProduction(palier, pdt);
     const double generation = x(production);
+    const auto weekPdt = weekTimeIndex(pdt);
+    const auto& disp = paliers.PuissanceDisponibleEtCout[index];
 
     // Use the user-provided market bid cost, not the noised marginal cost
     // fed to the optimisation
     emit("prop_cost",
          cluster,
          pdt,
-         paliers.PuissanceDisponibleEtCout[index].CoutMarginalDeProductionDuPalierThermique[pdt]
-           * generation);
+         disp.CoutMarginalDeProductionDuPalierThermique[weekPdt] * generation);
     emit("balance_port.flow", cluster, pdt, generation);
 
     for (std::size_t pollutant = 0; pollutant < emissionOutputNames.size(); ++pollutant)
@@ -472,11 +484,10 @@ void LegacyExtraOutputEmitter::thermalOutputs(uint32_t pays, int index, int pdt)
              generation * paliers.emissionFactors[index][pollutant]);
     }
 
-    const auto& disp = paliers.PuissanceDisponibleEtCout[index];
     const auto& availabilitySeries = disp.PuissanceDisponibleDuPalierThermique;
     const auto& minGenSeries = disp.PuissanceMinDuPalierThermique;
-    const double available = availabilitySeries[pdt];
-    const double minGen = minGenSeries[pdt];
+    const double available = availabilitySeries[weekPdt];
+    const double minGen = minGenSeries[weekPdt];
     const double unitSize = paliers.TailleUnitaireDUnGroupeDuPalierThermique[index];
     const double minStablePower = paliers.PminDuPalierThermiquePendantUneHeure[index];
 
@@ -494,7 +505,7 @@ void LegacyExtraOutputEmitter::thermalOutputs(uint32_t pays, int index, int pdt)
 
     // Use the user-provided market bid cost, not the noised marginal cost
     // fed to the optimisation
-    const double marketBidCost = disp.CoutHoraireDeProductionDuPalierThermiqueSansBruit[pdt];
+    const double marketBidCost = disp.CoutHoraireDeProductionDuPalierThermiqueSansBruit[weekPdt];
     const double profit = (areaPrice(pays, pdt) - marketBidCost)
                           * std::max(generation - minGen, 0.);
     emit("profit", cluster, pdt, profit);
@@ -543,7 +554,7 @@ void LegacyExtraOutputEmitter::inputGenerationOutputs(uint32_t pays, int pdt) co
         {
             continue;
         }
-        const double power = entry.availablePower[pdt];
+        const double power = entry.availablePower[weekTimeIndex(pdt)];
         emit("generation_power", entry.componentName, pdt, power);
         emit("minus_generation", entry.componentName, pdt, -power);
         emit("balance_port.flow", entry.componentName, pdt, power);

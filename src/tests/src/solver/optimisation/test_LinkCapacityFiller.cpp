@@ -4,6 +4,7 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <boost/test/unit_test.hpp>
@@ -122,13 +123,15 @@ struct LinkFixture: FillerFixture
 
     void setUpLink(OptimEntityContainer& optimEntityContainer,
                    const std::vector<std::string>& areaNames = {"de", "fr"},
-                   bool managedWithCosts = false)
+                   bool managedWithCosts = false,
+                   std::pair<double, double> directFactors = {4., 6.},
+                   std::pair<double, double> indirectFactors = {5., 7.})
     {
         init(linkConnectionSystem, linkConnectionLib);
-        setData("availability_factor_direct", {4.0});
-        setData("availability_factor_indirect", {5.0});
-        setData("already_installed_availability_factor_direct", {6.0});
-        setData("already_installed_availability_factor_indirect", {7.0});
+        setData("availability_factor_direct", {directFactors.first});
+        setData("availability_factor_indirect", {indirectFactors.first});
+        setData("already_installed_availability_factor_direct", {directFactors.second});
+        setData("already_installed_availability_factor_indirect", {indirectFactors.second});
 
         optimEntityContainer.addFromSystemComponents(modelerData->system->Components());
 
@@ -168,6 +171,48 @@ struct LinkFixture: FillerFixture
 
 BOOST_FIXTURE_TEST_SUITE(_LinkCapacityResults_, LinkFixture)
 
+BOOST_AUTO_TEST_CASE(negative_constant_direct_capacity_is_rejected)
+{
+    OptimEntityContainer optimEntityContainer(linearProblem);
+    BOOST_CHECK_EXCEPTION(setUpLink(optimEntityContainer, {"de", "fr"}, false, {0., -0.5}),
+                          Antares::Error::RuntimeError,
+                          [](const Antares::Error::RuntimeError& error)
+                          {
+                              const std::string message = error.what();
+                              return message.find("must be nonnegative") != std::string::npos
+                                     && message.find("DirectCapacityNonnegative::hour<0>")
+                                          != std::string::npos;
+                          });
+}
+
+BOOST_AUTO_TEST_CASE(negative_constant_indirect_capacity_is_rejected)
+{
+    OptimEntityContainer optimEntityContainer(linearProblem);
+    BOOST_CHECK_EXCEPTION(
+      setUpLink(optimEntityContainer, {"de", "fr"}, false, {4., 6.}, {0., -0.5}),
+      Antares::Error::RuntimeError,
+      [](const Antares::Error::RuntimeError& error)
+      {
+          const std::string message = error.what();
+          return message.find("must be nonnegative") != std::string::npos
+                 && message.find("IndirectCapacityNonnegative::hour<0>") != std::string::npos;
+      });
+}
+
+BOOST_AUTO_TEST_CASE(negative_variable_dependent_direct_capacity_is_infeasible)
+{
+    OptimEntityContainer optimEntityContainer(linearProblem);
+    setUpLink(optimEntityContainer, {"de", "fr"}, false, {-13., 6.});
+    BOOST_CHECK(linearProblem.solve(false)->getStatus() == MipStatus::INFEASIBLE);
+}
+
+BOOST_AUTO_TEST_CASE(negative_variable_dependent_indirect_capacity_is_infeasible)
+{
+    OptimEntityContainer optimEntityContainer(linearProblem);
+    setUpLink(optimEntityContainer, {"de", "fr"}, false, {4., 6.}, {-15., 7.});
+    BOOST_CHECK(linearProblem.solve(false)->getStatus() == MipStatus::INFEASIBLE);
+}
+
 BOOST_AUTO_TEST_CASE(binding_direct_capacity_is_reported_on_legacy_link)
 {
     OptimEntityContainer optimEntityContainer(linearProblem);
@@ -179,8 +224,8 @@ BOOST_AUTO_TEST_CASE(binding_direct_capacity_is_reported_on_legacy_link)
     applyLinkCapacityResults(*problemeHebdo, linearProblem, 0);
 
     const auto& ntc = problemeHebdo->ValeursDeNTC[0];
-    BOOST_CHECK_CLOSE(ntc.CapaciteEffectiveOrigineVersExtremite[0], 160., 1e-6);
-    BOOST_CHECK_CLOSE(ntc.CapaciteEffectiveExtremiteVersOrigine[0], 190., 1e-6);
+    BOOST_CHECK_CLOSE(ntc.directCapacity(0), 160., 1e-6);
+    BOOST_CHECK_CLOSE(ntc.indirectCapacity(0), 190., 1e-6);
     // The study NTC is left untouched
     BOOST_CHECK_EQUAL(ntc.ValeurDeNTCOrigineVersExtremite[0], 1000.);
     BOOST_CHECK_EQUAL(ntc.ValeurDeNTCExtremiteVersOrigine[0], 1000.);
@@ -306,8 +351,8 @@ BOOST_AUTO_TEST_CASE(mip_reports_capacities_but_leaves_reduced_costs_untouched)
     applyLinkCapacityResults(*problemeHebdo, linearProblem, 0);
 
     const auto& ntc = problemeHebdo->ValeursDeNTC[0];
-    BOOST_CHECK_CLOSE(ntc.CapaciteEffectiveOrigineVersExtremite[0], 160., 1e-6);
-    BOOST_CHECK_CLOSE(ntc.CapaciteEffectiveExtremiteVersOrigine[0], 190., 1e-6);
+    BOOST_CHECK_CLOSE(ntc.directCapacity(0), 160., 1e-6);
+    BOOST_CHECK_CLOSE(ntc.indirectCapacity(0), 190., 1e-6);
     // Duals are not available from a MIP
     BOOST_CHECK_EQUAL(problemeHebdo->ProblemeAResoudre->CoutsReduits[0], 0.);
 }
@@ -506,7 +551,7 @@ BOOST_AUTO_TEST_CASE(loop_flow_and_results_use_the_same_hour_for_an_unaligned_da
         BOOST_CHECK_EQUAL(link.direct->getCoefficient(investedCapacity), -4.);
         BOOST_CHECK_EQUAL(link.indirect->getCoefficient(investedCapacity), -5.);
 
-        const auto suffix = "::hour<" + std::to_string(weekFirst + pdt) + ">";
+        const auto suffix = "::hour<" + std::to_string(globalFirst + pdt) + ">";
         const auto* directCostCt = linearProblem.lookupConstraint(
           "LinkCapacity::from<de>::to<fr>::IntercoDirectCostUpper" + suffix);
         const auto* indirectCostCt = linearProblem.lookupConstraint(
@@ -530,8 +575,8 @@ BOOST_AUTO_TEST_CASE(loop_flow_and_results_use_the_same_hour_for_an_unaligned_da
     for (unsigned pdt = 0; pdt < intervalLength; ++pdt)
     {
         const auto& ntc = problemeHebdo->ValeursDeNTC[firstPdt + pdt];
-        BOOST_CHECK_CLOSE(ntc.CapaciteEffectiveOrigineVersExtremite[0], 160., 1e-6);
-        BOOST_CHECK_CLOSE(ntc.CapaciteEffectiveExtremiteVersOrigine[0], 190., 1e-6);
+        BOOST_CHECK_CLOSE(ntc.directCapacity(0), 160., 1e-6);
+        BOOST_CHECK_CLOSE(ntc.indirectCapacity(0), 190., 1e-6);
     }
     BOOST_CHECK(std::isnan(
       problemeHebdo->ValeursDeNTC[firstPdt - 1].CapaciteEffectiveOrigineVersExtremite[0]));
