@@ -182,12 +182,12 @@ std::vector<std::string> readTokens(const std::string& parameters)
     return tokens;
 }
 
-std::vector<Param> makeParamsFromTokens(std::vector<std::string> tokens)
+std::vector<Param> makeParamsFromTokens(const std::vector<std::string>& tokens)
 {
     std::vector<Param> params;
     for (size_t i = 0; i < tokens.size(); i += 2)
     {
-        params.push_back({std::move(tokens[i]), std::move(tokens[i + 1])});
+        params.push_back({tokens[i], tokens[i + 1]});
     }
     return params;
 }
