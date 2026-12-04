@@ -73,7 +73,7 @@ struct InputFixture
         STS_holders.resize(nb_storage);
     }
 
-    void runRemixStorageAlgorithm()
+    void runRemixStorageAlgorithm(RemixObjective objective = RemixObjective::ShavePeaks)
     {
         Load = TotaGenWithoutStorage + UnsupE;
         for (const auto& sts: STS_holders)
@@ -87,7 +87,7 @@ struct InputFixture
             storagesForRemix.push_back(sts.createSTS(UnsupE, "some STS name"));
         }
 
-        shavePeaksByRemixingStorageGen(Load, UnsupE, Spillage, storagesForRemix);
+        shavePeaksByRemixingStorageGen(Load, UnsupE, Spillage, storagesForRemix, objective);
     }
 
     std::vector<STS_holder<nb_hours>> STS_holders;
@@ -401,6 +401,32 @@ BOOST_FIXTURE_TEST_CASE(withdrawal_at_pmin___injection_is_remixed___totals_and_f
     // Net generation (100 - injection) is flattened to 90
     std::vector<double> expectedUnsupE = {30., 30., 20., 20.};
     std::vector<double> expectedInjection = {10., 10., 10., 10.};
+    std::vector<double> expectedWithdrawal = {0., 0., 0., 0.};
+    BOOST_TEST(UnsupE == expectedUnsupE, boost::test_tools::per_element());
+    BOOST_TEST(sts.injection == expectedInjection, boost::test_tools::per_element());
+    BOOST_TEST(sts.withdrawal == expectedWithdrawal, boost::test_tools::per_element());
+    BOOST_TEST(sts.levels.back() == 500. + 0.8 * 40.);
+}
+
+BOOST_FIXTURE_TEST_CASE(smooth_unsupplied_energy___injection_is_remixed___unsupE_is_flattened,
+                        fixture_with_4_hours_1_storage,
+                        *boost::unit_test::tolerance(1e-6))
+{
+    // Same input as above : smoothing objective leads to a different result than shaving peaks
+    std::ranges::fill(TotaGenWithoutStorage, 100.);
+    UnsupE = {40., 40., 10., 10.};
+
+    auto& sts = STS_holders[0];
+    sts.injection = {20., 20., 0., 0.};
+    sts.injectionEff = 0.8;
+    sts.initLevel = 500.;
+    sts.capacity = 1000.;
+    sts.upRuleCurve.assign(4, sts.capacity);
+
+    runRemixStorageAlgorithm(RemixObjective::SmoothUnsuppliedEnergy);
+
+    std::vector<double> expectedUnsupE = {25., 25., 25., 25.};
+    std::vector<double> expectedInjection = {5., 5., 15., 15.};
     std::vector<double> expectedWithdrawal = {0., 0., 0., 0.};
     BOOST_TEST(UnsupE == expectedUnsupE, boost::test_tools::per_element());
     BOOST_TEST(sts.injection == expectedInjection, boost::test_tools::per_element());
