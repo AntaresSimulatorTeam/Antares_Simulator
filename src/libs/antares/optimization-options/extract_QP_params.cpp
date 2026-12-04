@@ -5,10 +5,14 @@
 
 #include <charconv>
 #include <cmath>
+#include <map>
+#include <memory>
 #include <stdexcept>
 #include <string_view>
+#include <type_traits>
 #include <unordered_set>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include <boost/algorithm/string.hpp>
@@ -22,37 +26,6 @@ struct Param
     std::string name;
     std::string value;
 };
-
-template<class T>
-struct Parameter
-{
-    std::string_view name;
-    std::optional<T> SolverParams::*member;
-};
-
-constexpr Parameter<int64_t> kInt64Parameters[] = {{"iteration_limit",
-                                                    &SolverParams::iteration_limit},
-                                                   {"node_limit", &SolverParams::node_limit}};
-
-constexpr Parameter<int32_t> kInt32Parameters[] = {{"solution_limit",
-                                                    &SolverParams::solution_limit},
-                                                   {"threads", &SolverParams::threads},
-                                                   {"random_seed", &SolverParams::random_seed},
-                                                   {"solution_pool_size",
-                                                    &SolverParams::solution_pool_size}};
-
-constexpr Parameter<double> kDoubleParameters[] = {
-  {"cutoff_limit", &SolverParams::cutoff_limit},
-  {"objective_limit", &SolverParams::objective_limit},
-  {"best_bound_limit", &SolverParams::best_bound_limit},
-  {"absolute_gap_tolerance", &SolverParams::absolute_gap_tolerance},
-  {"relative_gap_tolerance", &SolverParams::relative_gap_tolerance}};
-
-constexpr Parameter<SolverParamEmphasis> kEmphasisParameters[] = {
-  {"presolve", &SolverParams::presolve},
-  {"cuts", &SolverParams::cuts},
-  {"heuristics", &SolverParams::heuristics},
-  {"scaling", &SolverParams::scaling}};
 
 [[noreturn]] void invalidValue(std::string_view name,
                                std::string_view value,
@@ -103,53 +76,129 @@ SolverParamEmphasis parseValue(std::string_view name, std::string_view value)
     invalidValue(name, value, "expected off, low, medium, high, or very_high");
 }
 
-template<class T, size_t N>
-bool extractParameter(SolverParams& result,
-                      std::string_view name,
-                      std::string_view value,
-                      const Parameter<T> (&parameters)[N])
+using ParameterValue = std::variant<int64_t, int32_t, double, SolverParamEmphasis>;
+
+enum class ValueRule
 {
-    for (const auto& parameter: parameters)
+    NONE,
+    NONNEGATIVE,
+    POSITIVE,
+    FINITE
+};
+
+class ParamValueExtraction
+{
+public:
+    virtual ~ParamValueExtraction() = default;
+    virtual ParameterValue checkValue(std::string_view name, std::string_view value) const = 0;
+    virtual void assignValue(SolverParams& result, const ParameterValue& value) const = 0;
+};
+
+template<class T>
+class TypedValueExtraction final: public ParamValueExtraction
+{
+public:
+    explicit TypedValueExtraction(std::optional<T> SolverParams::*member,
+                                  ValueRule rule = ValueRule::NONE):
+        member_(member),
+        rule_(rule)
     {
-        if (parameter.name == name)
-        {
-            result.*(parameter.member) = parseValue<T>(name, value);
-            return true;
-        }
     }
-    return false;
+
+    ParameterValue checkValue(std::string_view name, std::string_view value) const override
+    {
+        const T parsed = parseValue<T>(name, value);
+        if constexpr (std::is_same_v<T, double>)
+        {
+            if (std::isnan(parsed))
+            {
+                invalidValue(name, value, "must not be NaN");
+            }
+            if (rule_ == ValueRule::FINITE && !std::isfinite(parsed))
+            {
+                invalidValue(name, value, "must be finite");
+            }
+        }
+        if constexpr (std::is_arithmetic_v<T>)
+        {
+            if (rule_ == ValueRule::NONNEGATIVE && parsed < 0)
+            {
+                invalidValue(name, value, "must be nonnegative");
+            }
+            if (rule_ == ValueRule::POSITIVE && parsed <= 0)
+            {
+                invalidValue(name, value, "must be positive");
+            }
+        }
+        return parsed;
+    }
+
+    void assignValue(SolverParams& result, const ParameterValue& value) const override
+    {
+        result.*member_ = std::get<T>(value);
+    }
+
+private:
+    std::optional<T> SolverParams::*member_;
+    ValueRule rule_;
+};
+
+using ValueExtractors = std::map<std::string, std::unique_ptr<const ParamValueExtraction>>;
+
+template<class T>
+void addValueExtraction(ValueExtractors& container,
+                        std::string name,
+                        std::optional<T> SolverParams::*member,
+                        ValueRule rule = ValueRule::NONE)
+{
+    const auto [it, inserted] = container.emplace(std::move(name),
+                                                  std::make_unique<TypedValueExtraction<T>>(member,
+                                                                                            rule));
+    if (!inserted)
+    {
+        throw std::logic_error("Duplicate quadratic solver parameter registration '" + it->first
+                               + "'");
+    }
 }
 
-void validateValue(const SolverParams& parameters, std::string_view name, std::string_view value)
+const ValueExtractors& makeValueExtractors()
 {
-    if ((parameters.iteration_limit && *parameters.iteration_limit < 0)
-        || (parameters.node_limit && *parameters.node_limit < 0))
+    static const ValueExtractors container = []
     {
-        invalidValue(name, value, "must be nonnegative");
-    }
-    if ((parameters.threads && *parameters.threads <= 0)
-        || (parameters.solution_limit && *parameters.solution_limit <= 0)
-        || (parameters.solution_pool_size && *parameters.solution_pool_size <= 0))
-    {
-        invalidValue(name, value, "must be positive");
-    }
-    for (const auto& parameter: kDoubleParameters)
-    {
-        const auto& number = parameters.*(parameter.member);
-        if (number && std::isnan(*number))
-        {
-            invalidValue(name, value, "must not be NaN");
-        }
-    }
-    if (parameters.cutoff_limit && !std::isfinite(*parameters.cutoff_limit))
-    {
-        invalidValue(name, value, "must be finite");
-    }
-    if ((parameters.absolute_gap_tolerance && *parameters.absolute_gap_tolerance < 0)
-        || (parameters.relative_gap_tolerance && *parameters.relative_gap_tolerance < 0))
-    {
-        invalidValue(name, value, "must be nonnegative");
-    }
+        ValueExtractors result;
+        addValueExtraction(result,
+                           "iteration_limit",
+                           &SolverParams::iteration_limit,
+                           ValueRule::NONNEGATIVE);
+        addValueExtraction(result, "node_limit", &SolverParams::node_limit, ValueRule::NONNEGATIVE);
+        addValueExtraction(result,
+                           "solution_limit",
+                           &SolverParams::solution_limit,
+                           ValueRule::POSITIVE);
+        addValueExtraction(result, "threads", &SolverParams::threads, ValueRule::POSITIVE);
+        addValueExtraction(result, "random_seed", &SolverParams::random_seed);
+        addValueExtraction(result,
+                           "solution_pool_size",
+                           &SolverParams::solution_pool_size,
+                           ValueRule::POSITIVE);
+        addValueExtraction(result, "cutoff_limit", &SolverParams::cutoff_limit, ValueRule::FINITE);
+        addValueExtraction(result, "objective_limit", &SolverParams::objective_limit);
+        addValueExtraction(result, "best_bound_limit", &SolverParams::best_bound_limit);
+        addValueExtraction(result,
+                           "absolute_gap_tolerance",
+                           &SolverParams::absolute_gap_tolerance,
+                           ValueRule::NONNEGATIVE);
+        addValueExtraction(result,
+                           "relative_gap_tolerance",
+                           &SolverParams::relative_gap_tolerance,
+                           ValueRule::NONNEGATIVE);
+        addValueExtraction(result, "presolve", &SolverParams::presolve);
+        addValueExtraction(result, "cuts", &SolverParams::cuts);
+        addValueExtraction(result, "heuristics", &SolverParams::heuristics);
+        addValueExtraction(result, "scaling", &SolverParams::scaling);
+        return result;
+    }();
+    return container;
 }
 
 std::vector<std::string> readTokens(const std::string& parameters)
@@ -200,24 +249,33 @@ void throwWhenDuplicateParameter(const std::vector<Param>& params)
     }
 }
 
+void checkParametersAreReferenced(const std::vector<Param>& params,
+                                  const ValueExtractors& container)
+{
+    for (const auto& [name, value]: params)
+    {
+        if (!container.contains(name))
+        {
+            throw std::invalid_argument("Unknown quadratic solver parameter '" + name + "'");
+        }
+    }
+}
+
 } // namespace
 
 SolverParams extractQPparams(const std::string& parameters)
 {
     std::vector<Param> params = readParameters(parameters);
     throwWhenDuplicateParameter(params);
+    const auto& valueExtractors = makeValueExtractors();
+    checkParametersAreReferenced(params, valueExtractors);
 
     SolverParams result;
     for (const auto& [name, value]: params)
     {
-        if (!extractParameter(result, name, value, kInt64Parameters)
-            && !extractParameter(result, name, value, kInt32Parameters)
-            && !extractParameter(result, name, value, kDoubleParameters)
-            && !extractParameter(result, name, value, kEmphasisParameters))
-        {
-            throw std::invalid_argument("Unknown quadratic solver parameter '" + name + "'");
-        }
-        validateValue(result, name, value);
+        const auto& extractor = valueExtractors.at(name);
+        const auto parsed = extractor->checkValue(name, value);
+        extractor->assignValue(result, parsed);
     }
     return result;
 }

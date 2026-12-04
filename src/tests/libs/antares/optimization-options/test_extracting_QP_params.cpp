@@ -175,6 +175,33 @@ BOOST_AUTO_TEST_CASE(rejects_duplicate_names)
     }
 }
 
+BOOST_AUTO_TEST_CASE(checks_duplicates_and_names_before_values)
+{
+    BOOST_CHECK_EXCEPTION(extractQPparams("threads abc unknown 1"),
+                          std::invalid_argument,
+                          containsMessage("Unknown quadratic solver parameter 'unknown'"));
+    BOOST_CHECK_EXCEPTION(extractQPparams("unknown 1 threads abc unknown 2"),
+                          std::invalid_argument,
+                          containsMessage("Duplicate quadratic solver parameter 'unknown'"));
+    BOOST_CHECK_EXCEPTION(extractQPparams("threads abc presolve invalid"),
+                          std::invalid_argument,
+                          containsMessage("Invalid quadratic solver parameter 'threads'"));
+}
+
+BOOST_AUTO_TEST_CASE(extraction_calls_do_not_share_values)
+{
+    const auto first = extractQPparams("threads 2 presolve high");
+    const auto second = extractQPparams("threads 3");
+    BOOST_CHECK(first.threads == 2);
+    BOOST_CHECK(first.presolve == SolverParamEmphasis::HIGH);
+    BOOST_CHECK(second.threads == 3);
+    BOOST_CHECK(!second.presolve);
+    BOOST_CHECK_EXCEPTION(extractQPparams("threads 0"),
+                          std::invalid_argument,
+                          containsMessage("threads"));
+    BOOST_CHECK(extractQPparams("threads 4").threads == 4);
+}
+
 BOOST_AUTO_TEST_CASE(rejects_unknown_excluded_and_solver_specific_names)
 {
     for (const std::string name: {"unknown",
