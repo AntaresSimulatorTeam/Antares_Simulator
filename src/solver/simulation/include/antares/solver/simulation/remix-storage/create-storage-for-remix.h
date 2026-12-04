@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cumulation-constraint-for-remix.h"
 #include "storage-for-remix-no-levels.h"
 
 namespace Antares::Solver::Simulation
@@ -15,7 +16,8 @@ std::shared_ptr<IStorageForRemix> makeHydroForRemix(std::vector<double>& generat
                                                     const std::vector<double>& Pmin,
                                                     const std::vector<double>& inflows,
                                                     const std::vector<double>& overflow,
-                                                    const std::vector<double>& pump,
+                                                    std::vector<double>& pump,
+                                                    const std::vector<double>& pumpMax,
                                                     const double initLevel,
                                                     const double reservoirCapacity,
                                                     const double pumpEfficiency,
@@ -25,15 +27,18 @@ std::shared_ptr<IStorageForRemix> makeHydroForRemix(std::vector<double>& generat
 std::shared_ptr<IStorageForRemix> makeSTSforRemix(std::vector<double>& withdrawal,
                                                   std::vector<double>& unsupE,
                                                   std::vector<double>& levels,
-                                                  const std::vector<double>& pmax,
+                                                  const std::vector<double>& withdrawalMax,
                                                   const std::vector<double>& inflows,
                                                   const std::vector<double>& overflows,
-                                                  const std::vector<double>& injection,
+                                                  std::vector<double>& injection,
+                                                  const std::vector<double>& injectionMax,
                                                   const std::vector<double>& lowRuleCurve,
                                                   const std::vector<double>& upRuleCurve,
                                                   const double initLevel,
                                                   const double withdrawalEff,
                                                   const double injectionEff,
-                                                  const std::string& name = "");
+                                                  const std::string& name = "",
+                                                  std::vector<CumulationConstraintForRemix>
+                                                    cumulationConstraints = {});
 
 } // namespace Antares::Solver::Simulation

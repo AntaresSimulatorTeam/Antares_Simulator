@@ -21,6 +21,7 @@ struct STS_holder
     STS_holder():
         withdrawal(nb_hours, 0),
         injection(nb_hours, 0),
+        injectionMax(nb_hours, std::numeric_limits<double>::max()),
         levels(nb_hours, 0.),
         pmax(nb_hours, std::numeric_limits<double>::max()),
         inflows(nb_hours, 0.),
@@ -40,21 +41,24 @@ struct STS_holder
                                inflows,
                                ovf,
                                injection,
+                               injectionMax,
                                lowRuleCurve,
                                upRuleCurve,
                                initLevel,
                                withdrawalEff,
                                injectionEff,
-                               name);
+                               name,
+                               cumulationConstraints);
     }
 
-    std::vector<double> withdrawal, injection, levels, pmax, inflows, ovf;
+    std::vector<double> withdrawal, injection, injectionMax, levels, pmax, inflows, ovf;
     std::vector<double> lowRuleCurve, upRuleCurve;
+    std::vector<CumulationConstraintForRemix> cumulationConstraints;
 
     double initLevel = 0.;
     double capacity = std::numeric_limits<double>::max();
     const double withdrawalEff = 1.;
-    const double injectionEff = 1.;
+    double injectionEff = 1.;
 };
 
 template<unsigned nb_hours, unsigned nb_storage>
@@ -75,7 +79,7 @@ struct InputFixture
         Load = TotaGenWithoutStorage + UnsupE;
         for (const auto& sts: STS_holders)
         {
-            Load = Load + sts.withdrawal;
+            Load = Load + sts.withdrawal - sts.injection;
         }
 
         storagesForRemix.clear();
@@ -137,11 +141,45 @@ BOOST_AUTO_TEST_CASE(create_2_STS_for_nb_of_hours_not_equal___check_input_for_al
                           containsMessage(err_msg));
 }
 
+BOOST_FIXTURE_TEST_CASE(equal_constraint_on_withdrawal___no_exchange_across_group_boundary,
+                        STS_holder<4>)
+{
+    std::vector<double> unsupE(4, 50.);
+    withdrawal = {10., 10., 10., 10.};
+    initLevel = 500.;
+    cumulationConstraints = {{.hours = {0, 1},
+                              .variable = CumulationVariable::Withdrawal,
+                              .sense = CumulationSense::Equal,
+                              .rhs = 20.}};
+
+    auto sts = createSTS(unsupE, "sts");
+
+    BOOST_CHECK_EQUAL(sts->maxExchange(0, 2), 0.);
+    BOOST_CHECK(sts->maxExchange(0, 1) > 0.);
+}
+
+BOOST_FIXTURE_TEST_CASE(less_constraint_on_injection___exchange_bounded_by_slack, STS_holder<4>)
+{
+    std::vector<double> unsupE(4, 50.);
+    injection = {10., 10., 10., 10.};
+    initLevel = 500.;
+    cumulationConstraints = {{.hours = {2, 3},
+                              .variable = CumulationVariable::Injection,
+                              .sense = CumulationSense::Less,
+                              .rhs = 25.}};
+
+    auto sts = createSTS(unsupE, "sts");
+
+    // Moving injection from hour 0 to hour 2 raises the group's sum : slack is 25 - 20
+    BOOST_CHECK_CLOSE(sts->maxExchange(2, 0), 5., 1e-9);
+}
+
 // Using directly InputFixture<n, m> in fixture test cases does not compile on Win MSVC.
 // So we're forced to use typedefs instead.
 using fixture_with_5_hours_2_storages = InputFixture<5, 2>;
 using fixture_with_5_hours_3_storages = InputFixture<5, 3>;
 using fixture_with_8_hours_2_storages = InputFixture<8, 2>;
+using fixture_with_4_hours_1_storage = InputFixture<4, 1>;
 
 // ================================================
 // Note :
@@ -375,4 +413,30 @@ BOOST_FIXTURE_TEST_CASE(flow_conservation_two_hydro_units, fixture_with_8_hours_
                                 - (total_final_level - total_init_level));
 
     BOOST_TEST(imbalance < 1e-3); // Flow perfectly conserved within tolerance
+}
+
+BOOST_FIXTURE_TEST_CASE(withdrawal_at_pmin___injection_is_remixed___totals_and_final_level_kept,
+                        fixture_with_4_hours_1_storage,
+                        *boost::unit_test::tolerance(1e-6))
+{
+    std::ranges::fill(TotaGenWithoutStorage, 100.);
+    UnsupE = {40., 40., 10., 10.};
+
+    auto& sts = STS_holders[0];
+    sts.injection = {20., 20., 0., 0.}; // Withdrawal stays 0 (= Pmin) : only injection can move
+    sts.injectionEff = 0.8;
+    sts.initLevel = 500.;
+    sts.capacity = 1000.;
+    sts.upRuleCurve.assign(4, sts.capacity);
+
+    runRemixStorageAlgorithm();
+
+    // Net generation (100 - injection) is flattened to 90
+    std::vector<double> expectedUnsupE = {30., 30., 20., 20.};
+    std::vector<double> expectedInjection = {10., 10., 10., 10.};
+    std::vector<double> expectedWithdrawal = {0., 0., 0., 0.};
+    BOOST_TEST(UnsupE == expectedUnsupE, boost::test_tools::per_element());
+    BOOST_TEST(sts.injection == expectedInjection, boost::test_tools::per_element());
+    BOOST_TEST(sts.withdrawal == expectedWithdrawal, boost::test_tools::per_element());
+    BOOST_TEST(sts.levels.back() == 500. + 0.8 * 40.);
 }
