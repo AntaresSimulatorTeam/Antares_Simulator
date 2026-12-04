@@ -150,6 +150,28 @@ Feature: Legacy variables in simulation table
       | 0     | he_hydro_storage        | actual_inflows     | 0        | 0        | 1873          |
 
   @fast @short
+  Scenario: Rows carry the hour of the year when the simulation does not start on the first day
+    # Same study and same week as the "Link extra outputs" scenario above
+    # (days 15 to 21, absolute hours 336 to 503), but the simulation starts on
+    # day 15 instead of day 1. The legacy solver then counts weeks from the start
+    # of the simulation (weekInTheYear = 0), so variable names are stamped with
+    # hours 0 to 167, whereas the table must still hold the hour of the year:
+    # absolute hour 425, block 2 (the block is the week of the year), with
+    # the values of the full-length run. The raw rows (direct flow, price) and the
+    # derived rows (abs_flow, prop_cost, ...) must be placed alike.
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/Hurdle-cost link"
+    And the simulation runs from day 15 to day 21
+    When I run antares simulator with --output=simulation-tables
+    Then the simulation succeeds
+    And the modeler outputs contain the following entries with relative tolerance 1e-4
+      | block | component  | output       | timestep | scenario | value    |
+      | 2     | east_west  | direct_flow  | 425      | 0        | 213.452  |
+      | 2     | east       | price        | 425      | 0        | 44.926   |
+      | 2     | west       | price        | 425      | 0        | 45.926   |
+      | 2     | east_west  | abs_flow     | 425      | 0        | 213.452  |
+      | 2     | east_west  | prop_cost    | 425      | 0        | 213.452  |
+
+  @fast @short
   Scenario: Input-generation rows are absent for components whose series are entirely zero
     # Study "002 Thermal fleet - Base" runs with renewable-generation-modelling
     # = aggregated. Its "area" has real wind data (input/wind/series/wind_area.txt),
