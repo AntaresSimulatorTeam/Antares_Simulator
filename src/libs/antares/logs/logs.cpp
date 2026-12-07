@@ -5,6 +5,7 @@
 
 #include <array>
 #include <charconv>
+#include <cmath>
 #include <cstdio>
 #include <iostream>
 #include <string>
@@ -280,24 +281,18 @@ LogBuffer& LogBuffer::operator<<(float f)
 
 LogBuffer& LogBuffer::operator<<(double d)
 {
-    // Common case: the value fits in a stack buffer, no heap allocation.
+    // Below 1e10, "%f" is readable and short (at most ~19 characters). Above, "%f" can print
+    // hundreds of digits (1e300), so switch to scientific notation (at most ~14 characters).
+    // NaN fails the comparison and goes through "%e", which prints "nan" like "%f" does.
+    constexpr double scientific_threshold = 1e10;
+    const char* format = std::fabs(d) < scientific_threshold ? "%f" : "%e";
+
     char buffer[64];
-    const int written = std::snprintf(buffer, sizeof(buffer), "%f", d);
-    if (written <= 0)
+    const int written = std::snprintf(buffer, sizeof(buffer), format, d);
+    if (written > 0)
     {
-        return *this;
+        pBuffer.append(buffer, static_cast<std::size_t>(written));
     }
-    const auto length = static_cast<std::size_t>(written);
-    if (length < sizeof(buffer))
-    {
-        pBuffer.append(buffer, length);
-        return *this;
-    }
-    // Rare case: "%f" of a huge value (e.g. 1e80) does not fit. snprintf returns the length the
-    // output would have had, so allocate exactly that.
-    std::string big(length + 1, '\0');
-    std::snprintf(big.data(), big.size(), "%f", d);
-    pBuffer.append(big.data(), length);
     return *this;
 }
 
