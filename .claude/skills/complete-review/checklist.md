@@ -61,6 +61,9 @@ What to look for:
 - New CLI behaviour belongs in command-line flags only. Nothing added to `generaldata.ini`
   unless explicitly intended.
 - Dead code that becomes unreachable after the change must be removed.
+- Scope: unrelated changes, renames, formatting or refactors mixed into the PR (MED; ask to split).
+- Abstractions, flags or parameters with no current caller (MED; remove).
+- New helper that duplicates an existing implementation: grep before accepting it.
 
 ### Performance / idiom (C++20 project)
 - Index-based `std::vector` instead of `map<string,...>` when an area/cluster index exists.

@@ -25,6 +25,14 @@ python -m pytest -m json --antares-simu-path=<path_to_solver>
 ./src/format-code.sh
 ```
 
+## Rules for this repo
+
+- Smallest diff that solves the problem. <=300 source lines. Split if larger.
+- No unrelated changes, renames, formatting, or refactors in the same PR.
+- Search for an existing implementation before writing a new one.
+- No abstractions, flags, or parameters without a current caller.
+- List what you deliberately did NOT do at the end of every change.
+
 ## Detailed Guidelines
 
 - **[Code Style & Formatting](.github/agents/code-style.md)** - Naming conventions, indentation, includes

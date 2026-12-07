@@ -24,6 +24,8 @@ Report each as PASS / FAIL with the evidence.
 | Formatting | `clang-format --dry-run --Werror` on changed `.cpp/.h/.hpp` | CI requires clang-format 18.1.3. `src/format-code.sh` **exits with an error** on any other version: never discard its output (`>/dev/null`). Use `src/format-code-docker.sh` or run `clang-format` directly (18.1.8 gave identical results so far) |
 | Commit messages | `git log develop..HEAD --format=%s` | conventional commits `type(scope): imperative`, subject under 50 chars (advisory; the enforced rule is the PR title below, which becomes the merge commit title, see `docs/developer-guide/6-Contributing.md`) |
 | PR title and description | inspect title and read body | Title must match `^[a-z]+(\([^)]+\))?!?: .+ \[ANT-[0-9]+\]$` (Conventional Commit subject followed by an ANT JIRA key); keep it self-explanatory. Body: Motivation + Method, proportional to size; draft if not ready; docs updated if a documented feature changed (`docs/`) |
+| Diff size | count added+removed lines in the diff, excluding tests, docs and generated files (`git diff develop...HEAD --numstat -- 'src/*' ':!src/tests'`) | FAIL above 300 source lines: ask to split (`AGENTS.md`, "Rules for this repo") |
+| Not-done list | read the PR body | FAIL if it lacks a closing list of what was deliberately NOT done (`AGENTS.md`) |
 | Build | Configure a build directory from the reviewed source tree using the documented CMake options; build affected targets with `cmake --build <build-dir> --target <target>` | Use CMake's generator-independent build command; do not assume a particular path, generator, or session memory (`docs/developer-guide/3-Build.md`) |
 | Tests | run the affected test binaries / `ctest -R` | a changed behaviour needs a test that fails without the change (mutate the fix and check) |
 | CI | `gh pr checks <n>` | list failing checks and read the log of each before concluding |
@@ -37,7 +39,10 @@ Each returns findings as `file:line | severity | claim | evidence`.
 1. **Maintainer checklist**: apply `checklist.md` in this skill's directory (correctness, tests, design, idiom, hygiene, docs/CI).
 2. **Bug hunt**: `/code-review high <target>` (correctness bugs only).
 3. **Guidelines**: check the diff against `.github/agents/code-style.md`, `cpp-guidelines.md`,
-   `error-handling.md`, `project-structure.md`, `architecture.md` (naming, includes, `const`, logging levels, exceptions).
+   `error-handling.md`, `project-structure.md`, `architecture.md` (naming, includes, `const`, logging levels, exceptions),
+   and the scope rules of `AGENTS.md`: unrelated changes, renames, formatting or refactors in the diff;
+   abstractions, flags or parameters with no current caller; new code that duplicates an existing
+   implementation (grep for it).
 4. **Tests and non-regression**: do tests cover every new branch and error path? Do they assert
    values, not just "no exception"? Does the change affect results (then a non-regression study in
    the tests repo is needed)? Are existing tests weakened?
