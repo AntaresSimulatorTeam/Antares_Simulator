@@ -3,7 +3,6 @@
 
 #define WIN32_LEAN_AND_MEAN
 
-#include <chrono>
 #include <map>
 #include <memory>
 #include <optional>
@@ -338,21 +337,19 @@ BOOST_FIXTURE_TEST_CASE(fixed_index_on_time_independent_operand_is_not_checked,
 BOOST_FIXTURE_TEST_CASE(deeply_nested_time_sums_are_checked_once_per_time_step,
                         PortFieldSumTimeShiftFixture)
 {
-    // 6 nested sums over a 20-step block: without caching, the innermost body is visited
-    // 20^6 = 64 million times (several seconds); with it, 6 * 20 times.
+    // 12 nested sums over a 20-step block: without caching, the innermost body is visited
+    // 20^12 (about 4e15) times, i.e. the test never ends; with it, 12 * 20 times. No timing
+    // assertion on purpose (flaky): a regression shows up as a timeout.
     fillContext = Api::FillContext(0, 19, 0, 19, 0);
     Node* expression = create<LiteralNode>(1.);
-    for (int i = 0; i < 6; ++i)
+    for (int i = 0; i < 12; ++i)
     {
         expression = create<TimeSumNode>(create<LiteralNode>(0.),
                                          create<LiteralNode>(19.),
                                          expression);
     }
 
-    const auto start = std::chrono::steady_clock::now();
     BOOST_CHECK(!outOfBoundsAt(expression, 10));
-    const auto elapsed = std::chrono::steady_clock::now() - start;
-    BOOST_CHECK(elapsed < std::chrono::milliseconds(500));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
