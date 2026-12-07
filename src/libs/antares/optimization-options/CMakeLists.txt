@@ -9,6 +9,11 @@ set(SRC
 
 add_library(${PROJ} ${SRC})
 
+target_link_libraries(${PROJ}
+        PRIVATE
+        Boost::headers
+)
+
 target_include_directories(${PROJ}
         PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
