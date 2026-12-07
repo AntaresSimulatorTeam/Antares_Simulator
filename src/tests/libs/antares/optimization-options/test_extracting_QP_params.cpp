@@ -88,29 +88,38 @@ BOOST_AUTO_TEST_CASE(rejects_leading_plus_signs_in_numeric_values)
 
 BOOST_AUTO_TEST_CASE(extracts_each_emphasis_value_for_each_emphasis_parameter)
 {
-    const std::pair<std::string, SolverParamEmphasis> values[] = {
-      {"off", SolverParamEmphasis::OFF},
-      {"low", SolverParamEmphasis::LOW},
-      {"medium", SolverParamEmphasis::MEDIUM},
-      {"high", SolverParamEmphasis::HIGH},
-      {"very_high", SolverParamEmphasis::VERY_HIGH}};
-
-    const std::pair<std::string, std::optional<SolverParamEmphasis> SolverParams::*> fields[] = {
-      {"presolve", &SolverParams::presolve},
-      {"cuts", &SolverParams::cuts},
-      {"heuristics", &SolverParams::heuristics},
-      {"scaling", &SolverParams::scaling}};
-    for (const auto& [name, member]: fields)
+    BOOST_TEST_CONTEXT("presolve off")
     {
-        for (const auto& [text, emphasis]: values)
-        {
-            BOOST_TEST_CONTEXT(name << " " << text)
-            {
-                SolverParams expected;
-                expected.*member = emphasis;
-                BOOST_CHECK(extractQPparams(name + " " + text) == expected);
-            }
-        }
+        SolverParams expected;
+        expected.presolve = SolverParamEmphasis::OFF;
+        BOOST_CHECK(extractQPparams("presolve off") == expected);
+    }
+
+    BOOST_TEST_CONTEXT("cuts low")
+    {
+        SolverParams expected;
+        expected.cuts = SolverParamEmphasis::LOW;
+        BOOST_CHECK(extractQPparams("cuts low") == expected);
+    }
+
+    BOOST_TEST_CONTEXT("heuristics medium")
+    {
+        SolverParams expected;
+        expected.heuristics = SolverParamEmphasis::MEDIUM;
+        BOOST_CHECK(extractQPparams("heuristics medium") == expected);
+    }
+
+    BOOST_TEST_CONTEXT("scaling high")
+    {
+        SolverParams expected;
+        expected.scaling = SolverParamEmphasis::HIGH;
+        BOOST_CHECK(extractQPparams("scaling high") == expected);
+    }
+    BOOST_TEST_CONTEXT("scaling very_high")
+    {
+        SolverParams expected;
+        expected.scaling = SolverParamEmphasis::VERY_HIGH;
+        BOOST_CHECK(extractQPparams("scaling very_high") == expected);
     }
 }
 

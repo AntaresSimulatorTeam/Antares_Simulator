@@ -57,9 +57,9 @@ SolverParamEmphasis convertValue(std::string_view name, std::string_view value)
       {"medium", SolverParamEmphasis::MEDIUM},
       {"high", SolverParamEmphasis::HIGH},
       {"very_high", SolverParamEmphasis::VERY_HIGH}};
-    for (const auto& [text, emphasis]: values)
+    for (const auto& [emphasis_str, emphasis]: values)
     {
-        if (text == value)
+        if (emphasis_str == value)
         {
             return emphasis;
         }
