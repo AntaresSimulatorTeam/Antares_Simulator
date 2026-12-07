@@ -204,6 +204,12 @@ template&lt;TimeSeriesType TS&gt; </td></tr>
 void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a43e70c63ab3f91b02a55a9a24a81c4a6">importLogsToOutputFolder</a> (<a class="el" href="classAntares_1_1Solver_1_1IResultWriter.html">Solver::IResultWriter</a> &amp;resultWriter) const</td></tr>
 <tr class="memdesc:a43e70c63ab3f91b02a55a9a24a81c4a6 inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy the log file from the 'logs' folder to the current output folder. <br /></td></tr>
 <tr class="separator:a43e70c63ab3f91b02a55a9a24a81c4a6 inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad7169fd5dc9d7eb58af930ba56a29b61 inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="memItemLeft" align="right" valign="top"><a id="ad7169fd5dc9d7eb58af930ba56a29b61"></a>
+<a class="el" href="structAntares_1_1Solver_1_1ModelerData.html">Solver::ModelerData</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>getModelerData</b> () const</td></tr>
+<tr class="separator:ad7169fd5dc9d7eb58af930ba56a29b61 inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:afd0e52a1d19d8c61f2caead5b6a265e7 inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="memItemLeft" align="right" valign="top"><a id="afd0e52a1d19d8c61f2caead5b6a265e7"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>setModelerData</b> (std::unique_ptr&lt; <a class="el" href="structAntares_1_1Solver_1_1ModelerData.html">Solver::ModelerData</a> &gt; modelerData)</td></tr>
+<tr class="separator:afd0e52a1d19d8c61f2caead5b6a265e7 inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af7987d6c6edc71b0bf67930f5c7e7edb inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="memItemLeft" align="right" valign="top"><a id="af7987d6c6edc71b0bf67930f5c7e7edb"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#af7987d6c6edc71b0bf67930f5c7e7edb">computePThetaInfForThermalClusters</a> () const</td></tr>
 <tr class="memdesc:af7987d6c6edc71b0bf67930f5c7e7edb inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check validity between Min Stable <a class="el" href="structPower.html">Power</a> and capacity modulation for each thermal cluster in the all area in the study. Should be call then all inforation is suplied in to the thermal clusters. <br /></td></tr>
@@ -230,12 +236,6 @@ void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="clas
 void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a26561b5030df89b922edb0453ad1ae5a">scenarioRulesCreate</a> ()</td></tr>
 <tr class="memdesc:a26561b5030df89b922edb0453ad1ae5a inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="mdescLeft">&#160;</td><td class="mdescRight">Re-Initialize/Re-Load the scenario builder data. <br /></td></tr>
 <tr class="separator:a26561b5030df89b922edb0453ad1ae5a inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad7169fd5dc9d7eb58af930ba56a29b61 inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="memItemLeft" align="right" valign="top"><a id="ad7169fd5dc9d7eb58af930ba56a29b61"></a>
-<a class="el" href="structAntares_1_1Solver_1_1ModelerData.html">Solver::ModelerData</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>getModelerData</b> () const</td></tr>
-<tr class="separator:ad7169fd5dc9d7eb58af930ba56a29b61 inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:afd0e52a1d19d8c61f2caead5b6a265e7 inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="memItemLeft" align="right" valign="top"><a id="afd0e52a1d19d8c61f2caead5b6a265e7"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>setModelerData</b> (std::unique_ptr&lt; <a class="el" href="structAntares_1_1Solver_1_1ModelerData.html">Solver::ModelerData</a> &gt; modelerData)</td></tr>
-<tr class="separator:afd0e52a1d19d8c61f2caead5b6a265e7 inherit pub_methods_classAntares_1_1Data_1_1Study"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
@@ -351,9 +351,6 @@ std::unique_ptr&lt; <a class="el" href="classAntares_1_1Data_1_1ScenarioBuilder_
 <tr class="separator:acb39944d58dae61bef9ae4ab12d8a3f5 inherit pub_attribs_classAntares_1_1Data_1_1Study"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a975d5c35ea67a5fa7476ec3808d131aa inherit pub_attribs_classAntares_1_1Data_1_1Study"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="structAntares_1_1Solver_1_1Simulation_1_1ReserveIndexMaps.html">Solver::Simulation::ReserveIndexMaps</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a975d5c35ea67a5fa7476ec3808d131aa">reserveMaps</a></td></tr>
 <tr class="separator:a975d5c35ea67a5fa7476ec3808d131aa inherit pub_attribs_classAntares_1_1Data_1_1Study"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad441def28743298e5a1a6c1ebdb409f1 inherit pub_attribs_classAntares_1_1Data_1_1Study"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classAntares_1_1Matrix.html">Matrix</a> ::BufferType&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#ad441def28743298e5a1a6c1ebdb409f1">dataBuffer</a></td></tr>
-<tr class="memdesc:ad441def28743298e5a1a6c1ebdb409f1 inherit pub_attribs_classAntares_1_1Data_1_1Study"><td class="mdescLeft">&#160;</td><td class="mdescRight">Mark the whole study as modified.  <a href="classAntares_1_1Data_1_1Study.html#ad441def28743298e5a1a6c1ebdb409f1">More...</a><br /></td></tr>
-<tr class="separator:ad441def28743298e5a1a6c1ebdb409f1 inherit pub_attribs_classAntares_1_1Data_1_1Study"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_methods_classAntares_1_1Data_1_1Study"><td colspan="2" onclick="javascript:toggleInherit('pro_methods_classAntares_1_1Data_1_1Study')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="classAntares_1_1Data_1_1Study.html">Antares::Data::Study</a></td></tr>
 <tr class="memitem:abeb8ff4b1e5d1504186d1d261b2d6546 inherit pro_methods_classAntares_1_1Data_1_1Study"><td class="memItemLeft" align="right" valign="top"><a id="abeb8ff4b1e5d1504186d1d261b2d6546"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#abeb8ff4b1e5d1504186d1d261b2d6546">internalLoadFromFolder</a> (const std::filesystem::path &amp;path, const <a class="el" href="classAntares_1_1Data_1_1StudyLoadOptions.html">StudyLoadOptions</a> &amp;options, <a class="el" href="classBenchmarking_1_1DurationCollector.html">Benchmarking::DurationCollector</a> &amp;durationCollector)</td></tr>
@@ -383,10 +380,6 @@ void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="clas
 <tr class="memitem:a85b1c41ab4b44e895470dcec5ef2f41f inherit pro_methods_classAntares_1_1Data_1_1Study"><td class="memItemLeft" align="right" valign="top"><a id="a85b1c41ab4b44e895470dcec5ef2f41f"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>parameterFiller</b> ()</td></tr>
 <tr class="separator:a85b1c41ab4b44e895470dcec5ef2f41f inherit pro_methods_classAntares_1_1Data_1_1Study"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ae01e3f757080cc0d6fcaedd7b0dc059f inherit pro_methods_classAntares_1_1Data_1_1Study"><td class="memItemLeft" align="right" valign="top"><a id="ae01e3f757080cc0d6fcaedd7b0dc059f"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#ae01e3f757080cc0d6fcaedd7b0dc059f">reduceMemoryUsage</a> ()</td></tr>
-<tr class="memdesc:ae01e3f757080cc0d6fcaedd7b0dc059f inherit pro_methods_classAntares_1_1Data_1_1Study"><td class="mdescLeft">&#160;</td><td class="mdescRight">Release all unnecessary buffers. <br /></td></tr>
-<tr class="separator:ae01e3f757080cc0d6fcaedd7b0dc059f inherit pro_methods_classAntares_1_1Data_1_1Study"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <hr/>The documentation for this class was generated from the following files:<ul>
 <li>src/tests/src/libs/antares/study/constraint/test_group.cpp</li>

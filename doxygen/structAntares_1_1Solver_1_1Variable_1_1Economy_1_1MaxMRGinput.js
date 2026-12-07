@@ -7,6 +7,6 @@ var structAntares_1_1Solver_1_1Variable_1_1Economy_1_1MaxMRGinput =
     [ "hourInYear", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1MaxMRGinput.html#ab8853553b1b5bdb4cb97f6ccced04623", null ],
     [ "hydroGeneration", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1MaxMRGinput.html#a42f54f01275968f5b0f5b4496c1d2f8c", null ],
     [ "maxHourlyGenPower", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1MaxMRGinput.html#a8f7b1f94685c6940dad0dda2fd215502", null ],
-    [ "spillage", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1MaxMRGinput.html#a308c339f6688b207e9f2b7690e31c07e", null ],
+    [ "spillage", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1MaxMRGinput.html#a470e99a1a188a2397208972cdd3e5d03", null ],
     [ "year", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1MaxMRGinput.html#a360313c3f187df389a34559151ed9c61", null ]
 ];

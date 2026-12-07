@@ -13,14 +13,14 @@ var classAntares_1_1Data_1_1PartHydro =
     [ "reserveParticipationAt", "classAntares_1_1Data_1_1PartHydro.html#a9b8c00b6dc9b64efae8ea322766f3fbc", null ],
     [ "reserveParticipationsCount", "classAntares_1_1Data_1_1PartHydro.html#a589071b2fce865de291a84f933e87c26", null ],
     [ "allocation", "classAntares_1_1Data_1_1PartHydro.html#abef4d91c29b2032f5a1a00e8a05265c3", null ],
-    [ "creditModulation", "classAntares_1_1Data_1_1PartHydro.html#a60e0880e27ad840a15123f0b07a7cd40", null ],
-    [ "dailyMaxPumpAndGen", "classAntares_1_1Data_1_1PartHydro.html#a027739891684b9cf423aadc83da1c9ae", null ],
-    [ "dailyNbHoursAtGenPmax", "classAntares_1_1Data_1_1PartHydro.html#a3d6664efceacd53ea83ed726e528c049", null ],
-    [ "dailyNbHoursAtPumpPmax", "classAntares_1_1Data_1_1PartHydro.html#a0d96e101233797cfb12db1db9dcfd796", null ],
+    [ "creditModulation", "classAntares_1_1Data_1_1PartHydro.html#a33ae0c7861f49b2bc80c2468a073a5a8", null ],
+    [ "dailyMaxPumpAndGen", "classAntares_1_1Data_1_1PartHydro.html#ae318ffcb1e90851db79d12a1ed5c0ce1", null ],
+    [ "dailyNbHoursAtGenPmax", "classAntares_1_1Data_1_1PartHydro.html#af041e658c526f64ab1b1d2c875d0f659", null ],
+    [ "dailyNbHoursAtPumpPmax", "classAntares_1_1Data_1_1PartHydro.html#a4cb1efc9898e69c7a5bfb6dc650f49f8", null ],
     [ "deltaBetweenFinalAndInitialLevels", "classAntares_1_1Data_1_1PartHydro.html#a36f7dbaea392641b1b66a419df926a7e", null ],
     [ "followLoadModulations", "classAntares_1_1Data_1_1PartHydro.html#a8a190d7f96339a8bc35f4b24220d49ee", null ],
     [ "hardBoundsOnRuleCurves", "classAntares_1_1Data_1_1PartHydro.html#a0e3fb59adcfd8999205a30626d835b55", null ],
-    [ "inflowPattern", "classAntares_1_1Data_1_1PartHydro.html#ad3c53faa44e795878bed7e666b4e8bb5", null ],
+    [ "inflowPattern", "classAntares_1_1Data_1_1PartHydro.html#a4e92a3d1dd1c2f41feca726d299f087d", null ],
     [ "initializeReservoirLevelDate", "classAntares_1_1Data_1_1PartHydro.html#aacb84b30e52f8f0c7b804934ef3bfaaa", null ],
     [ "interDailyBreakdown", "classAntares_1_1Data_1_1PartHydro.html#ac3892ee70210889a4b8b641befbb7dc0", null ],
     [ "intermonthlyBreakdown", "classAntares_1_1Data_1_1PartHydro.html#a5b4e48d70a7adf68355747bd4f08ea01", null ],
@@ -36,5 +36,5 @@ var classAntares_1_1Data_1_1PartHydro =
     [ "series", "classAntares_1_1Data_1_1PartHydro.html#a0ffcc118af62ecfc6449f232f5482695", null ],
     [ "useHeuristicTarget", "classAntares_1_1Data_1_1PartHydro.html#a70bf5d6cc1a7ff0ce37d558fc4bca632", null ],
     [ "useWaterValue", "classAntares_1_1Data_1_1PartHydro.html#a285715312461d478c1d809ce110ce138", null ],
-    [ "waterValues", "classAntares_1_1Data_1_1PartHydro.html#aae97bf4ecd5ea0e09b287c83abfd5f28", null ]
+    [ "waterValues", "classAntares_1_1Data_1_1PartHydro.html#a5f9b6e9689ccc63b7420cca24ab57bb8", null ]
 ];

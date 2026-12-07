@@ -151,6 +151,9 @@ var hierarchy =
     [ "CmdLineOptionsFixture", "structCmdLineOptionsFixture.html", null ],
     [ "Antares::IO::Outputs::ColumnBasedStorage", "classAntares_1_1IO_1_1Outputs_1_1ColumnBasedStorage.html", null ],
     [ "Antares::Solver::Variable::Economy::ColumnDescriptor", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1ColumnDescriptor.html", null ],
+    [ "Antares::ColumnMatrix< T >", "classAntares_1_1ColumnMatrix.html", null ],
+    [ "Antares::ColumnMatrix< double >", "classAntares_1_1ColumnMatrix.html", null ],
+    [ "Antares::ColumnMatrix< float >", "classAntares_1_1ColumnMatrix.html", null ],
     [ "Antares::Data::CompareAreaName", "structAntares_1_1Data_1_1CompareAreaName.html", null ],
     [ "Antares::Data::CompareBindingConstraintName", "structAntares_1_1Data_1_1CompareBindingConstraintName.html", null ],
     [ "Antares::Data::CompareClusterName", "structAntares_1_1Data_1_1CompareClusterName.html", null ],
@@ -349,6 +352,7 @@ var hierarchy =
     [ "CsrFlowDissociationData", "structCsrFlowDissociationData.html", null ],
     [ "CsrMaxEnsLoadData", "structCsrMaxEnsLoadData.html", null ],
     [ "Antares::Optimization::CsrQuadraticProblem", "classAntares_1_1Optimization_1_1CsrQuadraticProblem.html", null ],
+    [ "Antares::IO::CSVCell", "structAntares_1_1IO_1_1CSVCell.html", null ],
     [ "CsvCreationFixture", "structCsvCreationFixture.html", null ],
     [ "cucumber_collector.cucumberCollector", "classcucumber__collector_1_1cucumberCollector.html", null ],
     [ "CumulationConstraint", "structCumulationConstraint.html", null ],
@@ -426,7 +430,6 @@ var hierarchy =
     [ "Antares::IO::Inputs::YmlModel::ExtraOutput", "structAntares_1_1IO_1_1Inputs_1_1YmlModel_1_1ExtraOutput.html", null ],
     [ "Antares::ModelerStudy::SystemModel::ExtraOutput", "classAntares_1_1ModelerStudy_1_1SystemModel_1_1ExtraOutput.html", null ],
     [ "FactoryFixture< VariablesCreator, ObjectivesCreator, ConstraintsCreators >", "classFactoryFixture.html", null ],
-    [ "fake_buffer_factory< T, ReadWriteT >", "classfake__buffer__factory.html", null ],
     [ "Antares::UnitTests::fakeLogger", "classAntares_1_1UnitTests_1_1fakeLogger.html", null ],
     [ "std::false_type", null, [
       [ "Antares::IO::Outputs::is_optional< T >", "structAntares_1_1IO_1_1Outputs_1_1is__optional.html", null ],
@@ -482,10 +485,6 @@ var hierarchy =
     [ "I_MPS_writer", "classI__MPS__writer.html", [
       [ "MPSwriter", "classMPSwriter.html", null ],
       [ "nullMPSwriter", "classnullMPSwriter.html", null ]
-    ] ],
-    [ "Antares::I_mtx_to_buffer_dumper< T, ReadWriteT, PredicateT >", "classAntares_1_1I__mtx__to__buffer__dumper.html", [
-      [ "Antares::multiple_columns__dumper< T, ReadWriteT, PredicateT >", "classAntares_1_1multiple__columns____dumper.html", null ],
-      [ "Antares::one_column__dumper< T, ReadWriteT, PredicateT >", "classAntares_1_1one__column____dumper.html", null ]
     ] ],
     [ "Antares::LinearProblem::Api::IAreaPriceProvider", "classAntares_1_1LinearProblem_1_1Api_1_1IAreaPriceProvider.html", [
       [ "Antares::Optimization::HebdoAreaPriceProvider", "classAntares_1_1Optimization_1_1HebdoAreaPriceProvider.html", null ]
@@ -689,6 +688,7 @@ var hierarchy =
       [ "Antares::LinearProblem::DataImpl::TimeSeriesSet::RankTooBig", "classAntares_1_1LinearProblem_1_1DataImpl_1_1TimeSeriesSet_1_1RankTooBig.html", null ],
       [ "Antares::LinearProblem::ScenarioGroupRepository::AlreadyExists", "classAntares_1_1LinearProblem_1_1ScenarioGroupRepository_1_1AlreadyExists.html", null ],
       [ "Antares::LinearProblem::ScenarioGroupRepository::DoesNotExist", "classAntares_1_1LinearProblem_1_1ScenarioGroupRepository_1_1DoesNotExist.html", null ],
+      [ "Antares::MatrixSerializationError", "classAntares_1_1MatrixSerializationError.html", null ],
       [ "Antares::Solver::Checks::LocationError", "classAntares_1_1Solver_1_1Checks_1_1LocationError.html", null ],
       [ "Antares::Solver::Checks::PortFieldError", "classAntares_1_1Solver_1_1Checks_1_1PortFieldError.html", null ]
     ] ],
@@ -877,6 +877,7 @@ var hierarchy =
     [ "Antares::TSGenerator::Predicate::Load", "classAntares_1_1TSGenerator_1_1Predicate_1_1Load.html", null ],
     [ "Antares::Solver::LoadFiles::LoadedLibraries", "structAntares_1_1Solver_1_1LoadFiles_1_1LoadedLibraries.html", null ],
     [ "Antares::Solver::LoadFiles::LoadedSystem", "structAntares_1_1Solver_1_1LoadFiles_1_1LoadedSystem.html", null ],
+    [ "Antares::MatrixIO::LoadOptions", "structAntares_1_1MatrixIO_1_1LoadOptions.html", null ],
     [ "Antares::Solver::Variable::Economy::LoadTraits", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1LoadTraits.html", null ],
     [ "Antares::Solver::LocationAnalysis", "structAntares_1_1Solver_1_1LocationAnalysis.html", null ],
     [ "Antares::Logs::LogBuffer", "classAntares_1_1Logs_1_1LogBuffer.html", null ],
@@ -896,26 +897,10 @@ var hierarchy =
     [ "simulation_table_equivalence.Mapping", "classsimulation__table__equivalence_1_1Mapping.html", null ],
     [ "Antares::Solver::Variable::Economy::Reserves::Detail::MarginalCost", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1Detail_1_1MarginalCost.html", null ],
     [ "Antares::Solver::Variable::Economy::MarginalCostTraits", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1MarginalCostTraits.html", null ],
-    [ "Antares::Matrix< T, ReadWriteT >", "classAntares_1_1Matrix.html", null ],
-    [ "Matrix", null, [
-      [ "Matrix_easy_to_fill< double, double >", "classMatrix__easy__to__fill.html", [
-        [ "Matrix_load_bypass< T, ReadWriteT >", "classMatrix__load__bypass.html", null ]
-      ] ]
+    [ "Antares::Matrix", "classAntares_1_1Matrix.html", [
+      [ "Matrix_easy_to_fill", "classMatrix__easy__to__fill.html", null ]
     ] ],
-    [ "Antares::Matrix< double >", "classAntares_1_1Matrix.html", null ],
-    [ "Antares::Matrix< double, double >", "classAntares_1_1Matrix.html", [
-      [ "Matrix_easy_to_fill< T, ReadWriteT >", "classMatrix__easy__to__fill.html", null ],
-      [ "Matrix_mock_load_to_buffer< T, ReadWriteT >", "classMatrix__mock__load__to__buffer.html", null ]
-    ] ],
-    [ "Antares::Matrix< float >", "classAntares_1_1Matrix.html", null ],
-    [ "Antares::Matrix< int32_t >", "classAntares_1_1Matrix.html", null ],
-    [ "Antares::Matrix< T, ReadWriteT >", "classAntares_1_1Matrix.html", null ],
-    [ "Antares::Matrix< uint32_t >", "classAntares_1_1Matrix.html", null ],
-    [ "Antares::matrix_to_buffer_dumper_factory", "classAntares_1_1matrix__to__buffer__dumper__factory.html", null ],
-    [ "Antares::MatrixSubColumn< T >", "classAntares_1_1MatrixSubColumn.html", null ],
-    [ "Antares::MatrixSubColumn< Matrix< double >::ColumnType * >", "classAntares_1_1MatrixSubColumn_3_01Matrix_3_01double_01_4_1_1ColumnType_01_5_01_4.html", null ],
-    [ "Antares::MatrixSubColumn< Matrix< float >::ColumnType * >", "classAntares_1_1MatrixSubColumn_3_01Matrix_3_01float_01_4_1_1ColumnType_01_5_01_4.html", null ],
-    [ "Antares::MatrixSubColumn< U ** >", "classAntares_1_1MatrixSubColumn_3_01U_01_5_5_01_4.html", null ],
+    [ "Antares::detail::MatrixScalar", "structAntares_1_1detail_1_1MatrixScalar.html", null ],
     [ "MaxHydroPowerData", "structMaxHydroPowerData.html", null ],
     [ "Antares::Solver::Variable::Economy::MaxMargeCsrTraits", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1MaxMargeCsrTraits.html", null ],
     [ "Antares::Solver::Variable::Economy::MaxMargeTraits", "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1MaxMargeTraits.html", null ],
@@ -1147,8 +1132,6 @@ var hierarchy =
     [ "Antares::Solver::Variable::PrecisionToPrintfFormat< 3 >", "structAntares_1_1Solver_1_1Variable_1_1PrecisionToPrintfFormat_3_013_01_4.html", null ],
     [ "Antares::Solver::Variable::PrecisionToPrintfFormat< 4 >", "structAntares_1_1Solver_1_1Variable_1_1PrecisionToPrintfFormat_3_014_01_4.html", null ],
     [ "Antares::Solver::Variable::PrecisionToPrintfFormat< 5 >", "structAntares_1_1Solver_1_1Variable_1_1PrecisionToPrintfFormat_3_015_01_4.html", null ],
-    [ "Antares::Matrix< T, ReadWriteT >::PredicateIdentity", "structAntares_1_1Matrix_1_1PredicateIdentity.html", null ],
-    [ "Antares::UnitTests::PredicateIdentity", "structAntares_1_1UnitTests_1_1PredicateIdentity.html", null ],
     [ "PredicateIdentity", "structPredicateIdentity.html", null ],
     [ "Antares::PrepareInflows", "classAntares_1_1PrepareInflows.html", null ],
     [ "PrepareYaml", "structPrepareYaml.html", null ],
@@ -1318,6 +1301,7 @@ var hierarchy =
       [ "Antares::Expressions::Visitors::EvalVisitorDivisionException", "classAntares_1_1Expressions_1_1Visitors_1_1EvalVisitorDivisionException.html", null ],
       [ "Antares::Expressions::Visitors::VectorsMismatchSize", "classAntares_1_1Expressions_1_1Visitors_1_1VectorsMismatchSize.html", null ],
       [ "Antares::FatalError", "classAntares_1_1FatalError.html", null ],
+      [ "Antares::IO::CSVReaderError", "classAntares_1_1IO_1_1CSVReaderError.html", null ],
       [ "Antares::Solver::Initialization::Error::NoQueueService", "classAntares_1_1Solver_1_1Initialization_1_1Error_1_1NoQueueService.html", null ],
       [ "Antares::Solver::InvalidScenarioScopeError", "classAntares_1_1Solver_1_1InvalidScenarioScopeError.html", null ],
       [ "Antares::Solver::LoadFiles::ErrorLoadingYaml", "classAntares_1_1Solver_1_1LoadFiles_1_1ErrorLoadingYaml.html", null ],
@@ -1464,8 +1448,6 @@ var hierarchy =
     [ "Antares::Solver::Simulation::StorageListSort", "classAntares_1_1Solver_1_1Simulation_1_1StorageListSort.html", null ],
     [ "Antares::Memory::Stored< T >", "structAntares_1_1Memory_1_1Stored.html", null ],
     [ "Antares::Memory::Stored< CellData >", "structAntares_1_1Memory_1_1Stored.html", null ],
-    [ "Antares::Memory::Stored< double >", "structAntares_1_1Memory_1_1Stored.html", null ],
-    [ "Antares::Memory::Stored< Type >", "structAntares_1_1Memory_1_1Stored.html", null ],
     [ "Antares::Writer::StreamingSimulationTableWriter", "classAntares_1_1Writer_1_1StreamingSimulationTableWriter.html", null ],
     [ "StructureIndex< TSData, ObjectT >", "classStructureIndex.html", null ],
     [ "StructureIndex< BindingConstraintsTSNumberData, std::string >", "classStructureIndex.html", [
@@ -1560,6 +1542,8 @@ var hierarchy =
     ] ],
     [ "Antares::Solver::Variable::ThermalState", "classAntares_1_1Solver_1_1Variable_1_1ThermalState.html", null ],
     [ "Antares::Concurrency::ThreadPool", "classAntares_1_1Concurrency_1_1ThreadPool.html", null ],
+    [ "ThrowingCopy", "structThrowingCopy.html", null ],
+    [ "ThrowOnSerialization", "structThrowOnSerialization.html", null ],
     [ "TIME_MEASURE", "structTIME__MEASURE.html", null ],
     [ "Antares::IO::Outputs::TimeBlock", "structAntares_1_1IO_1_1Outputs_1_1TimeBlock.html", null ],
     [ "Antares::Data::TimeDependantHydroManagementData", "structAntares_1_1Data_1_1TimeDependantHydroManagementData.html", null ],
@@ -1595,6 +1579,7 @@ var hierarchy =
     [ "TRANSFER_BOUND_AND_LEVEL_FLEX_DOWN_EDGE", "structTRANSFER__BOUND__AND__LEVEL__FLEX__DOWN__EDGE.html", null ],
     [ "TRANSFER_BOUND_AND_LEVEL_FLEX_UP_EDGE", "structTRANSFER__BOUND__AND__LEVEL__FLEX__UP__EDGE.html", null ],
     [ "TRANSFER_BOUND_AND_LEVEL_MARKET_EDGE", "structTRANSFER__BOUND__AND__LEVEL__MARKET__EDGE.html", null ],
+    [ "Antares::TSGenerator::XCast::TransferSegment", "structAntares_1_1TSGenerator_1_1XCast_1_1TransferSegment.html", null ],
     [ "std::true_type", null, [
       [ "Antares::IO::Outputs::is_optional< std::optional< U > >", "structAntares_1_1IO_1_1Outputs_1_1is__optional_3_01std_1_1optional_3_01U_01_4_01_4.html", null ]
     ] ],

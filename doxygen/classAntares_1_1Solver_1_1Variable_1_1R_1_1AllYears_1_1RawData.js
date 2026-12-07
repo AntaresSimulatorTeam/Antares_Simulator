@@ -7,7 +7,7 @@ var classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1RawData =
     [ "reset", "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1RawData.html#a1d0af1e1218712154eb85c46d84c3166", null ],
     [ "allYears", "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1RawData.html#aca1a535a92bbfd34e7d5b93a2530ece9", null ],
     [ "daily", "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1RawData.html#ab21c86e3933ddcb88ca0fbe4968227c4", null ],
-    [ "hourly", "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1RawData.html#aca8c6c750bf1378521d83a981508c270", null ],
+    [ "hourly", "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1RawData.html#a14fc47908f1c5c7fc091cf79304652da", null ],
     [ "monthly", "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1RawData.html#a1d26895c86cf3ef4f419075a4cbf0709", null ],
     [ "nbYearsCapacity", "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1RawData.html#a4d2376c429e7a3a49419702af7c253cc", null ],
     [ "weekly", "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1RawData.html#a81022b487851c5dcb90ac7a1aa59b39b", null ],

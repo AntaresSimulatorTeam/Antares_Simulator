@@ -23,12 +23,12 @@ var classAntares_1_1Data_1_1XCast =
     [ "resetTransferFunction", "classAntares_1_1Data_1_1XCast.html#a68774e025c65ce0d45c354f47dac5310", null ],
     [ "saveToFolder", "classAntares_1_1Data_1_1XCast.html#abecd945f31a4e16c5d258a427e2a54ea", null ],
     [ "capacity", "classAntares_1_1Data_1_1XCast.html#a45cf83d40b900b21cdc7184a8c503e69", null ],
-    [ "conversion", "classAntares_1_1Data_1_1XCast.html#a529a98e256ca8b779ae00ff48da95cc5", null ],
-    [ "data", "classAntares_1_1Data_1_1XCast.html#aa0c930c30e594fc9cf210bc35afb39b9", null ],
+    [ "conversion", "classAntares_1_1Data_1_1XCast.html#ab713b8ad2cdde87c220b7ceb4072d222", null ],
+    [ "data", "classAntares_1_1Data_1_1XCast.html#a0a154e2b11fecb177212324a7a5b6cc7", null ],
     [ "distribution", "classAntares_1_1Data_1_1XCast.html#a240744a269ed67cb44095210d09bfdd4", null ],
-    [ "K", "classAntares_1_1Data_1_1XCast.html#a7163f4cd43e003cc1bd703071f158a49", null ],
+    [ "K", "classAntares_1_1Data_1_1XCast.html#a2184089176c76bf430ea321395f95f0d", null ],
     [ "timeSeries", "classAntares_1_1Data_1_1XCast.html#af2e5262633bfee38c771cda8554b9c16", null ],
-    [ "translation", "classAntares_1_1Data_1_1XCast.html#a833afdd54049131ed6d67d579f2a1490", null ],
+    [ "translation", "classAntares_1_1Data_1_1XCast.html#abf2b2606c5ff06fd1540dc93e45f4883", null ],
     [ "useConversion", "classAntares_1_1Data_1_1XCast.html#a558d6d6a8892a31904dde504f02c6703", null ],
     [ "useTranslation", "classAntares_1_1Data_1_1XCast.html#a5405b02aedc965a25a743b9aeb24b9c9", null ]
 ];

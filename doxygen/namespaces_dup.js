@@ -107,7 +107,8 @@ var namespaces_dup =
           [ "thermalTSNumberData", "classAntares_1_1Data_1_1ScenarioBuilder_1_1thermalTSNumberData.html", "classAntares_1_1Data_1_1ScenarioBuilder_1_1thermalTSNumberData" ],
           [ "TSNumberData", "classAntares_1_1Data_1_1ScenarioBuilder_1_1TSNumberData.html", "classAntares_1_1Data_1_1ScenarioBuilder_1_1TSNumberData" ],
           [ "windTSNumberData", "classAntares_1_1Data_1_1ScenarioBuilder_1_1windTSNumberData.html", "classAntares_1_1Data_1_1ScenarioBuilder_1_1windTSNumberData" ],
-          [ "ApplyToMatrix", "applyToMatrix_8hxx.html#a8c15920b541fc6748d8bee92ad9c049f", null ],
+          [ "TSNumberMatrix", "TSnumberData_8h.html#aae5eb5d24d24fbed183b1e9c5faa9a41", null ],
+          [ "ApplyToMatrix", "applyToMatrix_8hxx.html#ab4328c1035c506662d70e46216634c54", null ],
           [ "CheckValidity< BindingConstraintGroup >", "applyToMatrix_8hxx.html#a31f4bf9a5e1d1b4f96ab5ae02ba37182", null ],
           [ "CheckValidity< Data::AreaLink >", "applyToMatrix_8hxx.html#a9a85423cfcd7788aeabd48b9543bc00e", null ],
           [ "CheckValidity< Data::DataSeriesHydro >", "applyToMatrix_8hxx.html#a30244e2def33555914ab5a68ec3a3703", null ],
@@ -467,26 +468,26 @@ var namespaces_dup =
         [ "AreaListLFind", "study_2area_2list_8cpp.html#ac6a64341a03c54081c8abf92fc885115", null ],
         [ "assetTypeToString", "fwd_8cpp.html#aea31d389985fcbd717805328b7d4fe5d", null ],
         [ "BuildInactiveComponentsAnalyzer", "InactiveComponentsAnalyzerBuilder_8cpp.html#aadee93366902ea6edc7d473efa009885", null ],
-        [ "CalculateDailyMeanPower", "scratchpad_8cpp.html#a8e4ce560b4f8012b2242f2cacc9b687c", null ],
+        [ "CalculateDailyMeanPower", "scratchpad_8cpp.html#ab13355ccc47fcb74d42604bc920a46b8", null ],
         [ "CheckForbiddenCharacterInAreaName", "libs_2antares_2study_2include_2antares_2study_2area_2area_8h.html#aef1c7acffba3de7f97dbfe832abec72d", null ],
         [ "compareConstraints", "BindingConstraintsRepository_8cpp.html#a3f7c7cd2f1817cae857257c6719ad505", null ],
         [ "computeMarketBidCost", "thermal_2cluster_8h.html#ad812eaf7aee328a84ce2392b9223a9d9", null ],
         [ "computeMaxColumnsForDynamicDistricts", "variable-print-info_8cpp.html#a3fcd5412df71f86e19d48d5a763bdbb6", null ],
         [ "datePrecisionIntoString", "filter_8cpp.html#a25266ee4cc5e2dcce04be970a2793eed", null ],
-        [ "doWeHaveOnePositiveMaxDailyEnergy", "scratchpad_8cpp.html#a7a4274db1bda7528094a7dac6540c116", null ],
+        [ "doWeHaveOnePositiveMaxDailyEnergy", "scratchpad_8cpp.html#a76e2c46ef6c8f6de353b76fd5aad34cd", null ],
         [ "errorIfNegativeValue", "reservesParticipationsLoader_8h.html#ada14be3831d78e0898188a4455068664", null ],
         [ "errorIfNegativeValue", "capacityReservation_8h.html#ab868a7ba57134afa72fd7f5559497073", null ],
         [ "exportMPS", "UnfeasibleProblemBehavior_8hpp.html#aa554b9964ae6a4b6f097a865bb5aa2f8", null ],
         [ "filter", "libs_2antares_2study_2include_2antares_2study_2fwd_8h.html#a608cbd93ab025822a51abddbd6591777", null ],
         [ "firstKeyLetterIsValid", "parameters_8cpp.html#a8bf730c962dcf64e580cf73568cf309f", null ],
-        [ "getWaterValue", "libs_2antares_2study_2include_2antares_2study_2parts_2hydro_2container_8h.html#aab67f8799d74b9ced3ba6560fc3c4f8b", null ],
-        [ "getWeeklyModulation", "libs_2antares_2study_2include_2antares_2study_2parts_2hydro_2container_8h.html#ad5ef82f6426a6f1ec7d5a3af2088c4c2", null ],
+        [ "getWaterValue", "libs_2antares_2study_2include_2antares_2study_2parts_2hydro_2container_8h.html#afa4049b2ae94ee03f8afe88fc6afd8c9", null ],
+        [ "getWeeklyModulation", "libs_2antares_2study_2include_2antares_2study_2parts_2hydro_2container_8h.html#a86e89ee5c212d0acd9df65fea7cc9eda", null ],
         [ "GlobalTransmissionCapacitiesToString", "fwd_8cpp.html#a538c1999d83ccc1d1ecc2e48cec65380", null ],
         [ "GlobalTransmissionCapacitiesToString_Display", "fwd_8cpp.html#a5039d215ce66446720212982c7dc2ac1", null ],
-        [ "InterAreaCorrelationLoadFromFile", "correlation_8cpp.html#a7cffb742981172383c67523fa98f59fc", null ],
-        [ "InterAreaCorrelationLoadFromIniFile", "correlation_8cpp.html#a9a1f1ad410f2e473f8391aec20ca7c05", null ],
-        [ "InterAreaCorrelationResetMatrix", "correlation_8h.html#a3044629170a3c5e770d14b52e62e60bc", null ],
-        [ "InterAreaCorrelationSaveToFile", "correlation_8h.html#a3e41b0cbe29d425086f931e08113c076", null ],
+        [ "InterAreaCorrelationLoadFromFile", "correlation_8cpp.html#a404a49796b3ffdde04dde80ea5fad3e5", null ],
+        [ "InterAreaCorrelationLoadFromIniFile", "correlation_8cpp.html#acdc0df0854f6caf0d18c9767a9b43735", null ],
+        [ "InterAreaCorrelationResetMatrix", "correlation_8h.html#adb7ccff6beae0f20063193936371e0cd", null ],
+        [ "InterAreaCorrelationSaveToFile", "correlation_8h.html#a937162e72b5efab9eef66fe51deefe1b", null ],
         [ "listOfFilesAnDirectoriesToKeep", "cleaner-v20_8cpp.html#a896541127912ce5951f0212f81a8da99", null ],
         [ "loadReservesParameters", "study_2area_2list_8cpp.html#a4f8d5f6e1f9b26cf4a8cc96443112aa1", null ],
         [ "miscGenComponentId", "libs_2antares_2study_2include_2antares_2study_2area_2constants_8h.html#a5245411a75ed8806136f62e7553f0871", null ],
@@ -572,6 +573,9 @@ var namespaces_dup =
         [ "WeekdayToShortString", "date_8cpp.html#a52935aa758a91b58c41c5fe495ea86b6", null ],
         [ "WeekdayToShortUpperString", "date_8cpp.html#a0ed7396aba4507b32e89a994a3402f61", null ],
         [ "WeekdayToString", "date_8cpp.html#a07d91064c815b4a8221d1da6bba0f973", null ]
+      ] ],
+      [ "detail", null, [
+        [ "MatrixScalar", "structAntares_1_1detail_1_1MatrixScalar.html", null ]
       ] ],
       [ "Error", null, [
         [ "InvalidArgumentError", "classAntares_1_1Error_1_1InvalidArgumentError.html", null ],
@@ -889,7 +893,24 @@ var namespaces_dup =
           [ "is_optional_v", "columns_8h.html#ab6897cfdf6496b395c29e90dd2d8fa2a", null ],
           [ "simulationTableDirectoryName", "SimulationTablePath_8h.html#aa196b324176b91447341f3c19f6a0a0d", null ]
         ] ],
+        [ "CSVReaderError", "classAntares_1_1IO_1_1CSVReaderError.html", null ],
+        [ "CSVCell", "structAntares_1_1IO_1_1CSVCell.html", "structAntares_1_1IO_1_1CSVCell" ],
+        [ "CSVRow", "CsvReader_8h.html#a8855a568e84120856201e40b40e682a7", null ],
+        [ "CSVRowCallback", "CsvReader_8h.html#a8bc208dfe83e2813931fd9280c62e2d9", null ],
+        [ "CSVTable", "CsvReader_8h.html#a01d31fe37972ce467b927c253313c561", null ],
+        [ "CSVDoublePolicy", "CsvReader_8h.html#ad5c1a00c880b072b2b76538e6f6ba93f", [
+          [ "FiniteOnly", "CsvReader_8h.html#ad5c1a00c880b072b2b76538e6f6ba93fae574ed55b8fdf720e808271239fec3cc", null ],
+          [ "AllowInfinity", "CsvReader_8h.html#ad5c1a00c880b072b2b76538e6f6ba93faa1d4751fb3f2becd2808510d2d7362c6", null ]
+        ] ],
+        [ "CSVRangePolicy", "CsvReader_8h.html#ad511c0bcb6815003989f2aef4443ca93", [
+          [ "Reject", "CsvReader_8h.html#ad511c0bcb6815003989f2aef4443ca93ad98ac12774fca5c3cbaffe276840c55f", null ],
+          [ "LegacyMatrix", "CsvReader_8h.html#ad511c0bcb6815003989f2aef4443ca93a5d87e75e2eaee675640d37fabc6550d5", null ]
+        ] ],
         [ "fileSetContent", "file_8cpp.html#a2d0c92d569f739fb52bbf5e0b1b4fef2", null ],
+        [ "parseCSVDouble", "CsvReader_8cpp.html#aaf2948927c7d6ea82d451a1104932137", null ],
+        [ "readCSV", "CsvReader_8cpp.html#a9a815128cbda1bb8b6c45774e4b7c5d1", null ],
+        [ "readCSVFile", "CsvReader_8cpp.html#a8bb98c0fdcd3922d38a0fffdad7f8748", null ],
+        [ "readCSVFile", "CsvReader_8cpp.html#aaed44f7abcfa93c90620b58a308541cd", null ],
         [ "readFile", "file_8cpp.html#a752414a7e2eb33d25b41deeb4167d3c9", null ],
         [ "readFile", "file_8h.html#a29b940cfba7d5fda23c8d4ec4e5bffb0", null ]
       ] ],
@@ -934,6 +955,32 @@ var namespaces_dup =
         [ "levelInfoInfo", "libs_2antares_2logs_2include_2antares_2logs_2logs_8h.html#ad59d0f8677afa6fc248e8133c8c29306", null ],
         [ "levelInfoNotice", "libs_2antares_2logs_2include_2antares_2logs_2logs_8h.html#a823bc9957184ccbb80214f7e2d188f54", null ],
         [ "levelInfoWarning", "libs_2antares_2logs_2include_2antares_2logs_2logs_8h.html#a33c3b9a874d53d97ca69b041fd08f8f5", null ]
+      ] ],
+      [ "MatrixIO", null, [
+        [ "detail", null, [
+          [ "logSerializationError", "matrix-io_8h.html#af868d78b38b2d14b6440ca3d6461d50e", null ],
+          [ "validDecodedSize", "matrix-io-limits_8h.html#a3a2204a9f85cfe0eedcc502226f7c0db", null ],
+          [ "validFileSize", "matrix-io-limits_8h.html#aec83cab861086a56d256fa2b7e3b5b20", null ],
+          [ "writeBuffer", "matrix-io_8h.html#a1b5223a2f851dd11fcf478c488cab471", null ],
+          [ "kMaxDecodedMatrixSize", "matrix-io-limits_8h.html#ad33b609dc50d3e096214f70de0a04d03", null ],
+          [ "kMaxMatrixFileSize", "matrix-io-limits_8h.html#ac37020c00a2f1425097a101cb2ee60df", null ]
+        ] ],
+        [ "LoadOptions", "structAntares_1_1MatrixIO_1_1LoadOptions.html", "structAntares_1_1MatrixIO_1_1LoadOptions" ],
+        [ "RowPolicy", "matrix-io_8h.html#a5aa37a24d79cdf116d0c289ee4c3caf3", [
+          [ "Exact", "matrix-io_8h.html#a5aa37a24d79cdf116d0c289ee4c3caf3a1649aed298f99d587e2eb30c1db5946b", null ],
+          [ "Prefix", "matrix-io_8h.html#a5aa37a24d79cdf116d0c289ee4c3caf3a716de874a0d74f25c0aa8c444c3a7539", null ],
+          [ "HeaderOrPrefix", "matrix-io_8h.html#a5aa37a24d79cdf116d0c289ee4c3caf3ad8cb4ebc9288000a2e284f8eb0172ec4", null ],
+          [ "HeaderHeightOrPrefix", "matrix-io_8h.html#a5aa37a24d79cdf116d0c289ee4c3caf3afc4d2add00e68665a4dd49f3147cac41", null ]
+        ] ],
+        [ "WidthPolicy", "matrix-io_8h.html#a7836b234e128081d1ef2c91fa430f423", [
+          [ "AtLeast", "matrix-io_8h.html#a7836b234e128081d1ef2c91fa430f423abad91df0cfc5662f3af47244d02d4802", null ],
+          [ "Exact", "matrix-io_8h.html#a7836b234e128081d1ef2c91fa430f423a1649aed298f99d587e2eb30c1db5946b", null ]
+        ] ],
+        [ "load", "matrix-io_8h.html#a3600db7e607bc6cac9f8ee6a1c33283d", null ],
+        [ "load", "matrix-io_8h.html#ac480d211b0d2d0e6ee4bb2b0f9bb396d", null ],
+        [ "loadOrReset", "matrix-io_8h.html#ac5ae4cece62fafc1e0d09a4c416c661e", null ],
+        [ "save", "matrix-io_8h.html#a971cf1242d8883c48a68ee119b92903a", null ],
+        [ "saveToBuffer", "matrix-io_8h.html#ab7b4e05f273831459c88e6e7ebdf363d", null ]
       ] ],
       [ "MemoryUtils", null, [
         [ "new_check_allocation", "new__check_8hxx.html#af621f5a9f76d218541543ce2a2156f9c", null ]
@@ -1273,7 +1320,7 @@ var namespaces_dup =
           [ "PrepareRandomNumbers", "common-eco-adq_8cpp.html#acf7a9024f8a18f667ceff51d36c9e74a", null ],
           [ "regenerateTimeSeries", "regenerate__timeseries_8h.html#a1ebea0829a0b311b9da682b6fd203711", null ],
           [ "RemixHydroForAllAreas", "common-hydro-remix_8cpp.html#a2c89a8b1193ad96c3c24408d6caa3625", null ],
-          [ "retrieveAverageNTC", "common-eco-adq_8cpp.html#ae47ed34306db8f3e1401d37cce92aa5e", null ],
+          [ "retrieveAverageNTC", "common-eco-adq_8cpp.html#a699145b8c052927459554c72621ba298", null ],
           [ "searchForExhange", "shave-peaks-by-remix-help_8h.html#af8d74f9a2276d5691612bc3a19099e6e", null ],
           [ "SetInitialHydroLevel", "common-eco-adq_8cpp.html#ac3dc98869aac05b3bc90b8b22d33ec32", null ],
           [ "shavePeaksByRemixingStorageGen", "shave-peaks-by-remix-storage-gen_8h.html#a4a85a74da287a9bd0410a983ea8f856c", null ],
@@ -1646,7 +1693,7 @@ var namespaces_dup =
           ] ],
           [ "Private", null, [
             [ "SurveyResultsData", "classAntares_1_1Solver_1_1Variable_1_1Private_1_1SurveyResultsData.html", "classAntares_1_1Solver_1_1Variable_1_1Private_1_1SurveyResultsData" ],
-            [ "InternalExportDigestLinksMatrix", "data_8h.html#aa68e16e57ecc5051a9166fd4d78b7f01", null ]
+            [ "InternalExportDigestLinksMatrix", "data_8h.html#a5d218e2dc7baf42f18903daba531bf7e", null ]
           ] ],
           [ "R", null, [
             [ "AllYears", null, [
@@ -1835,7 +1882,10 @@ var namespaces_dup =
         [ "XCast", null, [
           [ "StudyData", "classAntares_1_1TSGenerator_1_1XCast_1_1StudyData.html", "classAntares_1_1TSGenerator_1_1XCast_1_1StudyData" ],
           [ "XCast", "classAntares_1_1TSGenerator_1_1XCast_1_1XCast.html", "classAntares_1_1TSGenerator_1_1XCast_1_1XCast" ],
-          [ "mcyear", "solver_2ts-generator_2xcast_2xcast_8cpp.html#a82fecda6f8e19d9612b9f237259d72cc", null ]
+          [ "TransferSegment", "structAntares_1_1TSGenerator_1_1XCast_1_1TransferSegment.html", "structAntares_1_1TSGenerator_1_1XCast_1_1TransferSegment" ],
+          [ "findTransferSegment", "transfer-function_8h.html#a3a75c0c637d466ad25efb13682b35c48", null ],
+          [ "mcyear", "solver_2ts-generator_2xcast_2xcast_8cpp.html#a82fecda6f8e19d9612b9f237259d72cc", null ],
+          [ "transferFunctionCoefficients", "transfer-function_8h.html#a561c6c8bdece9306e44b138604f78909", null ]
         ] ],
         [ "StudyParamsForLinkTS", "structAntares_1_1TSGenerator_1_1StudyParamsForLinkTS.html", "structAntares_1_1TSGenerator_1_1StudyParamsForLinkTS" ],
         [ "LinkTSgenerationParams", "structAntares_1_1TSGenerator_1_1LinkTSgenerationParams.html", "structAntares_1_1TSGenerator_1_1LinkTSgenerationParams" ],
@@ -1851,10 +1901,9 @@ var namespaces_dup =
         [ "getAllClustersToGen", "availability_8cpp.html#a6931dc8e4802e8792c952569484a6a6a", null ],
         [ "ResizeGeneratedTimeSeries", "generator_8cpp.html#a4c314807cc36b58c96f1c9a627554f7e", null ],
         [ "writeThermalTimeSeries", "availability_8cpp.html#a70dc7060a974a1670f019295c2dfef56", null ],
-        [ "writeTStoDisk", "availability_8cpp.html#a3e63ef1830806b4386115677e0cc8113", null ]
+        [ "writeTStoDisk", "availability_8cpp.html#aea06c6656ee67b8cdc1d3fa1774689b4", null ]
       ] ],
       [ "UnitTests", null, [
-        [ "PredicateIdentity", "structAntares_1_1UnitTests_1_1PredicateIdentity.html", "structAntares_1_1UnitTests_1_1PredicateIdentity" ],
         [ "Buffer", "classAntares_1_1UnitTests_1_1Buffer.html", "classAntares_1_1UnitTests_1_1Buffer" ],
         [ "fakeLogger", "classAntares_1_1UnitTests_1_1fakeLogger.html", "classAntares_1_1UnitTests_1_1fakeLogger" ],
         [ "CaptureAntaresLogs", "classAntares_1_1UnitTests_1_1CaptureAntaresLogs.html", "classAntares_1_1UnitTests_1_1CaptureAntaresLogs" ]
@@ -1933,15 +1982,9 @@ var namespaces_dup =
         [ "addOptionalsToBuilder", "columnToArrowAdapter_8cpp.html#a6a1d6b718262eac99dd715804a751f1d", null ],
         [ "makeColumnAdapter", "columnToArrowAdapter_8cpp.html#a6bdaaf43ed2091940e93b4bbba363e9d", null ]
       ] ],
+      [ "ColumnMatrix", "classAntares_1_1ColumnMatrix.html", "classAntares_1_1ColumnMatrix" ],
+      [ "MatrixSerializationError", "classAntares_1_1MatrixSerializationError.html", null ],
       [ "Matrix", "classAntares_1_1Matrix.html", "classAntares_1_1Matrix" ],
-      [ "I_mtx_to_buffer_dumper", "classAntares_1_1I__mtx__to__buffer__dumper.html", "classAntares_1_1I__mtx__to__buffer__dumper" ],
-      [ "matrix_to_buffer_dumper_factory", "classAntares_1_1matrix__to__buffer__dumper__factory.html", "classAntares_1_1matrix__to__buffer__dumper__factory" ],
-      [ "one_column__dumper", "classAntares_1_1one__column____dumper.html", "classAntares_1_1one__column____dumper" ],
-      [ "multiple_columns__dumper", "classAntares_1_1multiple__columns____dumper.html", "classAntares_1_1multiple__columns____dumper" ],
-      [ "MatrixSubColumn", "classAntares_1_1MatrixSubColumn.html", null ],
-      [ "MatrixSubColumn< U ** >", "classAntares_1_1MatrixSubColumn_3_01U_01_5_5_01_4.html", "classAntares_1_1MatrixSubColumn_3_01U_01_5_5_01_4" ],
-      [ "MatrixSubColumn< Matrix< double >::ColumnType * >", "classAntares_1_1MatrixSubColumn_3_01Matrix_3_01double_01_4_1_1ColumnType_01_5_01_4.html", "classAntares_1_1MatrixSubColumn_3_01Matrix_3_01double_01_4_1_1ColumnType_01_5_01_4" ],
-      [ "MatrixSubColumn< Matrix< float >::ColumnType * >", "classAntares_1_1MatrixSubColumn_3_01Matrix_3_01float_01_4_1_1ColumnType_01_5_01_4.html", "classAntares_1_1MatrixSubColumn_3_01Matrix_3_01float_01_4_1_1ColumnType_01_5_01_4" ],
       [ "FileTreeStudyLoader", "classAntares_1_1FileTreeStudyLoader.html", "classAntares_1_1FileTreeStudyLoader" ],
       [ "FatalError", "classAntares_1_1FatalError.html", null ],
       [ "IniFile", "classAntares_1_1IniFile.html", "classAntares_1_1IniFile" ],
@@ -1984,11 +2027,11 @@ var namespaces_dup =
       ] ],
       [ "computeYearInflows", "solver_2hydro_2management_2monthly_8cpp.html#aca5e481dc01d20ffb6fd9baf8eb61458", null ],
       [ "formatTime", "utils_8h.html#a00ea3aff8a6e482eab9f37519f917c5c", null ],
-      [ "get_format", "matrix-to-buffer_8h.html#af3366095ac651f09f5dd4a4f3f80b67c", null ],
       [ "getCurrentTime", "utils_8h.html#abde9eaa5a619dca098a7b9e9fd8189d3", null ],
       [ "InitializeDefaultLocale", "locale_8h.html#a76cb6ad4b103d4a6c32448e49ed24368", null ],
       [ "isEmpty", "inifile_8cpp.html#a262fb3bd61547089ae2118d4db17480c", null ],
-      [ "MatrixTestForAtLeastOnePositiveValue", "matrix_8h.html#a8dc26aa738df72a4c21b451d3721b7d9", null ],
+      [ "MatrixTestForAtLeastOnePositiveValue", "matrix_8h.html#a0a1fd531847868ec7e38d4b44ad39d78", null ],
+      [ "matrixToBuffer", "matrix-to-buffer_8h.html#acb7047cc25810402cf9645866700ea65", null ],
       [ "PrintVersionToStdCout", "include_2antares_2antares_2version_8h.html#a4024e883225652507e7cdf981b5f327a", null ],
       [ "SanitizeId", "utils_8h.html#a60323262fa3d544ad16bfcef636ec91b", null ],
       [ "splitStringIntoPairs", "utils_8h.html#aa34d6e237ef3d1c78d9d5a2635f407dc", null ],
@@ -2132,6 +2175,12 @@ var namespaces_dup =
       [ "reference_folder_finder", "classfind__reference_1_1reference__folder__finder.html", "classfind__reference_1_1reference__folder__finder" ],
       [ "find_reference_folder", "find__reference_8py.html#a9a1c9809dbe51b7d00621cd03854ec6e", null ]
     ] ],
+    [ "Fixtures", null, [
+      [ "SingleMixedVarNoObjective", "test-component-filler-to-master-pb_8cpp.html#a2ee0e63b1f20c792b0a2c1eb7049ccde", null ],
+      [ "VarOneSubOneMasterNoObjective", "test-component-filler-to-master-pb_8cpp.html#a17f969f72d55d65392090da24fd5f363", null ],
+      [ "VarTwoSubNoObjConstrOneSubOneMaster", "test-component-filler-to-master-pb_8cpp.html#a556c7b0f7b588c672c690b7a30fc693b", null ],
+      [ "VarTwoSubObjeOneSubOneMaster", "test-component-filler-to-master-pb_8cpp.html#a27af354cd3ec04e3a5bb77f6d8439208", null ]
+    ] ],
     [ "fixtures", null, [
       [ "check_handler", "classfixtures_1_1check__handler.html", "classfixtures_1_1check__handler" ],
       [ "antares_problem_generator", "fixtures_8py.html#a532fab1323b92d1f3eb74f5213a6b6c0", null ],
@@ -2140,12 +2189,6 @@ var namespaces_dup =
       [ "resultsRemover", "fixtures_8py.html#a4b9048662ccb12913b857b9a3b910084", null ],
       [ "simulation", "fixtures_8py.html#ac46e8b1ec42c568ff491677c104f3a77", null ],
       [ "study_path", "fixtures_8py.html#a15dd6c53721f69434e66232668625898", null ]
-    ] ],
-    [ "Fixtures", null, [
-      [ "SingleMixedVarNoObjective", "test-component-filler-to-master-pb_8cpp.html#a2ee0e63b1f20c792b0a2c1eb7049ccde", null ],
-      [ "VarOneSubOneMasterNoObjective", "test-component-filler-to-master-pb_8cpp.html#a17f969f72d55d65392090da24fd5f363", null ],
-      [ "VarTwoSubNoObjConstrOneSubOneMaster", "test-component-filler-to-master-pb_8cpp.html#a556c7b0f7b588c672c690b7a30fc693b", null ],
-      [ "VarTwoSubObjeOneSubOneMaster", "test-component-filler-to-master-pb_8cpp.html#a27af354cd3ec04e3a5bb77f6d8439208", null ]
     ] ],
     [ "fmt", null, [
       [ "formatter< Antares::ModelerStudy::SystemModel::FieldRole >", "structfmt_1_1formatter_3_01Antares_1_1ModelerStudy_1_1SystemModel_1_1FieldRole_01_4.html", "structfmt_1_1formatter_3_01Antares_1_1ModelerStudy_1_1SystemModel_1_1FieldRole_01_4" ]

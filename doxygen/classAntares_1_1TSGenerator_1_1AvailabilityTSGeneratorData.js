@@ -1,10 +1,10 @@
 var classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData =
 [
     [ "AvailabilityTSGeneratorData", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData.html#a8604077610156f1529c892f22659e5a1", null ],
-    [ "AvailabilityTSGeneratorData", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData.html#a9575efeb6c459258848d3329e0f379e5", null ],
+    [ "AvailabilityTSGeneratorData", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData.html#aefff087143fce36b38320a9bd6652db8", null ],
     [ "forcedLaw", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData.html#a75d3cac3b7116afb60e3fa658f9b6185", null ],
     [ "forcedVolatility", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData.html#a84de3a00acc65a6c3c75344fb9249041", null ],
-    [ "modulationCapacity", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData.html#ae7084bec543fa3700b134c34c9370400", null ],
+    [ "modulationCapacity", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData.html#a1772eb0051d435b71373daa277ef6e2b", null ],
     [ "name", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData.html#a5f5c0663c0c6eb5431abc5b405f83a93", null ],
     [ "nominalCapacity", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData.html#a8c5722daaf9807261dc9bcdaef812de2", null ],
     [ "plannedLaw", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData.html#ad6a9eceba6ecfd9a81f07604f1c65b09", null ],

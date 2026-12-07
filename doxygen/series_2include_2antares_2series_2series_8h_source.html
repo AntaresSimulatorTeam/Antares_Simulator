@@ -133,82 +133,84 @@ $(document).ready(function(){initNavTree('series_2include_2antares_2series_2seri
 <div class="line"><a name="l00004"></a><span class="lineno">    4</span>&#160;<span class="preprocessor">#ifndef __ANTARES_LIBS_STUDY_PARTS_COMMON_TIMESERIES_H__</span></div>
 <div class="line"><a name="l00005"></a><span class="lineno">    5</span>&#160;<span class="preprocessor">#define __ANTARES_LIBS_STUDY_PARTS_COMMON_TIMESERIES_H__</span></div>
 <div class="line"><a name="l00006"></a><span class="lineno">    6</span>&#160; </div>
-<div class="line"><a name="l00007"></a><span class="lineno">    7</span>&#160;<span class="preprocessor">#include &lt;map&gt;</span></div>
-<div class="line"><a name="l00008"></a><span class="lineno">    8</span>&#160;<span class="preprocessor">#include &lt;optional&gt;</span></div>
-<div class="line"><a name="l00009"></a><span class="lineno">    9</span>&#160;<span class="preprocessor">#include &lt;string&gt;</span></div>
-<div class="line"><a name="l00010"></a><span class="lineno">   10</span>&#160; </div>
-<div class="line"><a name="l00011"></a><span class="lineno">   11</span>&#160;<span class="preprocessor">#include &lt;antares/array/matrix.h&gt;</span></div>
-<div class="line"><a name="l00012"></a><span class="lineno">   12</span>&#160; </div>
-<div class="line"><a name="l00013"></a><span class="lineno">   13</span>&#160;<span class="keyword">namespace </span>Antares::Data</div>
-<div class="line"><a name="l00014"></a><span class="lineno">   14</span>&#160;{</div>
-<div class="line"><a name="l00022"></a><span class="lineno">   22</span>&#160;<span class="keyword">class </span>TimeSeries;</div>
-<div class="line"><a name="l00023"></a><span class="lineno">   23</span>&#160; </div>
-<div class="line"><a name="l00024"></a><span class="lineno"><a class="line" href="classAntares_1_1Data_1_1TimeSeriesNumbers.html">   24</a></span>&#160;<span class="keyword">class </span><a class="code" href="classAntares_1_1Data_1_1TimeSeriesNumbers.html">TimeSeriesNumbers</a> final</div>
-<div class="line"><a name="l00025"></a><span class="lineno">   25</span>&#160;{</div>
-<div class="line"><a name="l00026"></a><span class="lineno">   26</span>&#160;<span class="keyword">public</span>:</div>
-<div class="line"><a name="l00027"></a><span class="lineno">   27</span>&#160;    <span class="keywordtype">void</span> registerSeries(<span class="keyword">const</span> <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html">TimeSeries</a>* s, std::string label);</div>
-<div class="line"><a name="l00028"></a><span class="lineno">   28</span>&#160;    <span class="comment">// Return a description of the error in case of inconsistent number of columns, std::nullopt</span></div>
-<div class="line"><a name="l00029"></a><span class="lineno">   29</span>&#160;    <span class="comment">// otherwis</span></div>
-<div class="line"><a name="l00030"></a><span class="lineno">   30</span>&#160;    std::optional&lt;std::string&gt; checkSeriesNumberOfColumnsConsistency() <span class="keyword">const</span>;</div>
-<div class="line"><a name="l00031"></a><span class="lineno">   31</span>&#160; </div>
-<div class="line"><a name="l00032"></a><span class="lineno">   32</span>&#160;    uint32_t operator[](uint y) <span class="keyword">const</span>;</div>
-<div class="line"><a name="l00033"></a><span class="lineno">   33</span>&#160;    uint32_t&amp; operator[](uint y);</div>
+<div class="line"><a name="l00007"></a><span class="lineno">    7</span>&#160;<span class="preprocessor">#include &lt;cstdint&gt;</span></div>
+<div class="line"><a name="l00008"></a><span class="lineno">    8</span>&#160;<span class="preprocessor">#include &lt;filesystem&gt;</span></div>
+<div class="line"><a name="l00009"></a><span class="lineno">    9</span>&#160;<span class="preprocessor">#include &lt;map&gt;</span></div>
+<div class="line"><a name="l00010"></a><span class="lineno">   10</span>&#160;<span class="preprocessor">#include &lt;optional&gt;</span></div>
+<div class="line"><a name="l00011"></a><span class="lineno">   11</span>&#160;<span class="preprocessor">#include &lt;string&gt;</span></div>
+<div class="line"><a name="l00012"></a><span class="lineno">   12</span>&#160;<span class="preprocessor">#include &lt;vector&gt;</span></div>
+<div class="line"><a name="l00013"></a><span class="lineno">   13</span>&#160; </div>
+<div class="line"><a name="l00014"></a><span class="lineno">   14</span>&#160;<span class="preprocessor">#include &lt;antares/array/matrix.h&gt;</span></div>
+<div class="line"><a name="l00015"></a><span class="lineno">   15</span>&#160; </div>
+<div class="line"><a name="l00016"></a><span class="lineno">   16</span>&#160;<span class="keyword">namespace </span>Antares::Data</div>
+<div class="line"><a name="l00017"></a><span class="lineno">   17</span>&#160;{</div>
+<div class="line"><a name="l00025"></a><span class="lineno">   25</span>&#160;<span class="keyword">class </span>TimeSeries;</div>
+<div class="line"><a name="l00026"></a><span class="lineno">   26</span>&#160; </div>
+<div class="line"><a name="l00027"></a><span class="lineno"><a class="line" href="classAntares_1_1Data_1_1TimeSeriesNumbers.html">   27</a></span>&#160;<span class="keyword">class </span><a class="code" href="classAntares_1_1Data_1_1TimeSeriesNumbers.html">TimeSeriesNumbers</a> final</div>
+<div class="line"><a name="l00028"></a><span class="lineno">   28</span>&#160;{</div>
+<div class="line"><a name="l00029"></a><span class="lineno">   29</span>&#160;<span class="keyword">public</span>:</div>
+<div class="line"><a name="l00030"></a><span class="lineno">   30</span>&#160;    <span class="keywordtype">void</span> registerSeries(<span class="keyword">const</span> <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html">TimeSeries</a>* s, std::string label);</div>
+<div class="line"><a name="l00031"></a><span class="lineno">   31</span>&#160;    <span class="comment">// Return a description of the error in case of inconsistent number of columns, std::nullopt</span></div>
+<div class="line"><a name="l00032"></a><span class="lineno">   32</span>&#160;    <span class="comment">// otherwis</span></div>
+<div class="line"><a name="l00033"></a><span class="lineno">   33</span>&#160;    std::optional&lt;std::string&gt; checkSeriesNumberOfColumnsConsistency() <span class="keyword">const</span>;</div>
 <div class="line"><a name="l00034"></a><span class="lineno">   34</span>&#160; </div>
-<div class="line"><a name="l00035"></a><span class="lineno">   35</span>&#160;    <span class="keywordtype">void</span> clear();</div>
-<div class="line"><a name="l00036"></a><span class="lineno">   36</span>&#160;    <span class="keywordtype">void</span> reset(uint h);</div>
+<div class="line"><a name="l00035"></a><span class="lineno">   35</span>&#160;    uint32_t operator[](uint32_t y) <span class="keyword">const</span>;</div>
+<div class="line"><a name="l00036"></a><span class="lineno">   36</span>&#160;    uint32_t&amp; operator[](uint32_t y);</div>
 <div class="line"><a name="l00037"></a><span class="lineno">   37</span>&#160; </div>
-<div class="line"><a name="l00038"></a><span class="lineno">   38</span>&#160;    uint height() <span class="keyword">const</span>;</div>
-<div class="line"><a name="l00039"></a><span class="lineno">   39</span>&#160; </div>
-<div class="line"><a name="l00040"></a><span class="lineno">   40</span>&#160;    <span class="keywordtype">void</span> saveToBuffer(std::string&amp; data) <span class="keyword">const</span>;</div>
-<div class="line"><a name="l00041"></a><span class="lineno">   41</span>&#160; </div>
-<div class="line"><a name="l00042"></a><span class="lineno">   42</span>&#160;<span class="keyword">private</span>:</div>
-<div class="line"><a name="l00043"></a><span class="lineno">   43</span>&#160;    <a class="code" href="classAntares_1_1Matrix.html">Matrix&lt;uint32_t&gt;</a> tsNumbers;</div>
-<div class="line"><a name="l00044"></a><span class="lineno">   44</span>&#160;    std::map&lt;std::string, const TimeSeries*&gt; series;</div>
-<div class="line"><a name="l00045"></a><span class="lineno">   45</span>&#160;};</div>
-<div class="line"><a name="l00046"></a><span class="lineno">   46</span>&#160; </div>
-<div class="line"><a name="l00047"></a><span class="lineno"><a class="line" href="classAntares_1_1Data_1_1TimeSeries.html">   47</a></span>&#160;<span class="keyword">class </span><a class="code" href="classAntares_1_1Data_1_1TimeSeries.html">TimeSeries</a> final</div>
-<div class="line"><a name="l00048"></a><span class="lineno">   48</span>&#160;{</div>
-<div class="line"><a name="l00049"></a><span class="lineno">   49</span>&#160;<span class="keyword">public</span>:</div>
-<div class="line"><a name="l00050"></a><span class="lineno">   50</span>&#160;    <span class="keyword">using</span> <a class="code" href="classAntares_1_1Matrix.html">TS</a> = <a class="code" href="classAntares_1_1Matrix.html">Matrix&lt;double&gt;</a>;</div>
-<div class="line"><a name="l00051"></a><span class="lineno">   51</span>&#160; </div>
-<div class="line"><a name="l00052"></a><span class="lineno">   52</span>&#160;    <span class="keyword">explicit</span> <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html">TimeSeries</a>(<a class="code" href="classAntares_1_1Data_1_1TimeSeriesNumbers.html">TimeSeriesNumbers</a>&amp; tsNumbers);</div>
-<div class="line"><a name="l00053"></a><span class="lineno">   53</span>&#160;    <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html">TimeSeries</a>(<span class="keyword">const</span> <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html">TimeSeries</a>&amp; other);</div>
-<div class="line"><a name="l00061"></a><span class="lineno">   61</span>&#160;    <span class="keywordtype">bool</span> <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html#a7931812d2df4c13ed27db8d6f93e8a4b">loadFromFile</a>(<span class="keyword">const</span> std::filesystem::path&amp; path,</div>
-<div class="line"><a name="l00062"></a><span class="lineno">   62</span>&#160;                      <span class="keyword">const</span> <span class="keywordtype">bool</span> average,</div>
-<div class="line"><a name="l00063"></a><span class="lineno">   63</span>&#160;                      <span class="keywordtype">unsigned</span> options = <a class="code" href="classAntares_1_1Matrix.html">Matrix&lt;&gt;::optNone</a>);</div>
-<div class="line"><a name="l00072"></a><span class="lineno">   72</span>&#160;    <span class="keywordtype">int</span> <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html#ae3f9002c882d8d4c9e9741e0f7afe609">saveToFolder</a>(<span class="keyword">const</span> std::string&amp; areaID,</div>
-<div class="line"><a name="l00073"></a><span class="lineno">   73</span>&#160;                     <span class="keyword">const</span> std::string&amp; folder,</div>
-<div class="line"><a name="l00074"></a><span class="lineno">   74</span>&#160;                     <span class="keyword">const</span> std::string&amp; prefix) <span class="keyword">const</span>;</div>
-<div class="line"><a name="l00075"></a><span class="lineno">   75</span>&#160; </div>
-<div class="line"><a name="l00076"></a><span class="lineno">   76</span>&#160;    <span class="keywordtype">double</span> getCoefficient(uint32_t year, uint32_t timestep) <span class="keyword">const</span>;</div>
-<div class="line"><a name="l00077"></a><span class="lineno">   77</span>&#160;    <span class="keyword">const</span> <span class="keywordtype">double</span>* getColumn(uint32_t year) <span class="keyword">const</span>;</div>
-<div class="line"><a name="l00078"></a><span class="lineno">   78</span>&#160;    uint32_t getSeriesIndex(uint32_t year) <span class="keyword">const</span>;</div>
-<div class="line"><a name="l00079"></a><span class="lineno">   79</span>&#160; </div>
-<div class="line"><a name="l00082"></a><span class="lineno">   82</span>&#160;    <span class="keywordtype">double</span>* <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html#aabe9084264b4cee564dec8088008c95d">operator[]</a>(uint32_t index);</div>
-<div class="line"><a name="l00083"></a><span class="lineno">   83</span>&#160; </div>
-<div class="line"><a name="l00084"></a><span class="lineno">   84</span>&#160;    <span class="keywordtype">void</span> reset();</div>
-<div class="line"><a name="l00085"></a><span class="lineno">   85</span>&#160;    <span class="keywordtype">void</span> reset(uint32_t width, uint32_t height);</div>
-<div class="line"><a name="l00086"></a><span class="lineno">   86</span>&#160;    uint32_t numberOfColumns() <span class="keyword">const</span>;</div>
-<div class="line"><a name="l00087"></a><span class="lineno">   87</span>&#160;    <span class="keywordtype">void</span> roundAllEntries();</div>
-<div class="line"><a name="l00088"></a><span class="lineno">   88</span>&#160;    <span class="keywordtype">void</span> resize(uint32_t timeSeriesCount, uint32_t timestepCount);</div>
-<div class="line"><a name="l00089"></a><span class="lineno">   89</span>&#160;    <span class="keywordtype">void</span> fill(<span class="keywordtype">double</span> value);</div>
-<div class="line"><a name="l00090"></a><span class="lineno">   90</span>&#160;    <span class="keywordtype">void</span> averageTimeseries();</div>
-<div class="line"><a name="l00091"></a><span class="lineno">   91</span>&#160; </div>
-<div class="line"><a name="l00092"></a><span class="lineno">   92</span>&#160;    <a class="code" href="classAntares_1_1Matrix.html">TS</a> timeSeries;</div>
-<div class="line"><a name="l00093"></a><span class="lineno">   93</span>&#160;    <a class="code" href="classAntares_1_1Data_1_1TimeSeriesNumbers.html">TimeSeriesNumbers</a>&amp; timeseriesNumbers;</div>
-<div class="line"><a name="l00094"></a><span class="lineno">   94</span>&#160; </div>
-<div class="line"><a name="l00095"></a><span class="lineno"><a class="line" href="classAntares_1_1Data_1_1TimeSeries.html#a42a770bb63e715718249bd608feae231">   95</a></span>&#160;    <span class="keyword">static</span> <span class="keyword">const</span> std::vector&lt;double&gt; <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html#a42a770bb63e715718249bd608feae231">emptyColumn</a>; </div>
-<div class="line"><a name="l00096"></a><span class="lineno">   96</span>&#160;};</div>
-<div class="line"><a name="l00097"></a><span class="lineno">   97</span>&#160; </div>
-<div class="line"><a name="l00098"></a><span class="lineno">   98</span>&#160;} <span class="comment">// namespace Antares::Data</span></div>
-<div class="line"><a name="l00099"></a><span class="lineno">   99</span>&#160;<span class="preprocessor">#endif </span><span class="comment">/* __ANTARES_LIBS_STUDY_PARTS_COMMON_TIMESERIES_H__ */</span><span class="preprocessor"></span></div>
-<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeriesNumbers_html"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeriesNumbers.html">Antares::Data::TimeSeriesNumbers</a></div><div class="ttdef"><b>Definition:</b> series.h:25</div></div>
-<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeries_html"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeries.html">Antares::Data::TimeSeries</a></div><div class="ttdoc">This class is used to represent the generic time series.</div><div class="ttdef"><b>Definition:</b> series.h:48</div></div>
-<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeries_html_a42a770bb63e715718249bd608feae231"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeries.html#a42a770bb63e715718249bd608feae231">Antares::Data::TimeSeries::emptyColumn</a></div><div class="ttdeci">static const std::vector&lt; double &gt; emptyColumn</div><div class="ttdoc">used in getColumn if timeSeries empty</div><div class="ttdef"><b>Definition:</b> series.h:95</div></div>
-<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeries_html_a7931812d2df4c13ed27db8d6f93e8a4b"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeries.html#a7931812d2df4c13ed27db8d6f93e8a4b">Antares::Data::TimeSeries::loadFromFile</a></div><div class="ttdeci">bool loadFromFile(const std::filesystem::path &amp;path, const bool average, unsigned options=Matrix&lt;&gt;::optNone)</div><div class="ttdoc">Load series from a file.</div><div class="ttdef"><b>Definition:</b> series.cpp:97</div></div>
-<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeries_html_aabe9084264b4cee564dec8088008c95d"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeries.html#aabe9084264b4cee564dec8088008c95d">Antares::Data::TimeSeries::operator[]</a></div><div class="ttdeci">double * operator[](uint32_t index)</div><div class="ttdoc">overload operator to return a column Unlike getColumn() it uses direct indexing and not timeseriesNum...</div><div class="ttdef"><b>Definition:</b> series.cpp:147</div></div>
-<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeries_html_ae3f9002c882d8d4c9e9741e0f7afe609"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeries.html#ae3f9002c882d8d4c9e9741e0f7afe609">Antares::Data::TimeSeries::saveToFolder</a></div><div class="ttdeci">int saveToFolder(const std::string &amp;areaID, const std::string &amp;folder, const std::string &amp;prefix) const</div><div class="ttdoc">Save time series to a file.</div><div class="ttdef"><b>Definition:</b> series.cpp:113</div></div>
-<div class="ttc" id="aclassAntares_1_1Matrix_html"><div class="ttname"><a href="classAntares_1_1Matrix.html">Antares::Matrix&lt; uint32_t &gt;</a></div></div>
+<div class="line"><a name="l00038"></a><span class="lineno">   38</span>&#160;    <span class="keywordtype">void</span> clear();</div>
+<div class="line"><a name="l00039"></a><span class="lineno">   39</span>&#160;    <span class="keywordtype">void</span> reset(uint32_t h);</div>
+<div class="line"><a name="l00040"></a><span class="lineno">   40</span>&#160; </div>
+<div class="line"><a name="l00041"></a><span class="lineno">   41</span>&#160;    uint32_t height() <span class="keyword">const</span>;</div>
+<div class="line"><a name="l00042"></a><span class="lineno">   42</span>&#160; </div>
+<div class="line"><a name="l00043"></a><span class="lineno">   43</span>&#160;    <span class="keywordtype">void</span> saveToBuffer(std::string&amp; data) <span class="keyword">const</span>;</div>
+<div class="line"><a name="l00044"></a><span class="lineno">   44</span>&#160; </div>
+<div class="line"><a name="l00045"></a><span class="lineno">   45</span>&#160;<span class="keyword">private</span>:</div>
+<div class="line"><a name="l00046"></a><span class="lineno">   46</span>&#160;    std::vector&lt;uint32_t&gt; tsNumbers;</div>
+<div class="line"><a name="l00047"></a><span class="lineno">   47</span>&#160;    std::map&lt;std::string, const TimeSeries*&gt; series;</div>
+<div class="line"><a name="l00048"></a><span class="lineno">   48</span>&#160;};</div>
+<div class="line"><a name="l00049"></a><span class="lineno">   49</span>&#160; </div>
+<div class="line"><a name="l00050"></a><span class="lineno"><a class="line" href="classAntares_1_1Data_1_1TimeSeries.html">   50</a></span>&#160;<span class="keyword">class </span><a class="code" href="classAntares_1_1Data_1_1TimeSeries.html">TimeSeries</a> final</div>
+<div class="line"><a name="l00051"></a><span class="lineno">   51</span>&#160;{</div>
+<div class="line"><a name="l00052"></a><span class="lineno">   52</span>&#160;<span class="keyword">public</span>:</div>
+<div class="line"><a name="l00053"></a><span class="lineno">   53</span>&#160;    <span class="keyword">using</span> <a class="code" href="classAntares_1_1Matrix.html">TS</a> = <a class="code" href="classAntares_1_1Matrix.html">Matrix</a>;</div>
+<div class="line"><a name="l00054"></a><span class="lineno">   54</span>&#160; </div>
+<div class="line"><a name="l00055"></a><span class="lineno">   55</span>&#160;    <span class="keyword">explicit</span> <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html">TimeSeries</a>(<a class="code" href="classAntares_1_1Data_1_1TimeSeriesNumbers.html">TimeSeriesNumbers</a>&amp; tsNumbers);</div>
+<div class="line"><a name="l00056"></a><span class="lineno">   56</span>&#160;    <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html">TimeSeries</a>(<span class="keyword">const</span> <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html">TimeSeries</a>&amp; other);</div>
+<div class="line"><a name="l00064"></a><span class="lineno">   64</span>&#160;    <span class="keywordtype">bool</span> <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html#a4fc38d73c4271c992d9dcffef6bcecb8">loadFromFile</a>(<span class="keyword">const</span> std::filesystem::path&amp; path, <span class="keyword">const</span> <span class="keywordtype">bool</span> average);</div>
+<div class="line"><a name="l00073"></a><span class="lineno">   73</span>&#160;    <span class="keywordtype">int</span> <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html#ae3f9002c882d8d4c9e9741e0f7afe609">saveToFolder</a>(<span class="keyword">const</span> std::string&amp; areaID,</div>
+<div class="line"><a name="l00074"></a><span class="lineno">   74</span>&#160;                     <span class="keyword">const</span> std::string&amp; folder,</div>
+<div class="line"><a name="l00075"></a><span class="lineno">   75</span>&#160;                     <span class="keyword">const</span> std::string&amp; prefix) <span class="keyword">const</span>;</div>
+<div class="line"><a name="l00076"></a><span class="lineno">   76</span>&#160; </div>
+<div class="line"><a name="l00077"></a><span class="lineno">   77</span>&#160;    <span class="keywordtype">double</span> getCoefficient(uint32_t year, uint32_t timestep) <span class="keyword">const</span>;</div>
+<div class="line"><a name="l00078"></a><span class="lineno">   78</span>&#160;    <span class="keyword">const</span> <span class="keywordtype">double</span>* getColumn(uint32_t year) <span class="keyword">const</span>;</div>
+<div class="line"><a name="l00079"></a><span class="lineno">   79</span>&#160;    uint32_t getSeriesIndex(uint32_t year) <span class="keyword">const</span>;</div>
+<div class="line"><a name="l00080"></a><span class="lineno">   80</span>&#160; </div>
+<div class="line"><a name="l00083"></a><span class="lineno">   83</span>&#160;    <a class="code" href="classAntares_1_1Matrix.html#aa97f0dc8f04078187787510e60bf2af9">Matrix::ColumnType</a> <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html#ad1a102a7337c68104fea43da029a8fa0">operator[]</a>(uint32_t index);</div>
+<div class="line"><a name="l00084"></a><span class="lineno">   84</span>&#160; </div>
+<div class="line"><a name="l00085"></a><span class="lineno">   85</span>&#160;    <span class="keywordtype">void</span> reset();</div>
+<div class="line"><a name="l00086"></a><span class="lineno">   86</span>&#160;    <span class="keywordtype">void</span> reset(uint32_t width, uint32_t height);</div>
+<div class="line"><a name="l00087"></a><span class="lineno">   87</span>&#160;    uint32_t numberOfColumns() <span class="keyword">const</span>;</div>
+<div class="line"><a name="l00088"></a><span class="lineno">   88</span>&#160;    <span class="keywordtype">void</span> roundAllEntries();</div>
+<div class="line"><a name="l00089"></a><span class="lineno">   89</span>&#160;    <span class="keywordtype">void</span> resize(uint32_t timeSeriesCount, uint32_t timestepCount);</div>
+<div class="line"><a name="l00090"></a><span class="lineno">   90</span>&#160;    <span class="keywordtype">void</span> fill(<span class="keywordtype">double</span> value);</div>
+<div class="line"><a name="l00091"></a><span class="lineno">   91</span>&#160;    <span class="keywordtype">void</span> averageTimeseries();</div>
+<div class="line"><a name="l00092"></a><span class="lineno">   92</span>&#160; </div>
+<div class="line"><a name="l00093"></a><span class="lineno">   93</span>&#160;    <a class="code" href="classAntares_1_1Matrix.html">TS</a> timeSeries;</div>
+<div class="line"><a name="l00094"></a><span class="lineno">   94</span>&#160;    <a class="code" href="classAntares_1_1Data_1_1TimeSeriesNumbers.html">TimeSeriesNumbers</a>&amp; timeseriesNumbers;</div>
+<div class="line"><a name="l00095"></a><span class="lineno">   95</span>&#160; </div>
+<div class="line"><a name="l00096"></a><span class="lineno"><a class="line" href="classAntares_1_1Data_1_1TimeSeries.html#a42a770bb63e715718249bd608feae231">   96</a></span>&#160;    <span class="keyword">static</span> <span class="keyword">const</span> std::vector&lt;double&gt; <a class="code" href="classAntares_1_1Data_1_1TimeSeries.html#a42a770bb63e715718249bd608feae231">emptyColumn</a>; </div>
+<div class="line"><a name="l00097"></a><span class="lineno">   97</span>&#160;};</div>
+<div class="line"><a name="l00098"></a><span class="lineno">   98</span>&#160; </div>
+<div class="line"><a name="l00099"></a><span class="lineno">   99</span>&#160;} <span class="comment">// namespace Antares::Data</span></div>
+<div class="line"><a name="l00100"></a><span class="lineno">  100</span>&#160;<span class="preprocessor">#endif </span><span class="comment">/* __ANTARES_LIBS_STUDY_PARTS_COMMON_TIMESERIES_H__ */</span><span class="preprocessor"></span></div>
+<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeriesNumbers_html"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeriesNumbers.html">Antares::Data::TimeSeriesNumbers</a></div><div class="ttdef"><b>Definition:</b> series.h:28</div></div>
+<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeries_html"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeries.html">Antares::Data::TimeSeries</a></div><div class="ttdoc">This class is used to represent the generic time series.</div><div class="ttdef"><b>Definition:</b> series.h:51</div></div>
+<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeries_html_a42a770bb63e715718249bd608feae231"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeries.html#a42a770bb63e715718249bd608feae231">Antares::Data::TimeSeries::emptyColumn</a></div><div class="ttdeci">static const std::vector&lt; double &gt; emptyColumn</div><div class="ttdoc">used in getColumn if timeSeries empty</div><div class="ttdef"><b>Definition:</b> series.h:96</div></div>
+<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeries_html_a4fc38d73c4271c992d9dcffef6bcecb8"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeries.html#a4fc38d73c4271c992d9dcffef6bcecb8">Antares::Data::TimeSeries::loadFromFile</a></div><div class="ttdeci">bool loadFromFile(const std::filesystem::path &amp;path, const bool average)</div><div class="ttdoc">Load series from a file.</div><div class="ttdef"><b>Definition:</b> series.cpp:101</div></div>
+<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeries_html_ad1a102a7337c68104fea43da029a8fa0"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeries.html#ad1a102a7337c68104fea43da029a8fa0">Antares::Data::TimeSeries::operator[]</a></div><div class="ttdeci">Matrix::ColumnType operator[](uint32_t index)</div><div class="ttdoc">overload operator to return a column Unlike getColumn() it uses direct indexing and not timeseriesNum...</div><div class="ttdef"><b>Definition:</b> series.cpp:152</div></div>
+<div class="ttc" id="aclassAntares_1_1Data_1_1TimeSeries_html_ae3f9002c882d8d4c9e9741e0f7afe609"><div class="ttname"><a href="classAntares_1_1Data_1_1TimeSeries.html#ae3f9002c882d8d4c9e9741e0f7afe609">Antares::Data::TimeSeries::saveToFolder</a></div><div class="ttdeci">int saveToFolder(const std::string &amp;areaID, const std::string &amp;folder, const std::string &amp;prefix) const</div><div class="ttdoc">Save time series to a file.</div><div class="ttdef"><b>Definition:</b> series.cpp:119</div></div>
+<div class="ttc" id="aclassAntares_1_1Matrix_html"><div class="ttname"><a href="classAntares_1_1Matrix.html">Antares::Matrix</a></div><div class="ttdoc">A rectangular matrix of doubles.</div><div class="ttdef"><b>Definition:</b> matrix.h:19</div></div>
+<div class="ttc" id="aclassAntares_1_1Matrix_html_aa97f0dc8f04078187787510e60bf2af9"><div class="ttname"><a href="classAntares_1_1Matrix.html#aa97f0dc8f04078187787510e60bf2af9">Antares::Matrix::ColumnType</a></div><div class="ttdeci">std::span&lt; double &gt; ColumnType</div><div class="ttdoc">Column type.</div><div class="ttdef"><b>Definition:</b> matrix.h:27</div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 <!-- start footer part -->

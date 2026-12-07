@@ -9,7 +9,7 @@ var classAntares_1_1Solver_1_1Variable_1_1Private_1_1SurveyResultsData =
     [ "fileBuffer", "classAntares_1_1Solver_1_1Variable_1_1Private_1_1SurveyResultsData.html#a9ec962bc3ac98389f8a5ec0e416b233c", null ],
     [ "filename", "classAntares_1_1Solver_1_1Variable_1_1Private_1_1SurveyResultsData.html#ae254d06d080921f5845a86b5c7e6f891", null ],
     [ "link", "classAntares_1_1Solver_1_1Variable_1_1Private_1_1SurveyResultsData.html#a796dcb713b4d8deb463919fb21e02950", null ],
-    [ "matrix", "classAntares_1_1Solver_1_1Variable_1_1Private_1_1SurveyResultsData.html#a85379d465739ce28cbe0b7c36f39958e", null ],
+    [ "matrix", "classAntares_1_1Solver_1_1Variable_1_1Private_1_1SurveyResultsData.html#aabaeb5c2aeef48fb958bf20767943511", null ],
     [ "nbYears", "classAntares_1_1Solver_1_1Variable_1_1Private_1_1SurveyResultsData.html#a052b5c276b20b98eaf18696f29206fc1", null ],
     [ "nonApplicableColIdx", "classAntares_1_1Solver_1_1Variable_1_1Private_1_1SurveyResultsData.html#ae1157d46f2398abe78428547d52c2312", null ],
     [ "originalOutput", "classAntares_1_1Solver_1_1Variable_1_1Private_1_1SurveyResultsData.html#abc8e7079bf0b2b2090f5eef20131350a", null ],

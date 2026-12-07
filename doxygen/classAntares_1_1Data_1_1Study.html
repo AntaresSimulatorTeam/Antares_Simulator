@@ -226,6 +226,13 @@ template&lt;TimeSeriesType TS&gt; </td></tr>
 void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a43e70c63ab3f91b02a55a9a24a81c4a6">importLogsToOutputFolder</a> (<a class="el" href="classAntares_1_1Solver_1_1IResultWriter.html">Solver::IResultWriter</a> &amp;resultWriter) const</td></tr>
 <tr class="memdesc:a43e70c63ab3f91b02a55a9a24a81c4a6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy the log file from the 'logs' folder to the current output folder. <br /></td></tr>
 <tr class="separator:a43e70c63ab3f91b02a55a9a24a81c4a6"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr><td colspan="2"><div class="groupHeader">Cache</div></td></tr>
+<tr class="memitem:ad7169fd5dc9d7eb58af930ba56a29b61"><td class="memItemLeft" align="right" valign="top"><a id="ad7169fd5dc9d7eb58af930ba56a29b61"></a>
+<a class="el" href="structAntares_1_1Solver_1_1ModelerData.html">Solver::ModelerData</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>getModelerData</b> () const</td></tr>
+<tr class="separator:ad7169fd5dc9d7eb58af930ba56a29b61"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:afd0e52a1d19d8c61f2caead5b6a265e7"><td class="memItemLeft" align="right" valign="top"><a id="afd0e52a1d19d8c61f2caead5b6a265e7"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>setModelerData</b> (std::unique_ptr&lt; <a class="el" href="structAntares_1_1Solver_1_1ModelerData.html">Solver::ModelerData</a> &gt; modelerData)</td></tr>
+<tr class="separator:afd0e52a1d19d8c61f2caead5b6a265e7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
@@ -287,42 +294,6 @@ std::filesystem::path&#160;</td><td class="memItemRight" valign="bottom"><a clas
 <a class="el" href="classAntares_1_1Data_1_1Study.html#aab54ffdf4fbc75b5d4e5461d4f649750">SetsOfAreas</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#ab79f4691a33e445f73d06782389a8a2c">setsOfAreas</a></td></tr>
 <tr class="memdesc:ab79f4691a33e445f73d06782389a8a2c"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classAntares_1_1Data_1_1Sets.html">Sets</a> of areas. <br /></td></tr>
 <tr class="separator:ab79f4691a33e445f73d06782389a8a2c"><td class="memSeparator" colspan="2">&#160;</td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="pro-methods"></a>
-Protected Member Functions</h2></td></tr>
-<tr><td colspan="2"><div class="groupHeader">Loading</div></td></tr>
-<tr class="memitem:abeb8ff4b1e5d1504186d1d261b2d6546"><td class="memItemLeft" align="right" valign="top"><a id="abeb8ff4b1e5d1504186d1d261b2d6546"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#abeb8ff4b1e5d1504186d1d261b2d6546">internalLoadFromFolder</a> (const std::filesystem::path &amp;path, const <a class="el" href="classAntares_1_1Data_1_1StudyLoadOptions.html">StudyLoadOptions</a> &amp;options, <a class="el" href="classBenchmarking_1_1DurationCollector.html">Benchmarking::DurationCollector</a> &amp;durationCollector)</td></tr>
-<tr class="memdesc:abeb8ff4b1e5d1504186d1d261b2d6546"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load a study from a folder. <br /></td></tr>
-<tr class="separator:abeb8ff4b1e5d1504186d1d261b2d6546"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aff52c2f1da54a05fda786a8c9b1b2851"><td class="memItemLeft" align="right" valign="top"><a id="aff52c2f1da54a05fda786a8c9b1b2851"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#aff52c2f1da54a05fda786a8c9b1b2851">internalLoadHeader</a> (const std::filesystem::path &amp;<a class="el" href="classAntares_1_1Data_1_1Study.html#a04980e46140e38a240208669bb06dc3e">folder</a>)</td></tr>
-<tr class="memdesc:aff52c2f1da54a05fda786a8c9b1b2851"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load the study header. <br /></td></tr>
-<tr class="separator:aff52c2f1da54a05fda786a8c9b1b2851"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a953e969b8272f2eee980efeb729ee0fc"><td class="memItemLeft" align="right" valign="top"><a id="a953e969b8272f2eee980efeb729ee0fc"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a953e969b8272f2eee980efeb729ee0fc">internalLoadCorrelationMatrices</a> ()</td></tr>
-<tr class="memdesc:a953e969b8272f2eee980efeb729ee0fc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load all correlation matrices. <br /></td></tr>
-<tr class="separator:a953e969b8272f2eee980efeb729ee0fc"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a39a702c9e6e999383f7aae68235a5976"><td class="memItemLeft" align="right" valign="top"><a id="a39a702c9e6e999383f7aae68235a5976"></a>
-virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a39a702c9e6e999383f7aae68235a5976">internalLoadBindingConstraints</a> (const <a class="el" href="classAntares_1_1Data_1_1StudyLoadOptions.html">StudyLoadOptions</a> &amp;options)</td></tr>
-<tr class="memdesc:a39a702c9e6e999383f7aae68235a5976"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load all binding constraints. <br /></td></tr>
-<tr class="separator:a39a702c9e6e999383f7aae68235a5976"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a306bf1d3e755c73d785034b836b81468"><td class="memItemLeft" align="right" valign="top"><a id="a306bf1d3e755c73d785034b836b81468"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a306bf1d3e755c73d785034b836b81468">internalLoadSets</a> ()</td></tr>
-<tr class="memdesc:a306bf1d3e755c73d785034b836b81468"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load all set of areas and links. <br /></td></tr>
-<tr class="separator:a306bf1d3e755c73d785034b836b81468"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a6f7a763f57125f9ff76233a1efacbccf"><td class="memItemLeft" align="right" valign="top"><a id="a6f7a763f57125f9ff76233a1efacbccf"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><b>internalLoadIni</b> (const std::filesystem::path &amp;path, const <a class="el" href="classAntares_1_1Data_1_1StudyLoadOptions.html">StudyLoadOptions</a> &amp;options)</td></tr>
-<tr class="separator:a6f7a763f57125f9ff76233a1efacbccf"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a78e93433f6b321a563b9942687fd4989"><td class="memItemLeft" align="right" valign="top"><a id="a78e93433f6b321a563b9942687fd4989"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a78e93433f6b321a563b9942687fd4989">loadModelerComponents</a> ()</td></tr>
-<tr class="memdesc:a78e93433f6b321a563b9942687fd4989"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load extra modeler components for hybrid studies and verify compatibility. <br /></td></tr>
-<tr class="separator:a78e93433f6b321a563b9942687fd4989"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a43caa627f54b086a1b26b352e7400ac2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a43caa627f54b086a1b26b352e7400ac2">checkModelerDataCompatibility</a> () const</td></tr>
-<tr class="separator:a43caa627f54b086a1b26b352e7400ac2"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a85b1c41ab4b44e895470dcec5ef2f41f"><td class="memItemLeft" align="right" valign="top"><a id="a85b1c41ab4b44e895470dcec5ef2f41f"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>parameterFiller</b> ()</td></tr>
-<tr class="separator:a85b1c41ab4b44e895470dcec5ef2f41f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader">Check validity of Min Stable Power of Thermal Clusters</h2></td></tr>
 <tr class="memitem:a9c91e0c5ad590b3a250e5d5485a2fdd0"><td class="memItemLeft" align="right" valign="top"><a id="a9c91e0c5ad590b3a250e5d5485a2fdd0"></a>
@@ -400,22 +371,39 @@ void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="clas
 <tr class="memdesc:a26561b5030df89b922edb0453ad1ae5a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Re-Initialize/Re-Load the scenario builder data. <br /></td></tr>
 <tr class="separator:a26561b5030df89b922edb0453ad1ae5a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader">Cache</h2></td></tr>
-<tr class="memitem:ad441def28743298e5a1a6c1ebdb409f1"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classAntares_1_1Matrix.html">Matrix</a> ::BufferType&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#ad441def28743298e5a1a6c1ebdb409f1">dataBuffer</a></td></tr>
-<tr class="memdesc:ad441def28743298e5a1a6c1ebdb409f1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Mark the whole study as modified.  <a href="classAntares_1_1Data_1_1Study.html#ad441def28743298e5a1a6c1ebdb409f1">More...</a><br /></td></tr>
-<tr class="separator:ad441def28743298e5a1a6c1ebdb409f1"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad7169fd5dc9d7eb58af930ba56a29b61"><td class="memItemLeft" align="right" valign="top"><a id="ad7169fd5dc9d7eb58af930ba56a29b61"></a>
-<a class="el" href="structAntares_1_1Solver_1_1ModelerData.html">Solver::ModelerData</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>getModelerData</b> () const</td></tr>
-<tr class="separator:ad7169fd5dc9d7eb58af930ba56a29b61"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:afd0e52a1d19d8c61f2caead5b6a265e7"><td class="memItemLeft" align="right" valign="top"><a id="afd0e52a1d19d8c61f2caead5b6a265e7"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>setModelerData</b> (std::unique_ptr&lt; <a class="el" href="structAntares_1_1Solver_1_1ModelerData.html">Solver::ModelerData</a> &gt; modelerData)</td></tr>
-<tr class="separator:afd0e52a1d19d8c61f2caead5b6a265e7"><td class="memSeparator" colspan="2">&#160;</td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader">Misc</h2></td></tr>
-<tr class="memitem:ae01e3f757080cc0d6fcaedd7b0dc059f"><td class="memItemLeft" align="right" valign="top"><a id="ae01e3f757080cc0d6fcaedd7b0dc059f"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#ae01e3f757080cc0d6fcaedd7b0dc059f">reduceMemoryUsage</a> ()</td></tr>
-<tr class="memdesc:ae01e3f757080cc0d6fcaedd7b0dc059f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Release all unnecessary buffers. <br /></td></tr>
-<tr class="separator:ae01e3f757080cc0d6fcaedd7b0dc059f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="heading"><td colspan="2"><h2 class="groupheader">Loading</h2></td></tr>
+<tr class="memitem:abeb8ff4b1e5d1504186d1d261b2d6546"><td class="memItemLeft" align="right" valign="top"><a id="abeb8ff4b1e5d1504186d1d261b2d6546"></a>
+bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#abeb8ff4b1e5d1504186d1d261b2d6546">internalLoadFromFolder</a> (const std::filesystem::path &amp;path, const <a class="el" href="classAntares_1_1Data_1_1StudyLoadOptions.html">StudyLoadOptions</a> &amp;options, <a class="el" href="classBenchmarking_1_1DurationCollector.html">Benchmarking::DurationCollector</a> &amp;durationCollector)</td></tr>
+<tr class="memdesc:abeb8ff4b1e5d1504186d1d261b2d6546"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load a study from a folder. <br /></td></tr>
+<tr class="separator:abeb8ff4b1e5d1504186d1d261b2d6546"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aff52c2f1da54a05fda786a8c9b1b2851"><td class="memItemLeft" align="right" valign="top"><a id="aff52c2f1da54a05fda786a8c9b1b2851"></a>
+bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#aff52c2f1da54a05fda786a8c9b1b2851">internalLoadHeader</a> (const std::filesystem::path &amp;<a class="el" href="classAntares_1_1Data_1_1Study.html#a04980e46140e38a240208669bb06dc3e">folder</a>)</td></tr>
+<tr class="memdesc:aff52c2f1da54a05fda786a8c9b1b2851"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load the study header. <br /></td></tr>
+<tr class="separator:aff52c2f1da54a05fda786a8c9b1b2851"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a953e969b8272f2eee980efeb729ee0fc"><td class="memItemLeft" align="right" valign="top"><a id="a953e969b8272f2eee980efeb729ee0fc"></a>
+bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a953e969b8272f2eee980efeb729ee0fc">internalLoadCorrelationMatrices</a> ()</td></tr>
+<tr class="memdesc:a953e969b8272f2eee980efeb729ee0fc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load all correlation matrices. <br /></td></tr>
+<tr class="separator:a953e969b8272f2eee980efeb729ee0fc"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a39a702c9e6e999383f7aae68235a5976"><td class="memItemLeft" align="right" valign="top"><a id="a39a702c9e6e999383f7aae68235a5976"></a>
+virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a39a702c9e6e999383f7aae68235a5976">internalLoadBindingConstraints</a> (const <a class="el" href="classAntares_1_1Data_1_1StudyLoadOptions.html">StudyLoadOptions</a> &amp;options)</td></tr>
+<tr class="memdesc:a39a702c9e6e999383f7aae68235a5976"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load all binding constraints. <br /></td></tr>
+<tr class="separator:a39a702c9e6e999383f7aae68235a5976"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a306bf1d3e755c73d785034b836b81468"><td class="memItemLeft" align="right" valign="top"><a id="a306bf1d3e755c73d785034b836b81468"></a>
+bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a306bf1d3e755c73d785034b836b81468">internalLoadSets</a> ()</td></tr>
+<tr class="memdesc:a306bf1d3e755c73d785034b836b81468"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load all set of areas and links. <br /></td></tr>
+<tr class="separator:a306bf1d3e755c73d785034b836b81468"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6f7a763f57125f9ff76233a1efacbccf"><td class="memItemLeft" align="right" valign="top"><a id="a6f7a763f57125f9ff76233a1efacbccf"></a>
+bool&#160;</td><td class="memItemRight" valign="bottom"><b>internalLoadIni</b> (const std::filesystem::path &amp;path, const <a class="el" href="classAntares_1_1Data_1_1StudyLoadOptions.html">StudyLoadOptions</a> &amp;options)</td></tr>
+<tr class="separator:a6f7a763f57125f9ff76233a1efacbccf"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a78e93433f6b321a563b9942687fd4989"><td class="memItemLeft" align="right" valign="top"><a id="a78e93433f6b321a563b9942687fd4989"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a78e93433f6b321a563b9942687fd4989">loadModelerComponents</a> ()</td></tr>
+<tr class="memdesc:a78e93433f6b321a563b9942687fd4989"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load extra modeler components for hybrid studies and verify compatibility. <br /></td></tr>
+<tr class="separator:a78e93433f6b321a563b9942687fd4989"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a43caa627f54b086a1b26b352e7400ac2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classAntares_1_1Data_1_1Study.html#a43caa627f54b086a1b26b352e7400ac2">checkModelerDataCompatibility</a> () const</td></tr>
+<tr class="separator:a43caa627f54b086a1b26b352e7400ac2"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a85b1c41ab4b44e895470dcec5ef2f41f"><td class="memItemLeft" align="right" valign="top"><a id="a85b1c41ab4b44e895470dcec5ef2f41f"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>parameterFiller</b> ()</td></tr>
+<tr class="separator:a85b1c41ab4b44e895470dcec5ef2f41f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Antares <a class="el" href="classAntares_1_1Data_1_1Study.html" title="Antares Study.">Study</a>. </p>
@@ -775,31 +763,6 @@ template&lt;TimeSeriesType TimeSeriesT&gt; </div>
 
 <p>Calendar output. </p>
 <p>With leap year mode (if any), for the output results </p>
-
-</div>
-</div>
-<a id="ad441def28743298e5a1a6c1ebdb409f1"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad441def28743298e5a1a6c1ebdb409f1">&#9670;&nbsp;</a></span>dataBuffer</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="classAntares_1_1Matrix.html">Matrix</a> ::BufferType Antares::Data::Study::dataBuffer</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">mutable</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Mark the whole study as modified. </p>
-<p>A buffer for temporary operations on large amount of data </p>
 
 </div>
 </div>

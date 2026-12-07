@@ -1,7 +1,7 @@
 var structAntares_1_1DebugData =
 [
-    [ "MaxPowerType", "structAntares_1_1DebugData.html#af0006010003f36ea2549da62f94ae2a5", null ],
-    [ "ReservoirLevelType", "structAntares_1_1DebugData.html#a7f5350cd614ee895e10ba4a4081c84cc", null ],
+    [ "MaxPowerType", "structAntares_1_1DebugData.html#a665f5f1354f2d1207fcc3bedb55adfb7", null ],
+    [ "ReservoirLevelType", "structAntares_1_1DebugData.html#a49c5acee69ee2feaa7fe083de3a98737", null ],
     [ "DebugData", "structAntares_1_1DebugData.html#a605bad25e8bebb1d17cff2d01af4119e", null ],
     [ "writeDailyDebugData", "structAntares_1_1DebugData.html#aa5d7e64d98b9e18bc5e43d7d4270f89a", null ],
     [ "writeTurb", "structAntares_1_1DebugData.html#a8c36bc034715666fcebfb3f27b28911d", null ],
@@ -12,9 +12,9 @@ var structAntares_1_1DebugData =
     [ "DEV", "structAntares_1_1DebugData.html#a0b7a332cee3db8569de6400ba3015c23", null ],
     [ "deviationMax", "structAntares_1_1DebugData.html#a0aaeeeb0f3406fcdb118a4687cb96b7a", null ],
     [ "hydro_specific", "structAntares_1_1DebugData.html#ab042fc820c9b72dafce5191f8480acf6", null ],
-    [ "lowLevel", "structAntares_1_1DebugData.html#a91eb4ee47a3c9db2d1af7a323c571d34", null ],
-    [ "maxE", "structAntares_1_1DebugData.html#a402be91dfe3965af8d4979a9cb9954a4", null ],
-    [ "maxP", "structAntares_1_1DebugData.html#ad68e2d98afa1e0ecddbc96fce81124c5", null ],
+    [ "lowLevel", "structAntares_1_1DebugData.html#aa1577d1100aba1b6d64ee41ab57439bd", null ],
+    [ "maxE", "structAntares_1_1DebugData.html#a4838f1eea5d003a94b7674ff3d8aec29", null ],
+    [ "maxP", "structAntares_1_1DebugData.html#a535db4259302fc71c82d7b8f89db38c6", null ],
     [ "OPP", "structAntares_1_1DebugData.html#a89bb05bbaa00efbc24a02a06cea2f0ab", null ],
     [ "OVF", "structAntares_1_1DebugData.html#acb9e4450ee009e74ae692eea1f823b09", null ],
     [ "previousMonthWaste", "structAntares_1_1DebugData.html#ad7b05b74e5583b83da3f993fff6c2441", null ],

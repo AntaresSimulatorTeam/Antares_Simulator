@@ -28,6 +28,6 @@ var structCORRESPONDANCES__DES__VARIABLES =
     [ "powerRampingDecreaseIndex", "structCORRESPONDANCES__DES__VARIABLES.html#a87bc5e95bb575c0d07006d13695dab2f", null ],
     [ "powerRampingIncreaseIndex", "structCORRESPONDANCES__DES__VARIABLES.html#a6a98f2e486142a891c13bc321710642b", null ],
     [ "reservesIndices", "structCORRESPONDANCES__DES__VARIABLES.html#a8a38ee46a751a478b391d1c1be609a36", null ],
-    [ "SIM_ShortTermStorage", "structCORRESPONDANCES__DES__VARIABLES.html#ae5e20516473ca445b26801a5ebb4501e", null ],
+    [ "SIM_ShortTermStorage", "structCORRESPONDANCES__DES__VARIABLES.html#aef214e189cca9d58837194ce227a7534", null ],
     [ "WithdrawalVariable", "structCORRESPONDANCES__DES__VARIABLES.html#a67aea8d5c3d6be4abf25f005d0373aab", null ]
 ];

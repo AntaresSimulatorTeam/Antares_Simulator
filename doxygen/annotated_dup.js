@@ -169,6 +169,9 @@ var annotated_dup =
         [ "DayInterval", "structAntares_1_1Date_1_1DayInterval.html", "structAntares_1_1Date_1_1DayInterval" ],
         [ "Calendar", "classAntares_1_1Date_1_1Calendar.html", "classAntares_1_1Date_1_1Calendar" ]
       ] ],
+      [ "detail", null, [
+        [ "MatrixScalar", "structAntares_1_1detail_1_1MatrixScalar.html", null ]
+      ] ],
       [ "Error", null, [
         [ "InvalidArgumentError", "classAntares_1_1Error_1_1InvalidArgumentError.html", null ],
         [ "LoadingError", "classAntares_1_1Error_1_1LoadingError.html", null ],
@@ -335,7 +338,9 @@ var annotated_dup =
           [ "TimeBlock", "structAntares_1_1IO_1_1Outputs_1_1TimeBlock.html", "structAntares_1_1IO_1_1Outputs_1_1TimeBlock" ],
           [ "ColumnBasedStorage", "classAntares_1_1IO_1_1Outputs_1_1ColumnBasedStorage.html", "classAntares_1_1IO_1_1Outputs_1_1ColumnBasedStorage" ],
           [ "MpsColumnEntry", "structAntares_1_1IO_1_1Outputs_1_1MpsColumnEntry.html", "structAntares_1_1IO_1_1Outputs_1_1MpsColumnEntry" ]
-        ] ]
+        ] ],
+        [ "CSVReaderError", "classAntares_1_1IO_1_1CSVReaderError.html", null ],
+        [ "CSVCell", "structAntares_1_1IO_1_1CSVCell.html", "structAntares_1_1IO_1_1CSVCell" ]
       ] ],
       [ "LinearProblem", "namespaceAntares_1_1LinearProblem.html", [
         [ "Api", "namespaceAntares_1_1LinearProblem_1_1Api.html", [
@@ -406,6 +411,9 @@ var annotated_dup =
         [ "NoopLogBuffer", "classAntares_1_1Logs_1_1NoopLogBuffer.html", "classAntares_1_1Logs_1_1NoopLogBuffer" ],
         [ "LogCallback", "classAntares_1_1Logs_1_1LogCallback.html", "classAntares_1_1Logs_1_1LogCallback" ],
         [ "Logger", "classAntares_1_1Logs_1_1Logger.html", "classAntares_1_1Logs_1_1Logger" ]
+      ] ],
+      [ "MatrixIO", null, [
+        [ "LoadOptions", "structAntares_1_1MatrixIO_1_1LoadOptions.html", "structAntares_1_1MatrixIO_1_1LoadOptions" ]
       ] ],
       [ "ModelerStudy", null, [
         [ "SystemModel", null, [
@@ -833,14 +841,14 @@ var annotated_dup =
         ] ],
         [ "XCast", null, [
           [ "StudyData", "classAntares_1_1TSGenerator_1_1XCast_1_1StudyData.html", "classAntares_1_1TSGenerator_1_1XCast_1_1StudyData" ],
-          [ "XCast", "classAntares_1_1TSGenerator_1_1XCast_1_1XCast.html", "classAntares_1_1TSGenerator_1_1XCast_1_1XCast" ]
+          [ "XCast", "classAntares_1_1TSGenerator_1_1XCast_1_1XCast.html", "classAntares_1_1TSGenerator_1_1XCast_1_1XCast" ],
+          [ "TransferSegment", "structAntares_1_1TSGenerator_1_1XCast_1_1TransferSegment.html", "structAntares_1_1TSGenerator_1_1XCast_1_1TransferSegment" ]
         ] ],
         [ "StudyParamsForLinkTS", "structAntares_1_1TSGenerator_1_1StudyParamsForLinkTS.html", "structAntares_1_1TSGenerator_1_1StudyParamsForLinkTS" ],
         [ "LinkTSgenerationParams", "structAntares_1_1TSGenerator_1_1LinkTSgenerationParams.html", "structAntares_1_1TSGenerator_1_1LinkTSgenerationParams" ],
         [ "AvailabilityTSGeneratorData", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData.html", "classAntares_1_1TSGenerator_1_1AvailabilityTSGeneratorData" ]
       ] ],
       [ "UnitTests", null, [
-        [ "PredicateIdentity", "structAntares_1_1UnitTests_1_1PredicateIdentity.html", "structAntares_1_1UnitTests_1_1PredicateIdentity" ],
         [ "Buffer", "classAntares_1_1UnitTests_1_1Buffer.html", "classAntares_1_1UnitTests_1_1Buffer" ],
         [ "fakeLogger", "classAntares_1_1UnitTests_1_1fakeLogger.html", "classAntares_1_1UnitTests_1_1fakeLogger" ],
         [ "CaptureAntaresLogs", "classAntares_1_1UnitTests_1_1CaptureAntaresLogs.html", "classAntares_1_1UnitTests_1_1CaptureAntaresLogs" ]
@@ -862,15 +870,9 @@ var annotated_dup =
         [ "SimulationTableWriter", "classAntares_1_1Writer_1_1SimulationTableWriter.html", "classAntares_1_1Writer_1_1SimulationTableWriter" ],
         [ "StreamingSimulationTableWriter", "classAntares_1_1Writer_1_1StreamingSimulationTableWriter.html", "classAntares_1_1Writer_1_1StreamingSimulationTableWriter" ]
       ] ],
+      [ "ColumnMatrix", "classAntares_1_1ColumnMatrix.html", "classAntares_1_1ColumnMatrix" ],
+      [ "MatrixSerializationError", "classAntares_1_1MatrixSerializationError.html", null ],
       [ "Matrix", "classAntares_1_1Matrix.html", "classAntares_1_1Matrix" ],
-      [ "I_mtx_to_buffer_dumper", "classAntares_1_1I__mtx__to__buffer__dumper.html", "classAntares_1_1I__mtx__to__buffer__dumper" ],
-      [ "matrix_to_buffer_dumper_factory", "classAntares_1_1matrix__to__buffer__dumper__factory.html", "classAntares_1_1matrix__to__buffer__dumper__factory" ],
-      [ "one_column__dumper", "classAntares_1_1one__column____dumper.html", "classAntares_1_1one__column____dumper" ],
-      [ "multiple_columns__dumper", "classAntares_1_1multiple__columns____dumper.html", "classAntares_1_1multiple__columns____dumper" ],
-      [ "MatrixSubColumn", "classAntares_1_1MatrixSubColumn.html", null ],
-      [ "MatrixSubColumn< U ** >", "classAntares_1_1MatrixSubColumn_3_01U_01_5_5_01_4.html", "classAntares_1_1MatrixSubColumn_3_01U_01_5_5_01_4" ],
-      [ "MatrixSubColumn< Matrix< double >::ColumnType * >", "classAntares_1_1MatrixSubColumn_3_01Matrix_3_01double_01_4_1_1ColumnType_01_5_01_4.html", "classAntares_1_1MatrixSubColumn_3_01Matrix_3_01double_01_4_1_1ColumnType_01_5_01_4" ],
-      [ "MatrixSubColumn< Matrix< float >::ColumnType * >", "classAntares_1_1MatrixSubColumn_3_01Matrix_3_01float_01_4_1_1ColumnType_01_5_01_4.html", "classAntares_1_1MatrixSubColumn_3_01Matrix_3_01float_01_4_1_1ColumnType_01_5_01_4" ],
       [ "FileTreeStudyLoader", "classAntares_1_1FileTreeStudyLoader.html", "classAntares_1_1FileTreeStudyLoader" ],
       [ "FatalError", "classAntares_1_1FatalError.html", null ],
       [ "IniFile", "classAntares_1_1IniFile.html", "classAntares_1_1IniFile" ],
@@ -1145,7 +1147,6 @@ var annotated_dup =
     [ "ExprParser", "classExprParser.html", "classExprParser" ],
     [ "ExprVisitor", "classExprVisitor.html", "classExprVisitor" ],
     [ "FactoryFixture", "classFactoryFixture.html", "classFactoryFixture" ],
-    [ "fake_buffer_factory", "classfake__buffer__factory.html", "classfake__buffer__factory" ],
     [ "FictitiousLoad", "classFictitiousLoad.html", "classFictitiousLoad" ],
     [ "FictitiousLoadData", "structFictitiousLoadData.html", "structFictitiousLoadData" ],
     [ "FillerFixture", "structFillerFixture.html", "structFillerFixture" ],
@@ -1212,8 +1213,6 @@ var annotated_dup =
     [ "LinkVariable", "structLinkVariable.html", "structLinkVariable" ],
     [ "LocalFixture", "structLocalFixture.html", null ],
     [ "Matrix_easy_to_fill", "classMatrix__easy__to__fill.html", "classMatrix__easy__to__fill" ],
-    [ "Matrix_load_bypass", "classMatrix__load__bypass.html", "classMatrix__load__bypass" ],
-    [ "Matrix_mock_load_to_buffer", "classMatrix__mock__load__to__buffer.html", "classMatrix__mock__load__to__buffer" ],
     [ "MaxHydroPower", "classMaxHydroPower.html", "classMaxHydroPower" ],
     [ "MaxHydroPowerData", "structMaxHydroPowerData.html", "structMaxHydroPowerData" ],
     [ "MaxPumping", "classMaxPumping.html", "classMaxPumping" ],
@@ -1407,6 +1406,8 @@ var annotated_dup =
     [ "ThermalClusterStudy", "structThermalClusterStudy.html", "structThermalClusterStudy" ],
     [ "ThermalIniFile", "structThermalIniFile.html", "structThermalIniFile" ],
     [ "ThermalReserveParticipation", "classThermalReserveParticipation.html", "classThermalReserveParticipation" ],
+    [ "ThrowingCopy", "structThrowingCopy.html", "structThrowingCopy" ],
+    [ "ThrowOnSerialization", "structThrowOnSerialization.html", "structThrowOnSerialization" ],
     [ "TIME_MEASURE", "structTIME__MEASURE.html", "structTIME__MEASURE" ],
     [ "TimeDependentParameterFixture", "structTimeDependentParameterFixture.html", "structTimeDependentParameterFixture" ],
     [ "TimeSeriesConfigurer", "classTimeSeriesConfigurer.html", "classTimeSeriesConfigurer" ],

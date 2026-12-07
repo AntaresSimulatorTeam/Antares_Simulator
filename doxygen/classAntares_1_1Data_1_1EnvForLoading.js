@@ -9,7 +9,6 @@ var classAntares_1_1Data_1_1EnvForLoading =
     [ "buffer", "classAntares_1_1Data_1_1EnvForLoading.html#a4e4e55b4ea820a035c47d973c2e9b497", null ],
     [ "folder", "classAntares_1_1Data_1_1EnvForLoading.html#af7c4e89936aca764291e5b157dd00cbb", null ],
     [ "iniFilename", "classAntares_1_1Data_1_1EnvForLoading.html#addb2877c88bffd3fc3fcff66603f9eda", null ],
-    [ "matrixBuffer", "classAntares_1_1Data_1_1EnvForLoading.html#a65fee5f37c6085ddb717accd1af33949", null ],
     [ "section", "classAntares_1_1Data_1_1EnvForLoading.html#a08888b971033fd2ff3a5a198447ed483", null ],
     [ "version", "classAntares_1_1Data_1_1EnvForLoading.html#a91f6798d7ee7f37c1ce6b095e35de677", null ]
 ];

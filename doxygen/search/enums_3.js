@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['powerdailye_4715',['powerDailyE',['../classAntares_1_1Data_1_1HydroMaxTimeSeriesReader.html#ab549c3a4826ca7160b6f30f4752ee47b',1,'Antares::Data::HydroMaxTimeSeriesReader']]]
+  ['reporttype_4672',['ReportType',['../classAntares_1_1Data_1_1Sets.html#acde2763c2b61920e38e478972698350d',1,'Antares::Data::Sets']]]
 ];
