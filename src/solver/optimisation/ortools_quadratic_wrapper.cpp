@@ -35,36 +35,9 @@ std::unique_ptr<Model> makeQuadraticProblem(PROBLEME_ANTARES_A_RESOUDRE* Problem
     return model;
 }
 
-namespace
-{
-std::optional<Emphasis> toMathOptEmphasis(
-  const std::optional<Antares::Optimization::SolverParamEmphasis>& emphasis)
-{
-    using Antares::Optimization::SolverParamEmphasis;
-    if (!emphasis)
-    {
-        return std::nullopt;
-    }
-    switch (*emphasis)
-    {
-    case SolverParamEmphasis::OFF:
-        return Emphasis::kOff;
-    case SolverParamEmphasis::LOW:
-        return Emphasis::kLow;
-    case SolverParamEmphasis::MEDIUM:
-        return Emphasis::kMedium;
-    case SolverParamEmphasis::HIGH:
-        return Emphasis::kHigh;
-    case SolverParamEmphasis::VERY_HIGH:
-        return Emphasis::kVeryHigh;
-    }
-    throw std::invalid_argument("Invalid quadratic solver parameter emphasis");
-}
-} // namespace
-
 SolveArguments makeArgsForFlowsRecalculation(const QuadraticOptimOptions& options)
 {
-    if (!options.solverParameters.empty())
+    if (options.hasSolverParameters())
     {
         Antares::logs.warning() << "Flows recalculation Quadratic : solver parameters are not "
                                    "supported yet; they will be ignored.";
@@ -78,23 +51,8 @@ SolveArguments makeArgsForFlowsRecalculation(const QuadraticOptimOptions& option
 SolveArguments makeArgsForAdequacyPatch(const QuadraticOptimOptions& options)
 {
     SolveArguments args;
-    const auto& parameters = options.solverParameters;
-    args.parameters.enable_output = options.solverLogs;
-    args.parameters.iteration_limit = parameters.iteration_limit;
-    args.parameters.node_limit = parameters.node_limit;
-    args.parameters.cutoff_limit = parameters.cutoff_limit;
-    args.parameters.objective_limit = parameters.objective_limit;
-    args.parameters.best_bound_limit = parameters.best_bound_limit;
-    args.parameters.solution_limit = parameters.solution_limit;
-    args.parameters.threads = parameters.threads;
-    args.parameters.random_seed = parameters.random_seed;
-    args.parameters.absolute_gap_tolerance = parameters.absolute_gap_tolerance;
-    args.parameters.relative_gap_tolerance = parameters.relative_gap_tolerance;
-    args.parameters.solution_pool_size = parameters.solution_pool_size;
-    args.parameters.presolve = toMathOptEmphasis(parameters.presolve);
-    args.parameters.cuts = toMathOptEmphasis(parameters.cuts);
-    args.parameters.heuristics = toMathOptEmphasis(parameters.heuristics);
-    args.parameters.scaling = toMathOptEmphasis(parameters.scaling);
+    args.parameters = options.solverParameters;
+    args.parameters.enable_output = args.parameters.enable_output || options.solverLogs;
     return args;
 }
 

@@ -25,7 +25,10 @@ struct LinearOptimOptions: SolverOptimOptions
 
 struct QuadraticOptimOptions: SolverOptimOptions
 {
-    SolverParams solverParameters;
+    operations_research::math_opt::SolveParameters solverParameters;
+    bool solverParametersSupplied = false;
+
+    bool hasSolverParameters() const;
 };
 
 struct CmdLineOptimOptions

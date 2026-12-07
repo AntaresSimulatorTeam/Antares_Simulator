@@ -136,9 +136,9 @@ void addOptimizationOptions(Yuni::GetOpt::Parser& parser,
     parser.add(options.solverOptions.quadraticSolverParameters,
                ' ',
                "quadratic-solver-param",
-               "Generic MathOpt parameters for adequacy-patch quadratic solves, for instance "
-               "\"threads 8 presolve high\". Use space-separated name/value pairs with unique "
-               "names. Not supported by SIRIUS or flow recalculation.");
+               "MathOpt parameters in text-proto format for adequacy-patch quadratic solves, "
+               "for instance \"threads: 8 presolve: EMPHASIS_HIGH\". "
+               "Not supported by SIRIUS or flow recalculation.");
     parser.addFlag(settings.simplexOptimRange,
                    ' ',
                    "optimization-range",

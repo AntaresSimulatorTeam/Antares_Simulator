@@ -21,55 +21,33 @@ operations_research::math_opt::SolveArguments makeArgsForFlowsRecalculation(
 
 BOOST_AUTO_TEST_SUITE(QuadraticSolveArgumentsTests)
 
-BOOST_AUTO_TEST_CASE(forwards_all_optional_parameters)
+BOOST_AUTO_TEST_CASE(forwards_generic_and_solver_specific_parameters)
 {
     using namespace operations_research::math_opt;
     Antares::Optimization::QuadraticOptimOptions options;
     options.solverParameters = Antares::Optimization::extractQPparams(
-      "iteration_limit 100 node_limit 20 cutoff_limit -2.5 objective_limit 3.5 "
-      "best_bound_limit -4.5 solution_limit 6 threads 7 random_seed -8 "
-      "absolute_gap_tolerance 9e-4 relative_gap_tolerance 1e-5 solution_pool_size 11 "
-      "presolve off cuts low heuristics medium scaling very_high");
+      "threads: 7 presolve: EMPHASIS_HIGH time_limit { seconds: 5 } "
+      "pdlp { verbosity_level: 1 }");
     const auto args = makeArgsForAdequacyPatch(options);
-    SolveParameters expected;
-    expected.iteration_limit = 100;
-    expected.node_limit = 20;
-    expected.cutoff_limit = -2.5;
-    expected.objective_limit = 3.5;
-    expected.best_bound_limit = -4.5;
-    expected.solution_limit = 6;
-    expected.threads = 7;
-    expected.random_seed = -8;
-    expected.absolute_gap_tolerance = 9e-4;
-    expected.relative_gap_tolerance = 1e-5;
-    expected.solution_pool_size = 11;
-    expected.presolve = Emphasis::kOff;
-    expected.cuts = Emphasis::kLow;
-    expected.heuristics = Emphasis::kMedium;
-    expected.scaling = Emphasis::kVeryHigh;
     BOOST_CHECK_EQUAL(args.parameters.Proto().SerializeAsString(),
-                      expected.Proto().SerializeAsString());
+                      options.solverParameters.Proto().SerializeAsString());
+    BOOST_REQUIRE(args.parameters.threads);
+    BOOST_CHECK_EQUAL(*args.parameters.threads, 7);
+    BOOST_CHECK(args.parameters.presolve == Emphasis::kHigh);
+    BOOST_CHECK_EQUAL(args.parameters.Proto().time_limit().seconds(), 5);
+    BOOST_CHECK_EQUAL(args.parameters.pdlp.verbosity_level(), 1);
 }
 
-BOOST_AUTO_TEST_CASE(translates_all_emphasis_levels)
+BOOST_AUTO_TEST_CASE(either_solver_logs_or_enable_output_enables_output)
 {
-    using namespace operations_research::math_opt;
-    const std::pair<std::string, Emphasis> levels[] = {{"off", Emphasis::kOff},
-                                                       {"low", Emphasis::kLow},
-                                                       {"medium", Emphasis::kMedium},
-                                                       {"high", Emphasis::kHigh},
-                                                       {"very_high", Emphasis::kVeryHigh}};
-    for (const auto& [text, emphasis]: levels)
-    {
-        Antares::Optimization::QuadraticOptimOptions options;
-        options.solverParameters = Antares::Optimization::extractQPparams(
-          "presolve " + text + " cuts " + text + " heuristics " + text + " scaling " + text);
-        const auto args = makeArgsForAdequacyPatch(options);
-        BOOST_CHECK(args.parameters.presolve == emphasis);
-        BOOST_CHECK(args.parameters.cuts == emphasis);
-        BOOST_CHECK(args.parameters.heuristics == emphasis);
-        BOOST_CHECK(args.parameters.scaling == emphasis);
-    }
+    Antares::Optimization::QuadraticOptimOptions options;
+    BOOST_CHECK(!makeArgsForAdequacyPatch(options).parameters.enable_output);
+    options.solverParameters.enable_output = true;
+    BOOST_CHECK(makeArgsForAdequacyPatch(options).parameters.enable_output);
+    options.solverLogs = true;
+    BOOST_CHECK(makeArgsForAdequacyPatch(options).parameters.enable_output);
+    options.solverParameters.enable_output = false;
+    BOOST_CHECK(makeArgsForAdequacyPatch(options).parameters.enable_output);
 }
 
 BOOST_AUTO_TEST_CASE(empty_parameters_preserve_mathopt_defaults_and_logging)
@@ -88,11 +66,22 @@ BOOST_AUTO_TEST_CASE(flow_recalculation_warns_and_ignores_parameters_without_sol
 {
     Antares::UnitTests::CaptureAntaresLogs logs;
     Antares::Optimization::QuadraticOptimOptions options;
-    options.solverParameters = Antares::Optimization::extractQPparams("threads 2");
+    options.solverParameters = Antares::Optimization::extractQPparams("threads: 2");
     const auto args = makeArgsForFlowsRecalculation(options);
     operations_research::math_opt::SolveParameters expected;
     BOOST_CHECK_EQUAL(args.parameters.Proto().SerializeAsString(),
                       expected.Proto().SerializeAsString());
+    BOOST_CHECK_EQUAL(logs.getWarnings().size(), 1);
+}
+
+BOOST_AUTO_TEST_CASE(flow_recalculation_warns_for_explicit_default_parameters)
+{
+    Antares::UnitTests::CaptureAntaresLogs logs;
+    Antares::Optimization::CmdLineOptimOptions cmdLineOptions;
+    cmdLineOptions.quadraticSolverParameters = "enable_output: false";
+    Antares::Optimization::OptimizationOptions options;
+    options.initializeWith(cmdLineOptions);
+    makeArgsForFlowsRecalculation(options.quadraticOptimOptions);
     BOOST_CHECK_EQUAL(logs.getWarnings().size(), 1);
 }
 
@@ -271,6 +260,15 @@ BOOST_AUTO_TEST_CASE(simple_qp_one_var)
     checkPrimalSolution({0.25});
     checkDualSolution({});
     checkReducedCosts({0});
+}
+
+BOOST_AUTO_TEST_CASE(simple_qp_with_text_proto_parameters)
+{
+    options.solverParameters = Antares::Optimization::extractQPparams("threads: 1");
+    addVar("x", 0, 1, -0.5, 1);
+    solve();
+    BOOST_CHECK_EQUAL(OUI_PI, problemeAResoudre.ExistenceDUneSolution);
+    checkPrimalSolution({0.25});
 }
 
 BOOST_AUTO_TEST_CASE(simple_qp_one_var_fixed)

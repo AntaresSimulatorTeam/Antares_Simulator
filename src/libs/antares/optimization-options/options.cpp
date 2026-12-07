@@ -5,6 +5,13 @@
 
 namespace Antares::Optimization
 {
+bool QuadraticOptimOptions::hasSolverParameters() const
+{
+    return solverParametersSupplied
+           || solverParameters.Proto().SerializeAsString()
+                != operations_research::math_opt::SolveParameters{}.Proto().SerializeAsString();
+}
+
 void OptimizationOptions::initializeWith(const CmdLineOptimOptions& cmdLineOptimOptions)
 {
     // Do solvers log their own messaqes
@@ -39,5 +46,8 @@ void OptimizationOptions::initializeWith(const CmdLineOptimOptions& cmdLineOptim
     // Quadratic solver parameters
     quadraticOptimOptions.solverParameters = extractQPparams(
       cmdLineOptimOptions.quadraticSolverParameters);
+    quadraticOptimOptions.solverParametersSupplied
+      = cmdLineOptimOptions.quadraticSolverParameters.find_first_not_of(" \t\n\r\f\v")
+        != std::string::npos;
 }
 } // namespace Antares::Optimization

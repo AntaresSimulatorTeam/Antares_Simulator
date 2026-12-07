@@ -10,8 +10,8 @@ set(SRC
 add_library(${PROJ} ${SRC})
 
 target_link_libraries(${PROJ}
-        PRIVATE
-        Boost::headers
+        PUBLIC
+        ortools::ortools
 )
 
 target_include_directories(${PROJ}

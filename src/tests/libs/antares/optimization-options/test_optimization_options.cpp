@@ -69,7 +69,7 @@ BOOST_AUTO_TEST_CASE(initializing_options_from_cmd_line_options)
 {
     cmdLineOptions.quadraticSolver = "coin";
     cmdLineOptions.linearSolverParameters = "opt1 5";
-    cmdLineOptions.quadraticSolverParameters = "threads 7";
+    cmdLineOptions.quadraticSolverParameters = "threads: 7";
     cmdLineOptions.solverLogs = true;
     cmdLineOptions.useOptim1BasisInNextWeek = false;
     cmdLineOptions.useOptim1BasisInOptim2 = true;
@@ -101,22 +101,42 @@ BOOST_AUTO_TEST_CASE(initializing_options_from_cmd_line_options)
 BOOST_AUTO_TEST_CASE(reinitializing_clears_quadratic_parameters)
 {
     OptimizationOptions options;
-    cmdLineOptions.quadraticSolverParameters = "threads 2 presolve off";
+    cmdLineOptions.quadraticSolverParameters = "threads: 2 presolve: EMPHASIS_OFF";
     options.initializeWith(cmdLineOptions);
-    BOOST_CHECK(!options.quadraticOptimOptions.solverParameters.empty());
+    BOOST_CHECK(options.quadraticOptimOptions.hasSolverParameters());
 
     cmdLineOptions.quadraticSolverParameters.clear();
     options.initializeWith(cmdLineOptions);
-    BOOST_CHECK(options.quadraticOptimOptions.solverParameters.empty());
+    BOOST_CHECK(!options.quadraticOptimOptions.hasSolverParameters());
 }
 
 BOOST_AUTO_TEST_CASE(invalid_quadratic_parameters_are_reported_during_initialization)
 {
     OptimizationOptions options;
-    cmdLineOptions.quadraticSolverParameters = "threads invalid";
+    cmdLineOptions.quadraticSolverParameters = "threads: invalid";
     BOOST_CHECK_EXCEPTION(options.initializeWith(cmdLineOptions),
                           std::invalid_argument,
-                          containsMessage("threads"));
+                          containsMessage("Invalid quadratic solver parameters"));
+}
+
+BOOST_AUTO_TEST_CASE(explicit_default_parameters_are_still_reported_as_supplied)
+{
+    OptimizationOptions options;
+    cmdLineOptions.quadraticSolverParameters = "enable_output: false";
+    options.initializeWith(cmdLineOptions);
+    BOOST_CHECK(options.quadraticOptimOptions.hasSolverParameters());
+
+    cmdLineOptions.quadraticSolverParameters = " \t\n ";
+    options.initializeWith(cmdLineOptions);
+    BOOST_CHECK(!options.quadraticOptimOptions.hasSolverParameters());
+}
+
+BOOST_AUTO_TEST_CASE(programmatic_parameters_are_reported_as_supplied)
+{
+    QuadraticOptimOptions options;
+    BOOST_CHECK(!options.hasSolverParameters());
+    options.solverParameters.threads = 2;
+    BOOST_CHECK(options.hasSolverParameters());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

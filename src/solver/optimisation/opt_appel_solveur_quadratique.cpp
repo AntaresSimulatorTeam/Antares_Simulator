@@ -28,7 +28,7 @@ using namespace Antares;
 static void SolveWithSirius(const Optimization::QuadraticOptimOptions& options,
                             PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre)
 {
-    if (!options.solverParameters.empty())
+    if (options.hasSolverParameters())
     {
         logs.warning()
           << "Quadratic solver parameters are not supported by SIRIUS; they will be ignored.";

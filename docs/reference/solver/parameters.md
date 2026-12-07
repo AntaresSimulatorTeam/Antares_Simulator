@@ -568,26 +568,19 @@ _**This section is under construction**_
 - **Expected value:** a string
 - **Required:** **no**
 - **Default value:** empty
-- **Usage:** Set generic MathOpt parameters for adequacy-patch quadratic solves, for instance
-  `--quadratic-solver-param="threads 2 presolve high relative_gap_tolerance 1e-4"`.
-  Supply a single quoted string of whitespace-separated name/value pairs. Names and emphasis values
-  are case-sensitive. Repeated whitespace is allowed; duplicate names, missing values, unknown names,
-  malformed numbers, and out-of-range values are rejected during initialization.
+- **Usage:** Set MathOpt parameters for adequacy-patch quadratic solves as a quoted protobuf
+  text-format string, for example
+  `--quadratic-solver-param="threads: 2 presolve: EMPHASIS_HIGH relative_gap_tolerance: 1e-4"`.
+  This replaces the earlier space-separated name/value syntax. Field and enum names are
+  case-sensitive. For emphasis fields, the enum values are `EMPHASIS_OFF`, `EMPHASIS_LOW`,
+  `EMPHASIS_MEDIUM`, `EMPHASIS_HIGH`, and `EMPHASIS_VERY_HIGH`.
 
-| Parameter | Accepted value |
-|---|---|
-| `iteration_limit`, `node_limit` | Nonnegative signed 64-bit integer |
-| `solution_limit`, `threads`, `solution_pool_size` | Positive signed 32-bit integer |
-| `random_seed` | Signed 32-bit integer; MathOpt normalizes it for the selected solver |
-| `cutoff_limit` | Finite floating-point number |
-| `objective_limit`, `best_bound_limit` | Floating-point number, including `inf` and `-inf`, but not NaN |
-| `absolute_gap_tolerance`, `relative_gap_tolerance` | Nonnegative floating-point number, including `inf`, but not NaN |
-| `presolve`, `cuts`, `heuristics`, `scaling` | `off`, `low`, `medium`, `high`, or `very_high` |
-
-Omitted parameters retain MathOpt's defaults. Numeric values cannot begin with `+`; negative values
-are accepted where permitted. Scientific notation is accepted for floating-point values, including
-an exponent sign (for example, `1e+2`). `time_limit`, `enable_output`, `lp_algorithm`, and
-solver-specific controls are not accepted in this string. Use `--solver-logs` to enable solver output.
+All MathOpt `SolveParametersProto` fields are accepted, including `time_limit`, `lp_algorithm`,
+and solver-specific parameter messages. For example, `time_limit { seconds: 5 }` sets a five-second
+limit and `pdlp { verbosity_level: 1 }` sets a PDLP-specific parameter. Omitted parameters retain
+MathOpt's defaults. Malformed input and values rejected by MathOpt's parameter validator are reported
+during initialization; additional solver-specific validation may occur at solve time.
+Solver output is enabled when either `enable_output: true` or `--solver-logs` is specified.
 
 Parameter support depends on the selected MathOpt backend; unsupported combinations are reported
 by MathOpt at solve time. Sirius and flow recalculation do not apply these parameters and issue a
