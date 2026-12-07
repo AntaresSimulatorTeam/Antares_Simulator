@@ -551,7 +551,7 @@ BOOST_AUTO_TEST_CASE(loop_flow_and_results_use_the_same_hour_for_an_unaligned_da
         BOOST_CHECK_EQUAL(link.direct->getCoefficient(investedCapacity), -4.);
         BOOST_CHECK_EQUAL(link.indirect->getCoefficient(investedCapacity), -5.);
 
-        const auto suffix = "::hour<" + std::to_string(weekFirst + pdt) + ">";
+        const auto suffix = "::hour<" + std::to_string(globalFirst + pdt) + ">";
         const auto* directCostCt = linearProblem.lookupConstraint(
           "LinkCapacity::from<de>::to<fr>::IntercoDirectCostUpper" + suffix);
         const auto* indirectCostCt = linearProblem.lookupConstraint(

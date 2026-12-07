@@ -84,6 +84,7 @@ void FillLegacySimulationTable(SimulationTable& simulationTable,
     // below are always in bounds.
     assert(problem.LegacyVariablesInfo.size() == static_cast<std::size_t>(problem.NombreDeVariables)
            && solution.primal.size() == static_cast<std::size_t>(problem.NombreDeVariables));
+    const unsigned nameTimeOrigin = problemeHebdo.weekInTheYear * Constants::nbHoursInAWeek;
     for (int index = 0; index < problem.NombreDeVariables; ++index)
     {
         const auto& info = problem.LegacyVariablesInfo[static_cast<std::size_t>(index)];
@@ -92,15 +93,17 @@ void FillLegacySimulationTable(SimulationTable& simulationTable,
             continue;
         }
 
-        simulationTable.addEntry(
-          {.block = currentBlock,
-           .component = info->component,
-           .output = nameMapper.mapOutput(info->name),
-           .absolute_time_index = info->timeIndex,
-           .block_time_index = LegacyBlockTimeIndex(fillContext, info->timeIndex),
-           .scenario_index = fillContext.getYear(),
-           .value = solution.primal[static_cast<std::size_t>(index)],
-           .status = std::nullopt});
+        // Variable names use the nominal week start even when the LP covers a later day.
+        const unsigned hour = fillContext.getGlobalFirstTimeStep()
+                              + (info->timeIndex - nameTimeOrigin);
+        simulationTable.addEntry({.block = currentBlock,
+                                  .component = info->component,
+                                  .output = nameMapper.mapOutput(info->name),
+                                  .absolute_time_index = hour,
+                                  .block_time_index = LegacyBlockTimeIndex(fillContext, hour),
+                                  .scenario_index = fillContext.getYear(),
+                                  .value = solution.primal[static_cast<std::size_t>(index)],
+                                  .status = std::nullopt});
     }
 
     AddLegacyExtraOutputs(simulationTable,
