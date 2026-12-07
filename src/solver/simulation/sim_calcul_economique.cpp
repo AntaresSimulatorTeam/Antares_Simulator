@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <sstream>
 #include <utility>
 
@@ -855,6 +856,9 @@ void SIM_RenseignementProblemeHebdo(const Study& study,
 
             ntc.ValeurDeNTCOrigineVersExtremite[k] = directCapacities[hourInYear];
             ntc.ValeurDeNTCExtremiteVersOrigine[k] = indirectCapacities[hourInYear];
+            // Solved capacities of a previous week must not leak into this one
+            ntc.CapaciteEffectiveOrigineVersExtremite[k] = std::numeric_limits<double>::quiet_NaN();
+            ntc.CapaciteEffectiveExtremiteVersOrigine[k] = std::numeric_limits<double>::quiet_NaN();
             ntc.ValeurDeLoopFlowOrigineVersExtremite[k] = lnk.parameters[fhlLoopFlow][hourInYear];
         }
     }

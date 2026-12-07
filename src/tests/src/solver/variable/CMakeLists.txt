@@ -19,6 +19,16 @@ add_boost_test(test-near-price-cap
   SRC test_near_price_cap.cpp
   LIBS antares-solver-variable result_writer)
 
+add_boost_test(test-congestion-probability
+  SRC test_congestion_probability.cpp
+  LIBS
+  antares-solver-variable)
+
+add_boost_test(test-marginal-cost
+  SRC test_marginal_cost.cpp
+  LIBS
+  antares-solver-variable)
+
 add_boost_test(test-dynamic-aggregation
     SRC test_dynamic.cpp
     LIBS

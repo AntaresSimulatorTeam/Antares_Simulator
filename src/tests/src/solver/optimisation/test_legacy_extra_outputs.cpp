@@ -16,6 +16,7 @@ using Antares::IO::Outputs::SimulationTable;
 using Antares::LinearProblem::Api::FillContext;
 using Antares::Optimization::AddLegacyExtraOutputs;
 using Antares::Optimization::DumpSimulationTableAfterPostProcess;
+using Antares::Optimization::LegacyNameMapper;
 using Antares::Optimization::LegacyVariableInfo;
 using Antares::Optimization::LegacyWeeklyBlock;
 
@@ -156,6 +157,7 @@ struct Fixture
     explicit Fixture(int nbPdt = 1)
     {
         problem.weekInTheYear = 1;
+        problem.HeureDansLAnnee = 168;
         problem.NombreDePasDeTemps = nbPdt;
         problem.NombreDePasDeTempsPourUneOptimisation = nbPdt;
         problem.OptimisationNotFastMode = true;
@@ -421,7 +423,7 @@ BOOST_AUTO_TEST_CASE(extra_output_entries_carry_block_time_and_scenario)
     const auto row = FindRow(table, "prop_cost", "area1_thermal_cluster1");
     BOOST_REQUIRE(row.has_value());
     BOOST_CHECK_EQUAL(row->block, "1");               // currentBlock (0-indexed, same as raw rows)
-    BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "168"); // weekInTheYear * 168 + pdt
+    BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "168"); // interval start + pdt
     BOOST_CHECK_EQUAL(row->blockTimeIndex, "0");      // first timestep of the block
     BOOST_CHECK_EQUAL(row->scenarioIndex, "2");
     BOOST_CHECK_EQUAL(row->basisStatus, "None");
@@ -618,6 +620,91 @@ BOOST_AUTO_TEST_CASE(is_indirectly_congested_compares_minus_flow_to_indirect_cap
 
     BOOST_CHECK_EQUAL(FindRow(table, "is_indirectly_congested", "area1_area2")->value, 0.);
     BOOST_CHECK_EQUAL(FindRow(table, "is_indirectly_congested", "area2_area3")->value, 1.);
+}
+
+BOOST_AUTO_TEST_CASE(daily_snapshot_aligns_raw_and_derived_rows_with_weekly_inputs)
+{
+    problem.NombreDePasDeTemps = 168;
+    problem.HeureDansLAnnee = 168;
+    constexpr int dayTwo = 24;
+    fillContext = FillContext{0, 0, 192, 192, 2};
+    currentBlock = 8;
+
+    problem.ConsommationsAbattues.resize(168, problem.ConsommationsAbattues[0]);
+    problem.AllMustRunGeneration.resize(168, problem.AllMustRunGeneration[0]);
+    problem.ConsommationsAbattues[dayTwo].ConsommationAbattueDuPays[0] = 900.;
+    problem.AllMustRunGeneration[dayTwo].AllMustRunGenerationOfArea[0] = 100.;
+    problem.CaracteristiquesHydrauliques[0].ApportNaturelHoraire.resize(168, 222.);
+    for (auto& results: problem.ResultatsHoraires)
+    {
+        results.ValeursHorairesDENS.resize(168, 42.);
+        results.ValeursHorairesDENS[0] = 1.; // read at the day-two index, not at pdt
+        results.ValeursHorairesLmrViolations.resize(168, 0);
+    }
+    for (auto& entries: problem.InputGenerationOfArea)
+    {
+        for (auto& entry: entries)
+        {
+            entry.availablePower.resize(168, 75.);
+            entry.availablePower[0] = 10.;
+        }
+    }
+    auto& thermal = problem.PaliersThermiquesDuPays[0].PuissanceDisponibleEtCout[0];
+    thermal.CoutMarginalDeProductionDuPalierThermique.resize(168, 0.);
+    thermal.CoutMarginalDeProductionDuPalierThermique[dayTwo] = 40.;
+    thermal.CoutMarginalDeProductionDuPalierThermique[0] = 1.;
+    thermal.CoutHoraireDeProductionDuPalierThermiqueSansBruit.resize(168, 0.);
+    thermal.CoutHoraireDeProductionDuPalierThermiqueSansBruit[dayTwo] = 20.;
+    thermal.PuissanceDisponibleDuPalierThermique.resize(168, 4500.);
+    thermal.PuissanceMinDuPalierThermique.resize(168, 500.);
+    thermal.PuissanceMinDuPalierThermique[dayTwo] = 400.;
+
+    problem.ValeursDeNTC.resize(168, problem.ValeursDeNTC[0]);
+    problem.ValeursDeNTC[0].CapaciteEffectiveOrigineVersExtremite = {200., 200.};
+    problem.ValeursDeNTC[0].CapaciteEffectiveExtremiteVersOrigine = {200., 200.};
+    auto& ntc = problem.ValeursDeNTC[dayTwo];
+    ntc.CapaciteEffectiveOrigineVersExtremite = {120., 200.};
+    ntc.CapaciteEffectiveExtremiteVersOrigine = {200., 30.};
+    ntc.ValeurDeLoopFlowOrigineVersExtremite = {25., -18.};
+
+    auto& solved = *problem.ProblemeAResoudre;
+    solved.LegacyVariablesInfo.resize(solved.NombreDeVariables);
+    solved.LegacyVariablesInfo[directFlowLink0] = LegacyVariableInfo{.name = "DirectFlow",
+                                                                     .component = "area1_area2",
+                                                                     .timeIndex = 168};
+    FillLegacySimulationTable(table,
+                              problem,
+                              {solved.X, solved.CoutsMarginauxDesContraintes},
+                              fillContext,
+                              LegacyNameMapper{},
+                              currentBlock);
+
+    BOOST_CHECK_EQUAL(FindRow(table, "is_directly_congested", "area1_area2")->value, 1.);
+    BOOST_CHECK_EQUAL(FindRow(table, "is_indirectly_congested", "area2_area3")->value, 1.);
+    BOOST_CHECK_EQUAL(FindRow(table, "actual_loop_flow", "area1_area2")->value, 25.);
+    BOOST_CHECK_EQUAL(FindRow(table, "actual_loop_flow", "area2_area3")->value, -18.);
+    for (const auto* output: {"flow", "abs_flow"})
+    {
+        const auto row = FindRow(table, output, "area1_area2");
+        BOOST_REQUIRE(row.has_value());
+        BOOST_CHECK_EQUAL(row->value, 120.);
+        BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "192");
+        BOOST_CHECK_EQUAL(row->blockTimeIndex, "0");
+    }
+    BOOST_CHECK_EQUAL(FindRow(table, "actual_load", "area1_load")->value, 1000.);
+    BOOST_CHECK_EQUAL(FindRow(table, "domestic_unsupplied_energy", "area1")->value, 42.);
+    BOOST_CHECK_EQUAL(FindRow(table, "actual_inflows", "area1_hydro_storage")->value, 222.);
+    BOOST_CHECK_EQUAL(FindRow(table, "generation_power", "area1_wind")->value, 75.);
+    BOOST_CHECK_EQUAL(FindRow(table, "cluster_availability", "area1_thermal_cluster1")->value,
+                      4500.);
+    BOOST_CHECK_CLOSE(FindRow(table, "prop_cost", "area1_thermal_cluster1")->value,
+                      40. * 3600.,
+                      1e-9);
+    // min_gen_power = min(3600, 400); profit = (10000 - 20) * (3600 - 400)
+    BOOST_CHECK_CLOSE(FindRow(table, "min_gen_power", "area1_thermal_cluster1")->value, 400., 1e-9);
+    BOOST_CHECK_CLOSE(FindRow(table, "profit", "area1_thermal_cluster1")->value,
+                      9980. * 3200.,
+                      1e-9);
 }
 
 BOOST_AUTO_TEST_CASE(congestion_fees_use_the_endpoint_area_prices)

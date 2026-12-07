@@ -7,6 +7,7 @@
 #include <charconv>
 #include <cstdio>
 #include <iostream>
+#include <string>
 
 #include "antares/logs/logger-utils.h"
 
@@ -279,12 +280,21 @@ LogBuffer& LogBuffer::operator<<(float f)
 
 LogBuffer& LogBuffer::operator<<(double d)
 {
-    char buffer[64];
-    int written = std::snprintf(buffer, sizeof(buffer), "%f", d);
-    if (written > 0)
+    // snprintf returns the length the output would have had: "%f" of a huge value (e.g. 1e80)
+    // does not fit in a small fixed buffer, so size the buffer from the first call
+    std::string text(64, '\0');
+    const int written = std::snprintf(text.data(), text.size(), "%f", d);
+    if (written <= 0)
     {
-        pBuffer.append(buffer, static_cast<std::size_t>(written));
+        return *this;
     }
+    const auto length = static_cast<std::size_t>(written);
+    if (length >= text.size())
+    {
+        text.resize(length + 1);
+        std::snprintf(text.data(), text.size(), "%f", d);
+    }
+    pBuffer.append(text.data(), length);
     return *this;
 }
 
