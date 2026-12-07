@@ -6,7 +6,6 @@
 #include <antares/optimization-options/options.h>
 #include <antares/solver/optimisation/opt_structure_probleme_a_resoudre.h>
 
-
 enum class QPsolvingContext
 {
     AdequacyPatch,
