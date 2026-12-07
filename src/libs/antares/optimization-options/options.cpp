@@ -3,13 +3,15 @@
 
 #include "antares/optimization-options/options.h"
 
+using namespace operations_research::math_opt;
+
 namespace Antares::Optimization
 {
+const std::string nullParameter = SolveParameters{}.Proto().SerializeAsString();
+
 bool QuadraticOptimOptions::hasSolverParameters() const
 {
-    return solverParametersSupplied
-           || solverParameters.Proto().SerializeAsString()
-                != operations_research::math_opt::SolveParameters{}.Proto().SerializeAsString();
+    return solverParameters.Proto().SerializeAsString() != nullParameter;
 }
 
 void OptimizationOptions::initializeWith(const CmdLineOptimOptions& cmdLineOptimOptions)
@@ -46,8 +48,5 @@ void OptimizationOptions::initializeWith(const CmdLineOptimOptions& cmdLineOptim
     // Quadratic solver parameters
     quadraticOptimOptions.solverParameters = extractQPparams(
       cmdLineOptimOptions.quadraticSolverParameters);
-    quadraticOptimOptions.solverParametersSupplied
-      = cmdLineOptimOptions.quadraticSolverParameters.find_first_not_of(" \t\n\r\f\v")
-        != std::string::npos;
 }
 } // namespace Antares::Optimization

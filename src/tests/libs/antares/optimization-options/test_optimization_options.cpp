@@ -119,16 +119,24 @@ BOOST_AUTO_TEST_CASE(invalid_quadratic_parameters_are_reported_during_initializa
                           containsMessage("Invalid quadratic solver parameters"));
 }
 
-BOOST_AUTO_TEST_CASE(explicit_default_parameters_are_still_reported_as_supplied)
+BOOST_AUTO_TEST_CASE(explicit_default_output_is_not_reported_as_nondefault)
 {
     OptimizationOptions options;
     cmdLineOptions.quadraticSolverParameters = "enable_output: false";
     options.initializeWith(cmdLineOptions);
-    BOOST_CHECK(options.quadraticOptimOptions.hasSolverParameters());
+    BOOST_CHECK(!options.quadraticOptimOptions.hasSolverParameters());
 
     cmdLineOptions.quadraticSolverParameters = " \t\n ";
     options.initializeWith(cmdLineOptions);
     BOOST_CHECK(!options.quadraticOptimOptions.hasSolverParameters());
+}
+
+BOOST_AUTO_TEST_CASE(explicit_optional_zero_is_reported_as_nondefault)
+{
+    OptimizationOptions options;
+    cmdLineOptions.quadraticSolverParameters = "iteration_limit: 0";
+    options.initializeWith(cmdLineOptions);
+    BOOST_CHECK(options.quadraticOptimOptions.hasSolverParameters());
 }
 
 BOOST_AUTO_TEST_CASE(programmatic_parameters_are_reported_as_supplied)

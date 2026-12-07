@@ -584,7 +584,9 @@ Solver output is enabled when either `enable_output: true` or `--solver-logs` is
 
 Parameter support depends on the selected MathOpt backend; unsupported combinations are reported
 by MathOpt at solve time. Sirius and flow recalculation do not apply these parameters and issue a
-warning when any are supplied. Their input is still parsed and validated during initialization.
+warning when the parsed parameters differ from MathOpt defaults. Explicit defaults that MathOpt
+does not retain, such as `enable_output: false`, do not trigger a warning; explicitly set optional
+fields may still do so. Input is still parsed and validated during initialization.
 
 ---
 ## Adequacy-patch parameters

@@ -25,6 +25,25 @@ BOOST_AUTO_TEST_CASE(empty_input_returns_mathopt_defaults)
 
     BOOST_CHECK_EQUAL(extractQPparams(" \t\n ").Proto().SerializeAsString(),
                       emptySolveParams.Proto().SerializeAsString());
+    BOOST_CHECK_EQUAL(extractQPparams(" \t\n\r\f\v").Proto().SerializeAsString(),
+                      emptySolveParams.Proto().SerializeAsString());
+}
+
+BOOST_AUTO_TEST_CASE(trims_surrounding_whitespace_but_preserves_quoted_values)
+{
+    const auto actual = extractQPparams(" \t\n\r\f\v"
+                                        "gurobi { parameters { name: \"example\" "
+                                        "value: \" value \" } }"
+                                        " \t\n\r\f\v");
+    const auto actual_proto = actual.Proto();
+    BOOST_REQUIRE_EQUAL(actual_proto.gurobi().parameters_size(), 1);
+    BOOST_CHECK_EQUAL(actual_proto.gurobi().parameters(0).value(), " value ");
+
+
+    BOOST_CHECK_EQUAL(extractQPparams(" \t\n\r\f\vthreads: 2 \t\n\r\f\v")
+                        .Proto()
+                        .SerializeAsString(),
+                      extractQPparams("threads: 2").Proto().SerializeAsString());
 }
 
 BOOST_AUTO_TEST_CASE(parses_generic_and_solver_specific_parameters)

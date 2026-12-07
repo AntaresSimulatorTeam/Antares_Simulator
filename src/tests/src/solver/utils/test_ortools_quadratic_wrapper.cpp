@@ -74,7 +74,7 @@ BOOST_AUTO_TEST_CASE(flow_recalculation_warns_and_ignores_parameters_without_sol
     BOOST_CHECK_EQUAL(logs.getWarnings().size(), 1);
 }
 
-BOOST_AUTO_TEST_CASE(flow_recalculation_warns_for_explicit_default_parameters)
+BOOST_AUTO_TEST_CASE(flow_recalculation_does_not_warn_for_default_parameters)
 {
     Antares::UnitTests::CaptureAntaresLogs logs;
     Antares::Optimization::CmdLineOptimOptions cmdLineOptions;
@@ -82,7 +82,7 @@ BOOST_AUTO_TEST_CASE(flow_recalculation_warns_for_explicit_default_parameters)
     Antares::Optimization::OptimizationOptions options;
     options.initializeWith(cmdLineOptions);
     makeArgsForFlowsRecalculation(options.quadraticOptimOptions);
-    BOOST_CHECK_EQUAL(logs.getWarnings().size(), 1);
+    BOOST_CHECK(logs.getWarnings().empty());
 }
 
 BOOST_AUTO_TEST_CASE(flow_recalculation_logging_alone_does_not_warn)

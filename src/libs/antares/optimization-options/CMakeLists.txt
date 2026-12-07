@@ -12,6 +12,8 @@ add_library(${PROJ} ${SRC})
 target_link_libraries(${PROJ}
         PUBLIC
         ortools::ortools
+        PRIVATE
+        Boost::headers
 )
 
 target_include_directories(${PROJ}
