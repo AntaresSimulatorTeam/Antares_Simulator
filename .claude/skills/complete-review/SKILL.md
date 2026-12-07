@@ -5,14 +5,14 @@ description: Full pre-merge review of a branch or PR in Antares Simulator. Runs 
 
 # Complete review (Antares Simulator)
 
-Arguments: optional PR number or branch. Default: current branch against `develop`.
+Arguments: optional PR number or branch. Default: current branch against `origin/develop` (run `git fetch origin develop` first: a stale local `develop` gives wrong diffs).
 Never post to GitHub, push or edit code unless asked. Report only.
 
 ## 1. Scope
 
 - `gh pr view <n> --json title,body,headRefName,headRefOid,baseRefName,isDraft,statusCheckRollup`
-  or `git diff develop...HEAD --stat`.
-- Get the diff once (`gh pr diff <n>` for a PR; otherwise `git diff develop...<branch>`, with `<branch>` defaulting to `HEAD`) and reuse it. Note the reviewed head SHA.
+  or `git diff origin/develop...HEAD --stat`.
+- Get the diff once (`gh pr diff <n>` for a PR; otherwise `git diff origin/develop...<branch>`, with `<branch>` defaulting to `HEAD`) and reuse it. Note the reviewed head SHA.
 
 ## 2. Mechanical gates (run them, do not eyeball)
 
@@ -22,9 +22,9 @@ Report each as PASS / FAIL with the evidence.
 |---|---|---|
 | Branch name | compare `headRefName` with `.github/workflows/branchNameValidation.yml` | Use the actual `valid-branch-name` rule; inspect each relevant workflow's triggers separately to determine whether CI runs (including `copilot/*`, `dependabot/**` and `tests/*` where configured). |
 | Formatting | `clang-format --dry-run --Werror` on changed `.cpp/.h/.hpp` | CI requires clang-format 18.1.3. `src/format-code.sh` **exits with an error** on any other version: never discard its output (`>/dev/null`). Use `src/format-code-docker.sh` or run `clang-format` directly (18.1.8 gave identical results so far) |
-| Commit messages | `git log develop..HEAD --format=%s` | conventional commits `type(scope): imperative`, subject under 50 chars (advisory; the enforced rule is the PR title below, which becomes the merge commit title, see `docs/developer-guide/6-Contributing.md`) |
+| Commit messages | `git log origin/develop..HEAD --format=%s` | conventional commits `type(scope): imperative`, subject under 50 chars (advisory; the enforced rule is the PR title below, which becomes the merge commit title, see `docs/developer-guide/6-Contributing.md`) |
 | PR title and description | inspect title and read body | Title must match `^[a-z]+(\([^)]+\))?!?: .+ \[ANT-[0-9]+\]$` (Conventional Commit subject followed by an ANT JIRA key); keep it self-explanatory. Body: Motivation + Method, proportional to size; draft if not ready; docs updated if a documented feature changed (`docs/`) |
-| Diff size | count added+removed lines in the diff, excluding tests, docs and generated files (`git diff develop...HEAD --numstat -- 'src/*' ':!src/tests'`) | FAIL above 300 source lines: ask to split (`AGENTS.md`, "Rules for this repo") |
+| Diff size | sum added+removed source lines: `git diff origin/develop...HEAD --numstat -- 'src/*' ':!src/tests' \| awk '{s+=$1+$2} END{print s+0}'` (tests, docs and generated files excluded) | FAIL above 300 source lines: ask to split (`AGENTS.md`, "Rules for this repo") |
 | Not-done list | read the PR body | FAIL if it lacks a closing list of what was deliberately NOT done (`AGENTS.md`) |
 | Build | Configure a build directory from the reviewed source tree using the documented CMake options; build affected targets with `cmake --build <build-dir> --target <target>` | Use CMake's generator-independent build command; do not assume a particular path, generator, or session memory (`docs/developer-guide/3-Build.md`) |
 | Tests | run the affected test binaries / `ctest -R` | a changed behaviour needs a test that fails without the change (mutate the fix and check) |
