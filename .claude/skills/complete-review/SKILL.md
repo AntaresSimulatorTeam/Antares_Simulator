@@ -10,8 +10,11 @@ switch branches or modify the user's checkout unless asked.
 
 ## 1. Pin the target
 
-- PR: `gh pr view <n> --json title,body,headRefName,headRefOid,baseRefName,isDraft`, record
-  `<head>` = `headRefOid`, then `git fetch origin <baseRefName> pull/<n>/head`; `<base>` = `origin/<baseRefName>`.
+- PR: `gh pr view <n> --json title,body,headRefName,headRefOid,baseRefName,isDraft`, then
+  `git fetch origin <baseRefName> pull/<n>/head:refs/remotes/origin/pr/<n>`; `<base>` = `origin/<baseRefName>`,
+  `<head>` = `git rev-parse origin/pr/<n>` (must equal `headRefOid`). Don't read `FETCH_HEAD`: it lists the base first.
+  If `gh` is unreachable: fetch `develop` and the PR ref the same way, say the base is assumed to be
+  `develop`, and mark the PR gates and CI UNAVAILABLE.
   Branch: `git fetch origin develop`; `<base>` = `origin/develop`, `<head>` = `git rev-parse <branch>`.
 - Take the diff from the SHA, never from the PR number: `git diff <base>...<head>`. Reuse it.
   Every claim in the report is about `<head>`.

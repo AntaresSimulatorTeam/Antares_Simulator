@@ -89,7 +89,7 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 - Structured bindings in range-for; explicit lambda captures, not `[&]` everywhere (#3749).
 - No redundant initialisers (`= {}`, `= nullptr` on smart pointers, `T() = default`) (#4010).
 - `fmt::format`, not `ostringstream` or concatenation; no `std::to_string` inside it (#3729).
-- `constexpr std::string` is not C++20-portable here.
+- `constexpr std::string` is not allowed in C++20; same for `constexpr` data members with non-literal types.
 - Headers: definitions in `.cpp`; implementation-only helpers in an anonymous namespace;
   don't leak third-party headers; include what you use (#3986).
 - No `.c_str()` where `std::string` is accepted; no mutex in single-threaded code (#3475).
