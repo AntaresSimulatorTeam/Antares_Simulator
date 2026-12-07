@@ -6,8 +6,10 @@ C++20, CMake + vcpkg, Boost.Test, pytest. Code lives in `src/` (`libs/`, `solver
 
 ## Build & Test
 
-Dependencies come from vcpkg (first time: `git submodule update --init vcpkg && ./vcpkg/bootstrap-vcpkg.sh`,
-details in `docs/developer-guide/3-Build.md`). Tests are only built with `BUILD_TESTING=ON`.
+Linux x86-64 with Ninja (the `vcpkg` preset uses `x64-linux-release`). First time:
+`git submodule update --init vcpkg && ./vcpkg/bootstrap-vcpkg.sh`.
+For Windows or other configurations, see the [build guide](docs/developer-guide/3-Build.md).
+Tests are only built with `BUILD_TESTING=ON`.
 ```bash
 export VCPKG_ROOT=$PWD/vcpkg
 cmake --preset vcpkg -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON   # build dir: build/
