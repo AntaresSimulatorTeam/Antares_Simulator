@@ -82,7 +82,11 @@ double maxExchangeUnderCumulation(const CumulationConstraintForRemix& constraint
         return unbounded;
     }
 
-    const double sum = cumulationSum(constraint, withdrawal, injection, withdrawalEff, injectionEff);
+    const double sum = cumulationSum(constraint,
+                                     withdrawal,
+                                     injection,
+                                     withdrawalEff,
+                                     injectionEff);
 
     switch (constraint.sense)
     {

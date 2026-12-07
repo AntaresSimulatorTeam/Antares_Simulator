@@ -17,23 +17,23 @@ using namespace Antares::Utils;
 namespace Antares::Solver::Simulation
 {
 
-StorageForRemixWithLevels::StorageForRemixWithLevels(std::vector<double>& withdrawal,
-                                                     std::vector<double>& unsupE,
-                                                     std::vector<double>& levels,
-                                                     const std::vector<double> withdrawalMax,
-                                                     const std::vector<double> Pmin,
-                                                     const std::vector<double> inflows,
-                                                     const std::vector<double> overflow,
-                                                     std::vector<double>& injection,
-                                                     const std::vector<double> injectionMax,
-                                                     const std::vector<double> lowRuleCurve,
-                                                     const std::vector<double> upRuleCurve,
-                                                     const double initLevel,
-                                                     const double withdrawalEff,
-                                                     const double injectionEff,
-                                                     const std::string& name,
-                                                     std::vector<CumulationConstraintForRemix>
-                                                       cumulationConstraints):
+StorageForRemixWithLevels::StorageForRemixWithLevels(
+  std::vector<double>& withdrawal,
+  std::vector<double>& unsupE,
+  std::vector<double>& levels,
+  const std::vector<double> withdrawalMax,
+  const std::vector<double> Pmin,
+  const std::vector<double> inflows,
+  const std::vector<double> overflow,
+  std::vector<double>& injection,
+  const std::vector<double> injectionMax,
+  const std::vector<double> lowRuleCurve,
+  const std::vector<double> upRuleCurve,
+  const double initLevel,
+  const double withdrawalEff,
+  const double injectionEff,
+  const std::string& name,
+  std::vector<CumulationConstraintForRemix> cumulationConstraints):
     StorageForRemixNoLevels(withdrawal, unsupE, withdrawalMax, Pmin, name),
     levels_(levels),
     inflows_(inflows),
@@ -182,7 +182,8 @@ void StorageForRemixWithLevels::checkCumulationConstraints() const
 {
     for (const auto& constraint: cumulationConstraints_)
     {
-        if (std::ranges::any_of(constraint.hours, [this](unsigned h) { return h >= levels_.size(); }))
+        if (std::ranges::any_of(constraint.hours,
+                                [this](unsigned h) { return h >= levels_.size(); }))
         {
             throw std::invalid_argument(error_msg_start_hydro_remix
                                         + "additional constraint hour out of bounds");

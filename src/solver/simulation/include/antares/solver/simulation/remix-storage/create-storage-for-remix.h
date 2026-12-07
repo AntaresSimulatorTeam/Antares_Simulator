@@ -24,21 +24,21 @@ std::shared_ptr<IStorageForRemix> makeHydroForRemix(std::vector<double>& generat
                                                     bool reservoirManagement,
                                                     const std::string& name = "");
 
-std::shared_ptr<IStorageForRemix> makeSTSforRemix(std::vector<double>& withdrawal,
-                                                  std::vector<double>& unsupE,
-                                                  std::vector<double>& levels,
-                                                  const std::vector<double>& withdrawalMax,
-                                                  const std::vector<double>& inflows,
-                                                  const std::vector<double>& overflows,
-                                                  std::vector<double>& injection,
-                                                  const std::vector<double>& injectionMax,
-                                                  const std::vector<double>& lowRuleCurve,
-                                                  const std::vector<double>& upRuleCurve,
-                                                  const double initLevel,
-                                                  const double withdrawalEff,
-                                                  const double injectionEff,
-                                                  const std::string& name = "",
-                                                  std::vector<CumulationConstraintForRemix>
-                                                    cumulationConstraints = {});
+std::shared_ptr<IStorageForRemix> makeSTSforRemix(
+  std::vector<double>& withdrawal,
+  std::vector<double>& unsupE,
+  std::vector<double>& levels,
+  const std::vector<double>& withdrawalMax,
+  const std::vector<double>& inflows,
+  const std::vector<double>& overflows,
+  std::vector<double>& injection,
+  const std::vector<double>& injectionMax,
+  const std::vector<double>& lowRuleCurve,
+  const std::vector<double>& upRuleCurve,
+  const double initLevel,
+  const double withdrawalEff,
+  const double injectionEff,
+  const std::string& name = "",
+  std::vector<CumulationConstraintForRemix> cumulationConstraints = {});
 
 } // namespace Antares::Solver::Simulation
