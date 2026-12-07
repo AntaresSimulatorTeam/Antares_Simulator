@@ -783,8 +783,7 @@ static bool SGDIntLoadFamily_OtherPreferences(Parameters& d,
             if (IsDeprecatedSheddingPolicy(value))
             {
                 logs.warning() << "parameters: shedding policy '" << value
-                               << "' is deprecated, use '" << Enum::toString(policy)
-                               << "' instead";
+                               << "' is deprecated, use '" << Enum::toString(policy) << "' instead";
             }
             d.shedding.policy = policy;
             return true;
