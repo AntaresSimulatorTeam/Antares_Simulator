@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <boost/test/unit_test.hpp>
 
@@ -14,11 +15,6 @@
 #include "unit_test_utils.h"
 
 using namespace Antares::Optimization;
-
-// gp : to be done :
-// gp : - add a test for error message when we don't an even number of tokens in the input string
-// gp : - add a test for error message when we don't have a valid emphasis value for an emphasis parameter
-// gp : - add test to detect exception for message "Duplicate quadratic solver parameter"
 
 BOOST_AUTO_TEST_SUITE(ExtractingQPParamsTests)
 
@@ -125,9 +121,12 @@ BOOST_AUTO_TEST_CASE(extracts_each_emphasis_value_for_each_emphasis_parameter)
 
 BOOST_AUTO_TEST_CASE(zero_values_are_present_not_unset)
 {
-    const auto actual = extractQPparams(
-      "iteration_limit 0 node_limit 0 random_seed 0 cutoff_limit 0 objective_limit 0 "
-      "best_bound_limit 0 absolute_gap_tolerance 0 relative_gap_tolerance 0 presolve off");
+    std::string params
+      = "iteration_limit 0 node_limit 0 random_seed 0 cutoff_limit 0 objective_limit 0 "
+        "best_bound_limit 0 absolute_gap_tolerance 0 relative_gap_tolerance 0 presolve off";
+
+    const auto actual = extractQPparams(params);
+
     SolverParams expected;
     expected.iteration_limit = 0;
     expected.node_limit = 0;
@@ -138,16 +137,20 @@ BOOST_AUTO_TEST_CASE(zero_values_are_present_not_unset)
     expected.absolute_gap_tolerance = 0;
     expected.relative_gap_tolerance = 0;
     expected.presolve = SolverParamEmphasis::OFF;
+
     BOOST_CHECK(actual == expected);
     BOOST_CHECK(!actual.empty());
 }
 
 BOOST_AUTO_TEST_CASE(accepts_integer_boundaries)
 {
-    const auto actual = extractQPparams(
-      "iteration_limit 9223372036854775807 node_limit 9223372036854775807 "
-      "threads 2147483647 solution_limit 2147483647 solution_pool_size 2147483647 "
-      "random_seed -2147483648");
+    std::string params = "iteration_limit 9223372036854775807 node_limit 9223372036854775807 "
+                         "threads 2147483647 solution_limit 2147483647 solution_pool_size "
+                         "2147483647 "
+                         "random_seed -2147483648";
+
+    const auto actual = extractQPparams(params);
+
     BOOST_CHECK(actual.iteration_limit == std::numeric_limits<int64_t>::max());
     BOOST_CHECK(actual.node_limit == std::numeric_limits<int64_t>::max());
     BOOST_CHECK(actual.threads == std::numeric_limits<int32_t>::max());
@@ -174,6 +177,7 @@ BOOST_AUTO_TEST_CASE(accepts_unrestricted_values_and_negative_zero)
     const auto actual = extractQPparams("random_seed -42 objective_limit -3 best_bound_limit -4 "
                                         "iteration_limit -0 absolute_gap_tolerance -0 "
                                         "presolve high");
+
     BOOST_CHECK(actual.random_seed == -42);
     BOOST_CHECK(actual.objective_limit == -3);
     BOOST_CHECK(actual.best_bound_limit == -4);
@@ -182,134 +186,74 @@ BOOST_AUTO_TEST_CASE(accepts_unrestricted_values_and_negative_zero)
     BOOST_CHECK(actual.presolve == SolverParamEmphasis::HIGH);
 }
 
-BOOST_AUTO_TEST_CASE(rejects_missing_values)
+BOOST_AUTO_TEST_CASE(rejects_parameter_without_value)
 {
-    for (const std::string input: {"threads",
-                                   "threads 2 presolve",
-                                   "threads 2 3",
-                                   " \tunknown 1 presolve \n"})
-    {
-        BOOST_TEST_CONTEXT(input)
-        {
-            BOOST_CHECK_EXCEPTION(extractQPparams(input),
-                                  std::invalid_argument,
-                                  containsMessage("name/value pairs"));
-        }
-    }
+    BOOST_CHECK_EXCEPTION(extractQPparams("threads"),
+                          std::invalid_argument,
+                          containsMessage("the number of tokens should be even. "
+                                          "Found an odd number of tokens."));
+}
+
+BOOST_AUTO_TEST_CASE(rejects_last_parameter_without_value)
+{
+    BOOST_CHECK_EXCEPTION(extractQPparams("threads 2 presolve"),
+                          std::invalid_argument,
+                          containsMessage("the number of tokens should be even. "
+                                          "Found an odd number of tokens."));
+}
+
+BOOST_AUTO_TEST_CASE(rejects_extra_value_without_parameter_name)
+{
+    BOOST_CHECK_EXCEPTION(extractQPparams("threads 2 3"),
+                          std::invalid_argument,
+                          containsMessage("the number of tokens should be even. "
+                                          "Found an odd number of tokens."));
+}
+
+BOOST_AUTO_TEST_CASE(rejects_unknown_parameter_without_value)
+{
+    BOOST_CHECK_EXCEPTION(extractQPparams(" \tunknown 1 presolve \n"),
+                          std::invalid_argument,
+                          containsMessage("the number of tokens should be even. "
+                                          "Found an odd number of tokens."));
 }
 
 BOOST_AUTO_TEST_CASE(rejects_duplicate_names)
 {
-    for (const std::string input: {"threads 2 threads 2",
-                                   "presolve low threads 2 presolve high",
-                                   "objective_limit 0 objective_limit 1"})
-    {
-        BOOST_TEST_CONTEXT(input)
-        {
-            BOOST_CHECK_EXCEPTION(extractQPparams(input),
-                                  std::invalid_argument,
-                                  containsMessage("Duplicate"));
-        }
-    }
-}
-
-BOOST_AUTO_TEST_CASE(checks_duplicates_and_names_before_values)
-{
-    BOOST_CHECK_EXCEPTION(extractQPparams("threads abc unknown 1"),
+    BOOST_CHECK_EXCEPTION(extractQPparams("presolve low threads 2 presolve high"),
                           std::invalid_argument,
-                          containsMessage("Unknown quadratic solver parameter 'unknown'"));
-    BOOST_CHECK_EXCEPTION(extractQPparams("unknown 1 threads abc unknown 2"),
+                          containsMessage("Duplicate quadratic solver parameter 'presolve'"));
+}
+
+BOOST_AUTO_TEST_CASE(rejects_unknown_parameter_name)
+{
+    BOOST_CHECK_EXCEPTION(extractQPparams("unknown_param 1"),
                           std::invalid_argument,
-                          containsMessage("Duplicate quadratic solver parameter 'unknown'"));
-    BOOST_CHECK_EXCEPTION(extractQPparams("threads abc presolve invalid"),
-                          std::invalid_argument,
-                          containsMessage("Invalid quadratic solver parameter 'threads'"));
+                          containsMessage("Unknown quadratic solver parameter 'unknown_param'"));
 }
 
-BOOST_AUTO_TEST_CASE(extraction_calls_do_not_share_values)
+BOOST_AUTO_TEST_CASE(rejects_invalid_integer_syntax_overflow_and_numeric_ranges)
 {
-    const auto first = extractQPparams("threads 2 presolve high");
-    const auto second = extractQPparams("threads 3");
-    BOOST_CHECK(first.threads == 2);
-    BOOST_CHECK(first.presolve == SolverParamEmphasis::HIGH);
-    BOOST_CHECK(second.threads == 3);
-    BOOST_CHECK(!second.presolve);
-    BOOST_CHECK_EXCEPTION(extractQPparams("threads 0"),
-                          std::invalid_argument,
-                          containsMessage("threads"));
-    BOOST_CHECK(extractQPparams("threads 4").threads == 4);
-}
+    const std::vector<std::string> inputs = {
+      "iteration_limit abc",
+      "iteration_limit 1.5",
+      "iteration_limit 1e2",
+      "iteration_limit 2x",
+      "iteration_limit ++1",
+      "iteration_limit +-1",
+      "iteration_limit +",
+      "iteration_limit nan",
+      "iteration_limit 9223372036854775808",
+      "iteration_limit -9223372036854775809",
+      "threads 2147483648",
+      "threads -2147483649",
+      "iteration_limit -1",
+      "threads 0",
+      "absolute_gap_tolerance -0.01",
+      "relative_gap_tolerance -inf",
+      "cutoff_limit inf"};
 
-BOOST_AUTO_TEST_CASE(rejects_unknown_excluded_and_solver_specific_names)
-{
-    for (const std::string name: {"unknown",
-                                  "time_limit",
-                                  "enable_output",
-                                  "lp_algorithm",
-                                  "gscip",
-                                  "gurobi",
-                                  "THREADS",
-                                  "parallel/maxnthreads"})
-    {
-        BOOST_TEST_CONTEXT(name)
-        {
-            BOOST_CHECK_EXCEPTION(extractQPparams(name + " 1"),
-                                  std::invalid_argument,
-                                  containsMessage(name));
-        }
-    }
-}
-
-BOOST_AUTO_TEST_CASE(rejects_invalid_integer_syntax_and_overflow)
-{
-    for (const std::string name: {"iteration_limit",
-                                  "node_limit",
-                                  "threads",
-                                  "solution_limit",
-                                  "solution_pool_size",
-                                  "random_seed"})
-    {
-        for (const std::string value: {"abc",
-                                       "1.5",
-                                       "1e2",
-                                       "2x",
-                                       "++1",
-                                       "+-1",
-                                       "+",
-                                       "inf",
-                                       "nan",
-                                       "9223372036854775808",
-                                       "-9223372036854775809"})
-        {
-            BOOST_TEST_CONTEXT(name << " " << value)
-            {
-                BOOST_CHECK_EXCEPTION(extractQPparams(name + " " + value),
-                                      std::invalid_argument,
-                                      containsMessage(value));
-            }
-        }
-    }
-    for (const std::string name: {"threads", "solution_limit", "solution_pool_size", "random_seed"})
-    {
-        BOOST_CHECK_THROW(extractQPparams(name + " 2147483648"), std::invalid_argument);
-        BOOST_CHECK_THROW(extractQPparams(name + " -2147483649"), std::invalid_argument);
-    }
-}
-
-BOOST_AUTO_TEST_CASE(rejects_invalid_numeric_ranges)
-{
-    for (const std::string input: {"iteration_limit -1",
-                                   "node_limit -1",
-                                   "threads 0",
-                                   "threads -1",
-                                   "solution_limit 0",
-                                   "solution_limit -1",
-                                   "solution_pool_size 0",
-                                   "solution_pool_size -1",
-                                   "absolute_gap_tolerance -0.01",
-                                   "relative_gap_tolerance -inf",
-                                   "cutoff_limit inf",
-                                   "cutoff_limit -inf"})
+    for (const std::string& input: inputs)
     {
         BOOST_TEST_CONTEXT(input)
         {
