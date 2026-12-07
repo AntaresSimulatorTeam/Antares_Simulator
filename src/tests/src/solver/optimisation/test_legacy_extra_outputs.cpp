@@ -660,11 +660,11 @@ BOOST_AUTO_TEST_CASE(daily_snapshot_aligns_raw_and_derived_rows_with_weekly_inpu
     thermal.PuissanceMinDuPalierThermique[dayTwo] = 400.;
 
     problem.ValeursDeNTC.resize(168, problem.ValeursDeNTC[0]);
-    problem.ValeursDeNTC[0].ValeurDeNTCOrigineVersExtremite = {200., 200.};
-    problem.ValeursDeNTC[0].ValeurDeNTCExtremiteVersOrigine = {200., 200.};
+    problem.ValeursDeNTC[0].CapaciteEffectiveOrigineVersExtremite = {200., 200.};
+    problem.ValeursDeNTC[0].CapaciteEffectiveExtremiteVersOrigine = {200., 200.};
     auto& ntc = problem.ValeursDeNTC[dayTwo];
-    ntc.ValeurDeNTCOrigineVersExtremite = {120., 200.};
-    ntc.ValeurDeNTCExtremiteVersOrigine = {200., 30.};
+    ntc.CapaciteEffectiveOrigineVersExtremite = {120., 200.};
+    ntc.CapaciteEffectiveExtremiteVersOrigine = {200., 30.};
     ntc.ValeurDeLoopFlowOrigineVersExtremite = {25., -18.};
 
     auto& solved = *problem.ProblemeAResoudre;
