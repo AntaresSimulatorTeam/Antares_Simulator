@@ -280,21 +280,24 @@ LogBuffer& LogBuffer::operator<<(float f)
 
 LogBuffer& LogBuffer::operator<<(double d)
 {
-    // snprintf returns the length the output would have had: "%f" of a huge value (e.g. 1e80)
-    // does not fit in a small fixed buffer, so size the buffer from the first call
-    std::string text(64, '\0');
-    const int written = std::snprintf(text.data(), text.size(), "%f", d);
+    // Common case: the value fits in a stack buffer, no heap allocation.
+    char buffer[64];
+    const int written = std::snprintf(buffer, sizeof(buffer), "%f", d);
     if (written <= 0)
     {
         return *this;
     }
     const auto length = static_cast<std::size_t>(written);
-    if (length >= text.size())
+    if (length < sizeof(buffer))
     {
-        text.resize(length + 1);
-        std::snprintf(text.data(), text.size(), "%f", d);
+        pBuffer.append(buffer, length);
+        return *this;
     }
-    pBuffer.append(text.data(), length);
+    // Rare case: "%f" of a huge value (e.g. 1e80) does not fit. snprintf returns the length the
+    // output would have had, so allocate exactly that.
+    std::string big(length + 1, '\0');
+    std::snprintf(big.data(), big.size(), "%f", d);
+    pBuffer.append(big.data(), length);
     return *this;
 }
 
