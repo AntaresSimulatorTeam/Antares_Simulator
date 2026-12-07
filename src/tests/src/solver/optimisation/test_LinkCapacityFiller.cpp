@@ -4,8 +4,10 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include "antares/exception/LoadingError.hpp"
@@ -108,6 +110,8 @@ system:
         to: fr
 )"s;
 
+namespace data = boost::unit_test::data;
+
 namespace
 {
 struct LinkFixture: FillerFixture
@@ -122,13 +126,15 @@ struct LinkFixture: FillerFixture
 
     void setUpLink(OptimEntityContainer& optimEntityContainer,
                    const std::vector<std::string>& areaNames = {"de", "fr"},
-                   bool managedWithCosts = false)
+                   bool managedWithCosts = false,
+                   std::pair<double, double> directFactors = {4., 6.},
+                   std::pair<double, double> indirectFactors = {5., 7.})
     {
         init(linkConnectionSystem, linkConnectionLib);
-        setData("availability_factor_direct", {4.0});
-        setData("availability_factor_indirect", {5.0});
-        setData("already_installed_availability_factor_direct", {6.0});
-        setData("already_installed_availability_factor_indirect", {7.0});
+        setData("availability_factor_direct", {directFactors.first});
+        setData("availability_factor_indirect", {indirectFactors.first});
+        setData("already_installed_availability_factor_direct", {directFactors.second});
+        setData("already_installed_availability_factor_indirect", {indirectFactors.second});
 
         optimEntityContainer.addFromSystemComponents(modelerData->system->Components());
 
@@ -167,6 +173,45 @@ struct LinkFixture: FillerFixture
 } // namespace
 
 BOOST_FIXTURE_TEST_SUITE(_LinkCapacityResults_, LinkFixture)
+
+BOOST_DATA_TEST_CASE(negative_constant_capacity_is_rejected, data::make({true, false}), direct)
+{
+    OptimEntityContainer optimEntityContainer(linearProblem);
+    const std::pair<double, double> negative{0., -0.5};
+    const std::pair<double, double> valid{4., 6.};
+    const std::string constraint = direct ? "DirectCapacityNonnegative::hour<0>"
+                                          : "IndirectCapacityNonnegative::hour<0>";
+    BOOST_CHECK_EXCEPTION(setUpLink(optimEntityContainer,
+                                    {"de", "fr"},
+                                    false,
+                                    direct ? negative : valid,
+                                    direct ? valid : negative),
+                          Antares::Error::RuntimeError,
+                          [&constraint](const Antares::Error::RuntimeError& error)
+                          {
+                              const std::string message = error.what();
+                              return message.find("must be nonnegative") != std::string::npos
+                                     && message.find(constraint) != std::string::npos;
+                          });
+}
+
+BOOST_DATA_TEST_CASE(negative_variable_dependent_capacity_is_infeasible,
+                     data::make({true, false}),
+                     direct)
+{
+    OptimEntityContainer optimEntityContainer(linearProblem);
+    const std::pair<double, double> negative{-13., 6.};
+    const std::pair<double, double> valid{4., 6.};
+    setUpLink(optimEntityContainer,
+              {"de", "fr"},
+              false,
+              direct ? negative : valid,
+              direct ? valid : negative);
+    BOOST_CHECK(linearProblem.lookupConstraint(
+      std::string("LinkCapacity::from<de>::to<fr>::")
+      + (direct ? "DirectCapacityNonnegative" : "IndirectCapacityNonnegative") + "::hour<0>"));
+    BOOST_CHECK(linearProblem.solve(false)->getStatus() == MipStatus::INFEASIBLE);
+}
 
 BOOST_AUTO_TEST_CASE(binding_direct_capacity_is_reported_on_legacy_link)
 {
