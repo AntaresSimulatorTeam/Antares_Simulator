@@ -41,6 +41,8 @@ The amount of RAM required for a simulation depends on:
 
 If you encounter memory issues, consider tweaking the aforementioned parameters or reducing your study size. 
 
+On Linux, we recommend using jemalloc when running simulations. See [Using jemalloc on Linux](solver/command-line.md#using-jemalloc-on-linux) for installation and usage instructions.
+
 ## Instructions
 
 - **Windows 10/11**: download & run installation packages, or executables, available at
