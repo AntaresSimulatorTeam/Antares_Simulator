@@ -361,7 +361,10 @@ std::vector<CumulationConstraintForRemix> extractSTScumulationConstraints(
 
         for (const auto& constraint: additionalConstraints->constraints)
         {
-            CumulationConstraintForRemix c{.variable = variable, .sense = sense, .rhs = 0.};
+            CumulationConstraintForRemix c{.hours = {},
+                                           .variable = variable,
+                                           .sense = sense,
+                                           .rhs = 0.};
             // Hours of additional constraints are 1-based within the week
             for (const int hour: constraint.hours)
             {
