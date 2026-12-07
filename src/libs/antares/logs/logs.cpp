@@ -5,6 +5,7 @@
 
 #include <array>
 #include <charconv>
+#include <cmath>
 #include <cstdio>
 #include <iostream>
 #include <string>
@@ -280,21 +281,18 @@ LogBuffer& LogBuffer::operator<<(float f)
 
 LogBuffer& LogBuffer::operator<<(double d)
 {
-    // snprintf returns the length the output would have had: "%f" of a huge value (e.g. 1e80)
-    // does not fit in a small fixed buffer, so size the buffer from the first call
-    std::string text(64, '\0');
-    const int written = std::snprintf(text.data(), text.size(), "%f", d);
-    if (written <= 0)
+    // Below 1e10, "%f" is readable and short (at most ~19 characters). Above, "%f" can print
+    // hundreds of digits (1e300), so switch to scientific notation (at most ~14 characters).
+    // NaN fails the comparison and goes through "%e", which prints "nan" like "%f" does.
+    constexpr double scientific_threshold = 1e10;
+    const char* format = std::fabs(d) < scientific_threshold ? "%f" : "%e";
+
+    char buffer[64];
+    const int written = std::snprintf(buffer, sizeof(buffer), format, d);
+    if (written > 0)
     {
-        return *this;
+        pBuffer.append(buffer, static_cast<std::size_t>(written));
     }
-    const auto length = static_cast<std::size_t>(written);
-    if (length >= text.size())
-    {
-        text.resize(length + 1);
-        std::snprintf(text.data(), text.size(), "%f", d);
-    }
-    pBuffer.append(text.data(), length);
     return *this;
 }
 
