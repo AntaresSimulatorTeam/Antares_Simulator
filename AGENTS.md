@@ -32,6 +32,7 @@ python -m pytest -m json --antares-simu-path=<path_to_solver>
 - Search for an existing implementation before writing a new one.
 - No abstractions, flags, or parameters without a current caller.
 - List what you deliberately did NOT do at the end of every change.
+- Open PRs as draft.
 
 ## Detailed Guidelines
 
