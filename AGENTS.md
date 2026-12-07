@@ -1,29 +1,25 @@
 # AGENTS.md
 
 Antares Simulator: open-source power system planning tool for long-term adequacy and operational studies.
+C++20, CMake + vcpkg, Boost.Test, pytest. Code lives in `src/` (`libs/`, `solver/`, `tools/`, `api/`,
+`tests/`); docs in `docs/`.
 
 ## Build & Test
 
-**Configure and build** (from project root):
+Dependencies come from vcpkg (first time: `git submodule update --init vcpkg && ./vcpkg/bootstrap-vcpkg.sh`,
+details in `docs/developer-guide/3-Build.md`). Tests are only built with `BUILD_TESTING=ON`.
 ```bash
-cmake -B build-debug -DCMAKE_BUILD_TYPE=Debug
-cmake --build build-debug -j$(nproc)
-cmake --build build-debug --target antares-solver  # Specific target
-```
+export VCPKG_ROOT=$PWD/vcpkg
+cmake --preset vcpkg -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON   # build dir: build/
+cmake --build build --target antares-solver                          # or a test target
+ctest --test-dir build -R "<test_name>" --output-on-failure
 
-**Run tests:**
-```bash
-cd build-debug && ctest --output-on-failure
-ctest -R "test_name" --output-on-failure              # Specific test
-
-# Python pytest (from src/tests/run-study-tests)
+# Study tests (from src/tests/run-study-tests)
 python -m pytest -m json --antares-simu-path=<path_to_solver>
 ```
 
-**Format code:**
-```bash
-./src/format-code.sh
-```
+**Format:** CI requires clang-format **18.1.3**.
+`cd src && ./format-code.sh [files]` refuses other versions; `src/format-code-docker.sh` works anywhere.
 
 ## Rules for this repo
 
@@ -34,12 +30,20 @@ python -m pytest -m json --antares-simu-path=<path_to_solver>
 - List what you deliberately did NOT do at the end of every change.
 - Open PRs as draft, even when ready. A human marks them ready for review.
 
-## Detailed Guidelines
+## Git and PRs
 
-- **[Code Style & Formatting](.github/agents/code-style.md)** - Naming conventions, indentation, includes
-- **[C++ Guidelines](.github/agents/cpp-guidelines.md)** - Language standards, types, best practices
-- **[Error Handling & Logging](.github/agents/error-handling.md)** - Exception handling, log levels
-- **[Git Workflow](.github/agents/git-workflow.md)** - Branch naming, PR requirements
-- **[Project Structure](.github/agents/project-structure.md)** - Key directories
+- CI runs only on branches accepted by `.github/workflows/branchNameValidation.yml`
+  (`feature/`, `features/`, `fix/`, `release/`, `doc/`, `issue-`, `tests/`, ...). Enable the
+  check locally with `git config core.hooksPath .githooks`.
+- PR title = merge commit title: `type(scope): imperative subject [ANT-<n>]` (team convention, not CI-enforced).
+- PR body: motivation (why), method (how), proportional to size; say if build or tests were not run.
+- Update `docs/` when a documented behaviour changes.
+- Don't move the `resources/Antares_Simulator_Tests_NR` submodule unless the PR needs it.
+- 9.3 fixes target `release/9.3.x`.
 
-See also: [Contributing Guide](docs/developer-guide/6-Contributing.md)
+## References (read when relevant)
+
+- [C++ guidelines](docs/developer-guide/reference/cpp-guidelines.md): naming, errors and logs, before adding state.
+- [Solver architecture](docs/developer-guide/reference/architecture.md): read before adding a struct, member, flag or cache in `src/solver/`.
+- [Review checklist](docs/developer-guide/reference/review-checklist.md): recurring maintainer review comments.
+- [Contributing](docs/developer-guide/6-Contributing.md): full style guide for humans.

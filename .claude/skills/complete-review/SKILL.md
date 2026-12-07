@@ -36,10 +36,10 @@ Run these as separate subagents in parallel (one message, several Agent calls). 
 diff, the PR title/description and its own lens, so findings are not anchored on each other.
 Each returns findings as `file:line | severity | claim | evidence`.
 
-1. **Maintainer checklist**: apply `checklist.md` in this skill's directory (correctness, tests, design, idiom, hygiene, docs/CI).
+1. **Maintainer checklist**: apply `docs/developer-guide/reference/review-checklist.md` (duplication, correctness, tests, design, idiom, hygiene, docs/CI).
 2. **Bug hunt**: `/code-review high <target>` (correctness bugs only).
-3. **Guidelines**: check the diff against `.github/agents/code-style.md`, `cpp-guidelines.md`,
-   `error-handling.md`, `project-structure.md`, `architecture.md` (naming, includes, `const`, logging levels, exceptions),
+3. **Guidelines**: check the diff against `docs/developer-guide/reference/cpp-guidelines.md` and
+   `architecture.md` in the same folder (naming, `const`, logging levels, exceptions, new state),
    and the scope rules of `AGENTS.md`: unrelated changes, renames, formatting or refactors in the diff;
    abstractions, flags or parameters with no current caller; new code that duplicates an existing
    implementation (grep for it).
