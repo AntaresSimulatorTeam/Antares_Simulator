@@ -11,8 +11,9 @@ details in `docs/developer-guide/3-Build.md`). Tests are only built with `BUILD_
 ```bash
 export VCPKG_ROOT=$PWD/vcpkg
 cmake --preset vcpkg -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON   # build dir: build/
-cmake --build build --target antares-solver                          # or a test target
-ctest --test-dir build -R "<test_name>" --output-on-failure
+cmake --build build --target antares-solver                          # the solver
+cmake --build build --target <test_target>                           # build the test you run
+ctest --test-dir build -R "<test_name>" --no-tests=error --output-on-failure
 
 # Study tests (from src/tests/run-study-tests)
 python -m pytest -m json --antares-simu-path=<path_to_solver>
@@ -20,6 +21,7 @@ python -m pytest -m json --antares-simu-path=<path_to_solver>
 
 **Format:** CI requires clang-format **18.1.3**.
 `cd src && ./format-code.sh [files]` refuses other versions; `src/format-code-docker.sh` works anywhere.
+Both rewrite files in place; to only check, run `clang-format --dry-run --Werror <files>`.
 
 ## Rules for this repo
 
@@ -32,9 +34,9 @@ python -m pytest -m json --antares-simu-path=<path_to_solver>
 
 ## Git and PRs
 
-- CI runs only on branches accepted by `.github/workflows/branchNameValidation.yml`
-  (`feature/`, `features/`, `fix/`, `release/`, `doc/`, `issue-`, `tests/`, ...). Enable the
-  check locally with `git config core.hooksPath .githooks`.
+- Branch names must pass `.github/workflows/branchNameValidation.yml` (local hook:
+  `git config core.hooksPath .githooks`). Which other workflows run depends on each workflow's own
+  `on:` triggers: build workflows run on push to a branch list, formatting and SonarCloud on `pull_request`.
 - PR title = merge commit title: `type(scope): imperative subject [ANT-<n>]` (team convention, not CI-enforced).
 - PR body: motivation (why), method (how), proportional to size; say if build or tests were not run.
 - Update `docs/` when a documented behaviour changes.
