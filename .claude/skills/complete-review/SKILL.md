@@ -10,10 +10,13 @@ switch branches or modify the user's checkout unless asked.
 
 ## 1. Pin the target
 
-- PR: `gh pr view <n> --json title,body,headRefName,headRefOid,baseRefName,isDraft`.
-  Branch: `git fetch origin develop`, then `<base>` = `origin/develop`, `<head>` = `git rev-parse <branch>`.
-- Record `<head>` (SHA). Get the diff once (`gh pr diff <n>` or `git diff <base>...<head>`) and reuse
-  it. Every claim in the report is about `<head>`.
+- PR: `gh pr view <n> --json title,body,headRefName,headRefOid,baseRefName,isDraft`, record
+  `<head>` = `headRefOid`, then `git fetch origin <baseRefName> pull/<n>/head`; `<base>` = `origin/<baseRefName>`.
+  Branch: `git fetch origin develop`; `<base>` = `origin/develop`, `<head>` = `git rev-parse <branch>`.
+- Take the diff from the SHA, never from the PR number: `git diff <base>...<head>`. Reuse it.
+  Every claim in the report is about `<head>`.
+- After gathering PR evidence (body, checks), re-run `gh pr view <n> --json headRefOid`. If it
+  moved, say so and keep reporting on `<head>`; PR-level evidence from after the push is not about it.
 
 ## 2. Merge gates
 
@@ -45,8 +48,10 @@ Severity: **HIGH** (wrong results, UB, weakened test, failing hard gate), **MED*
 
 ## 5. Report
 
-1. Verdict: *ready*, *ready after fixes* or *not ready*, plus one sentence. Readiness requires every
-   hard gate PASS. If any gate is UNAVAILABLE, say "ready pending <gate>".
+1. Verdict, plus one sentence. Failures take precedence:
+   - any hard gate FAIL or HIGH finding: *not ready*; other findings to fix: *ready after fixes*;
+   - otherwise, if a hard gate is UNAVAILABLE: *readiness unverified (<gates>)*;
+   - *ready* only when every hard gate is PASS or N/A.
 2. Gate table at `<head>`.
 3. Findings, most severe first: `file:line — [severity] claim — suggested fix`.
 4. Open questions for the author.
