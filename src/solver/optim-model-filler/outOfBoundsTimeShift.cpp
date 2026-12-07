@@ -19,7 +19,10 @@ namespace
 {
 // Results of one top-level check, by (node, component, time step). Nested time-sums would
 // otherwise rescan their body for every index of their window (multiplicative cost).
-using Memo = std::map<std::tuple<const Expressions::Nodes::Node*, const void*, unsigned>, bool>;
+using Memo = std::map<std::tuple<const Expressions::Nodes::Node*,
+                                 const ModelerStudy::SystemModel::Component*,
+                                 unsigned>,
+                      bool>;
 
 bool check(const Expressions::Nodes::Node* node,
            unsigned timeStep,
@@ -190,9 +193,7 @@ bool check(const Expressions::Nodes::Node* node,
     {
         return false;
     }
-    const auto key = std::make_tuple(node,
-                                     static_cast<const void*>(&evalVisitor.component()),
-                                     timeStep);
+    const auto key = std::make_tuple(node, &evalVisitor.component(), timeStep);
     if (const auto it = memo.find(key); it != memo.end())
     {
         return it->second;
