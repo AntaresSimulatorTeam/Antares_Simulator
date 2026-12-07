@@ -182,8 +182,7 @@ void LinkCapacityFiller::addComponentPortContributionToLinkCapacity(
          ++localIndex)
     {
         const int pdt = static_cast<int>(localIndex - ctx.getLocalFirstTimeStep());
-        const auto hourSuffix = fmt::format("::hour<{}>",
-                                            pdt + problemeHebdo_->weekInTheYear * 168);
+        const auto hourSuffix = fmt::format("::hour<{}>", ctx.getGlobalFirstTimeStep() + pdt);
 
         enforceNonnegativeCapacity(pb_,
                                    directExpression[pdt],
