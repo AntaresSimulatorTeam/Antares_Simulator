@@ -32,10 +32,12 @@ void updateValidHours(std::set<unsigned>& validHours,
                       const IStorageForRemix& storage,
                       const std::vector<double>& UnsupEinit)
 {
-    std::erase_if(
-      validHours,
-      [&](int h)
-      { return storage.initWithdrawal()[h] + storage.initInjection()[h] + UnsupEinit[h] <= eps; });
+    auto isInactive = [&](unsigned h)
+    {
+        const double storageFlow = storage.initWithdrawal()[h] + storage.initInjection()[h];
+        return storageFlow + UnsupEinit[h] <= eps;
+    };
+    std::erase_if(validHours, isInactive);
 }
 
 double computeExchange(const unsigned hourOfMinGen,
