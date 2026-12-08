@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.14) # FetchContent_MakeAvailable
+cmake_minimum_required(VERSION 3.24) # LINK_LIBRARY generator expression (WHOLE_ARCHIVE)
 
 # Version
 set(ANTARES_VERSION_HI 10)
