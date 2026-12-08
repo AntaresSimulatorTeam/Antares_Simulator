@@ -219,14 +219,15 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeShiftNode* node)
 {
     auto expression = dispatch(node->left());
+
+    checkForbiddenInTimeArgument(node->right(), node);
+
     if (expression.isConstant())
     {
         return expression;
     }
     Expressions::Visitors::PrintVisitor printVisitor;
-    ForbidNodes::ForbiddenNodesVisitor checker(ForbidNodes::forbiddenInTimeSumBounds,
-                                               printVisitor.dispatch(node));
-    checker.dispatch(node->right());
+
     // it must be single value:  expression[IHaveTobeEvaluatedAsSingleValue]
     const auto timeIndex = static_cast<int>(evalVisitor_.dispatch(node->right()).valueAsDouble());
     expression.rotate(timeIndex);
@@ -237,14 +238,14 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
 {
     auto expression = dispatch(node->left());
 
+    checkForbiddenInTimeArgument(node->right(), node);
+
     if (expression.isConstant())
     {
         return expression;
     }
     Expressions::Visitors::PrintVisitor printVisitor;
-    ForbidNodes::ForbiddenNodesVisitor checker(ForbidNodes::forbiddenInTimeSumBounds,
-                                               printVisitor.dispatch(node));
-    checker.dispatch(node->right());
+
     // it must be single value:  expression[IHaveTobeEvaluatedAsSingleValue]
     const auto timeIndex = static_cast<int>(evalVisitor_.dispatch(node->right()).valueAsDouble());
 
@@ -264,14 +265,8 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
 {
     auto expression = dispatch(node->expression());
 
-    Expressions::Visitors::PrintVisitor printVisitor;
-    ForbidNodes::ForbiddenNodesVisitor fromChecker(ForbidNodes::forbiddenInTimeSumBounds,
-                                                   printVisitor.dispatch(node));
-    fromChecker.dispatch(node->from());
-
-    ForbidNodes::ForbiddenNodesVisitor toChecker(ForbidNodes::forbiddenInTimeSumBounds,
-                                                 printVisitor.dispatch(node));
-    toChecker.dispatch(node->to());
+    checkForbiddenInTimeArgument(node->from(), node);
+    checkForbiddenInTimeArgument(node->to(), node);
     Visitors::VariabilityVisitor variabilityVisitor(optimEntityContainer_, component_);
 
     // Variability checks are independent of the local timestep (AST is immutable,
@@ -481,6 +476,15 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Fu
     default:
         throw std::runtime_error("Function " + node->typeToString() + " is not implemented.");
     }
+}
+
+void ReadLinearExpressionVisitor::checkForbiddenInTimeArgument(const Nodes::Node* argument,
+                                                               const Nodes::Node* parent)
+{
+    Expressions::Visitors::PrintVisitor printVisitor;
+    std::string exprStr = printVisitor.dispatch(parent);
+    ForbidNodes::ForbiddenNodesVisitor checker(ForbidNodes::forbiddenInTimeArguments, exprStr);
+    checker.dispatch(argument);
 }
 
 } // Namespace Antares::LinearProblem
