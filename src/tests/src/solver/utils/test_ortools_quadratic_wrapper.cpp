@@ -292,7 +292,8 @@ private:
 
 BOOST_AUTO_TEST_CASE(input_params_are_applied_while_solving_a_QP_with_mathopt)
 {
-    // Test strategy : capture the solvers logs, and find trace proving that parameters were applied.
+    // Test strategy : capture the solvers logs, and find trace proving that parameters were
+    // applied.
     // -------------
 
     std::string solverParameters = "threads: 2 enable_output: true";

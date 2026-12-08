@@ -62,8 +62,9 @@ BOOST_AUTO_TEST_CASE(parses_generic_and_solver_specific_parameters)
 BOOST_AUTO_TEST_CASE(threads_arg_is_taken_into_account)
 {
     const std::string input = "threads: 2";
-    const std::string expected_unparsed_args = "threads: 2 gscip { } gurobi { } glop { } cp_sat { } "
-                                        "pdlp { } glpk { } highs { } xpress { }";
+    const std::string expected_unparsed_args = "threads: 2 gscip { } gurobi { } glop { } cp_sat { "
+                                               "} "
+                                               "pdlp { } glpk { } highs { } xpress { }";
 
     BOOST_CHECK_EQUAL(AbslUnparseFlag(extractQPparams(input)), expected_unparsed_args);
 }
@@ -71,16 +72,18 @@ BOOST_AUTO_TEST_CASE(threads_arg_is_taken_into_account)
 BOOST_AUTO_TEST_CASE(presolve_arg_is_taken_into_account)
 {
     const std::string input = "presolve: EMPHASIS_HIGH";
-    const std::string expected_unparsed_args = "presolve: EMPHASIS_HIGH gscip { } gurobi { } glop { } cp_sat { } "
-                                        "pdlp { } glpk { } highs { } xpress { }";
+    const std::string expected_unparsed_args = "presolve: EMPHASIS_HIGH gscip { } gurobi { } glop "
+                                               "{ } cp_sat { } "
+                                               "pdlp { } glpk { } highs { } xpress { }";
     BOOST_CHECK_EQUAL(AbslUnparseFlag(extractQPparams(input)), expected_unparsed_args);
 }
 
 BOOST_AUTO_TEST_CASE(iteration_limit_arg_is_taken_into_account)
 {
     const std::string input = "iteration_limit: 10";
-    const std::string expected_unparsed_args = "iteration_limit: 10 gscip { } gurobi { } glop { } cp_sat { } "
-                                              "pdlp { } glpk { } highs { } xpress { }";
+    const std::string expected_unparsed_args = "iteration_limit: 10 gscip { } gurobi { } glop { } "
+                                               "cp_sat { } "
+                                               "pdlp { } glpk { } highs { } xpress { }";
     BOOST_CHECK_EQUAL(AbslUnparseFlag(extractQPparams(input)), expected_unparsed_args);
 }
 
