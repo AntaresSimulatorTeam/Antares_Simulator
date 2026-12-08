@@ -7,6 +7,25 @@ hide:
 
 **Executable**: antares-solver
 
+## Using jemalloc on Linux
+
+For Linux simulations, we recommend installing and using [jemalloc](https://jemalloc.net/), an alternative memory allocator that can improve performance and reduce memory fragmentation. The benefit depends on the study and system.
+
+On Ubuntu, install the runtime library with:
+
+```bash
+sudo apt update
+sudo apt install libjemalloc2
+```
+
+On other Linux distributions, install the jemalloc runtime library from the appropriate package repository. Then preload it when launching the solver:
+
+```bash
+LD_PRELOAD=libjemalloc.so.2 antares-solver -i /path/to/study
+```
+
+This applies jemalloc to that invocation. If the library is not in the dynamic linker's search path, replace `libjemalloc.so.2` with its full installed path. You can locate registered libraries with `ldconfig -p | grep jemalloc`.
+
 ## Simulation
 
 | command                             | usage                                                                                                                                                                                               |
