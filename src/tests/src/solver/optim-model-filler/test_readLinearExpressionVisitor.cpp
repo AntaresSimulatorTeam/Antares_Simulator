@@ -391,8 +391,8 @@ BOOST_FIXTURE_TEST_CASE(visit_timeSum_with_time_dependent_fixed_bound_throws,
     Node* sum = create<TimeSumNode>(from, to, create<LiteralNode>(1.));
 
     BOOST_CHECK_EXCEPTION(visitor().dispatch(sum),
-                          Antares::Error::InvalidArgumentError,
-                          containsMessage("A sum bound must be fixed in time in 'var1'."));
+                          Antares::Error::LoadingError,
+                          containsMessage("'VariableNode' is not allowed"));
 }
 
 BOOST_FIXTURE_TEST_CASE(visit_timeSum_with_time_dependent_moving_bound_throws,
@@ -403,8 +403,8 @@ BOOST_FIXTURE_TEST_CASE(visit_timeSum_with_time_dependent_moving_bound_throws,
     Node* sum = create<TimeSumNode>(from, to, create<LiteralNode>(1.));
 
     BOOST_CHECK_EXCEPTION(visitor().dispatch(sum),
-                          Antares::Error::InvalidArgumentError,
-                          containsMessage("A sum bound must be fixed in time in 't+var1'."));
+                          Antares::Error::LoadingError,
+                          containsMessage("'VariableNode' is not allowed"));
 }
 
 BOOST_FIXTURE_TEST_CASE(visit_AllTimeSum, VisitorFixture<ReadLinearExpressionVisitor>)
