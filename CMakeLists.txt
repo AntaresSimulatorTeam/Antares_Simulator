@@ -278,6 +278,7 @@ unset(_ortools_prefix)
 unset(_lib_dirs)
 
 find_package(ortools)
+
 if (NOT ortools_FOUND OR BUILD_ORTOOLS)
     message(STATUS "OR-Tools tag ${ORTOOLS_TAG}")
     FetchContent_Declare(ortools-rte
@@ -305,6 +306,18 @@ if (NOT ortools_FOUND OR BUILD_ORTOOLS)
 
     FetchContent_MakeAvailable(ortools-rte)
 endif ()
+
+# OR-Tools MPSolver backends register themselves through static initializers.
+# When OR-Tools is a static archive, the linker can discard those registration
+# objects unless the archive is linked whole. Use CMake's WHOLE_ARCHIVE feature
+# where available; it is a no-op for shared libraries.
+get_target_property(_ortools_target_type ortools::ortools TYPE)
+if (_ortools_target_type STREQUAL "STATIC_LIBRARY" AND CMAKE_VERSION VERSION_GREATER_EQUAL "3.24")
+    set(ANTARES_ORTOOLS_TARGET "$<LINK_LIBRARY:WHOLE_ARCHIVE,ortools::ortools>")
+else ()
+    set(ANTARES_ORTOOLS_TARGET ortools::ortools)
+endif ()
+unset(_ortools_target_type)
 
 find_package(minizip-ng QUIET)
 if (minizip-ng_FOUND)

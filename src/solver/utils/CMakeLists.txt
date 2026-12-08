@@ -24,7 +24,7 @@ if (NOT MSVC)
 endif ()
 target_link_libraries(utils
         PUBLIC
-        ortools::ortools
+        ${ANTARES_ORTOOLS_TARGET}
         sirius_solver
         Antares::study
         Antares::result_writer
