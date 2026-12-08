@@ -4,8 +4,10 @@
 #define WIN32_LEAN_AND_MEAN
 
 #include <cmath>
+#include <iostream>
 #include <ortools/math_opt/cpp/math_opt.h>
 #include <pi_constantes_externes.h>
+#include <sstream>
 #include <unit_test_utils.h>
 
 #include <boost/test/unit_test.hpp>
@@ -269,6 +271,44 @@ BOOST_AUTO_TEST_CASE(simple_qp_with_text_proto_parameters)
     solve();
     BOOST_CHECK_EQUAL(OUI_PI, problemeAResoudre.ExistenceDUneSolution);
     checkPrimalSolution({0.25});
+}
+
+class CaptureStdout
+{
+public:
+    CaptureStdout(std::ostringstream& output):
+        previous_(std::cout.rdbuf(output.rdbuf()))
+    {
+    }
+
+    ~CaptureStdout()
+    {
+        std::cout.rdbuf(previous_);
+    }
+
+private:
+    std::streambuf* previous_;
+};
+
+BOOST_AUTO_TEST_CASE(input_params_are_applied_while_solving_a_QP_with_mathopt)
+{
+    // Test strategy : capture the solvers logs, and find trace proving that parameters were applied.
+    // -------------
+
+    std::string solverParameters = "threads: 2 enable_output: true";
+    options.solverParameters = Antares::Optimization::extractQPparams(solverParameters);
+    addVar("x", 0, 1, -0.5, 1);
+    addVar("y", 0, 1, -0.5, 1);
+
+    std::ostringstream out;
+    CaptureStdout capture(out); // Will redirect std::cout into out until end of this scope
+    solve();
+    std::string output = out.str();
+
+    // We're not interested in the correct resolution of the QP, we want to check
+    // that the solver parameters were applied.
+    BOOST_REQUIRE_EQUAL(OUI_PI, problemeAResoudre.ExistenceDUneSolution);
+    BOOST_CHECK(output.find("\nnum_threads: 2\n") != std::string::npos);
 }
 
 BOOST_AUTO_TEST_CASE(simple_qp_one_var_fixed)
