@@ -108,6 +108,9 @@ toc_depth: 2
 * Remove unused code from matrix class (#3953)
 * Add python script to save SonarQube issues to CSV (#3942)
 * Cache vcpkg assets during release to prevent URL rot (#3885)
+* Bump OR-Tools to v9.15-rte1.0 (HiGHS 1.10 -> 1.12, Abseil lts_20250814). OR-Tools now registers its solvers
+  through static initializers, so `libortools.a` is linked whole (`WHOLE_ARCHIVE`); the minimum CMake version is
+  now 3.24. The sanitizer preset defines `NDEBUG_SANITIZER` to stay ABI-compatible with the prebuilt Abseil (#4105)
 
 #### CI
 
