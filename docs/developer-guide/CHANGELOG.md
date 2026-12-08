@@ -115,6 +115,14 @@ toc_depth: 2
 * Bump actions/cache, actions/checkout and Sonar scanner (#3721, #3741, #3771)
 * Bump SonarSource/sonarqube-scan-action (#3952)
 
+### 10.2.2
+
+#### For developers
+
+* Bump OR-Tools to v9.15-rte1.0 (HiGHS 1.10 -> 1.12, Abseil lts_20250814). OR-Tools now registers its solvers
+  through static initializers, so `libortools.a` is linked whole (`WHOLE_ARCHIVE`); the minimum CMake version is
+  now 3.30. The sanitizer preset defines `NDEBUG_SANITIZER` to stay ABI-compatible with the prebuilt Abseil (#4105)
+
 ## Branch 10.1.x
 
 ### 10.1.1
