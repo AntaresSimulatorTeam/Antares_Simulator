@@ -136,7 +136,7 @@ static ForbiddenNodes ForbidNonLinearNodes()
     return f;
 }
 
-ForbiddenNodes ForbidNodesInTimeSumBounds()
+ForbiddenNodes ForbiddenInTimeArguments()
 {
     ForbiddenNodes f;
     f.forbidGlobally<VariableNode>();
@@ -147,7 +147,7 @@ ForbiddenNodes ForbidNodesInTimeSumBounds()
     return f;
 }
 
-const ForbiddenNodes forbiddenInTimeSumBounds = ForbidNodesInTimeSumBounds();
+const ForbiddenNodes forbiddenInTimeArguments = ForbiddenInTimeArguments();
 const ForbiddenNodes forbiddenInConstraint = ForbidNodesInConstraint();
 const ForbiddenNodes forbiddenInBindingConstraint = ForbidNodesInBindingConstraint();
 const ForbiddenNodes forbiddenInVariableBounds = ForbidNodesInVariableBounds();

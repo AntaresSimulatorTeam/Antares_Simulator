@@ -218,6 +218,8 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(
 
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeShiftNode* node)
 {
+    checkForbiddenInTimeArgument(node->right(), node);
+
     auto expression = dispatch(node->left());
     const auto timeShift = Visitors::resolveTimeShift(node->right(), evalVisitor_);
     if (expression.isConstant())
@@ -230,6 +232,8 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
 
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeIndexNode* node)
 {
+    checkForbiddenInTimeArgument(node->right(), node);
+
     auto expression = dispatch(node->left());
     Visitors::VariabilityVisitor variabilityVisitor(optimEntityContainer_, component_);
     const auto timeIndex = Antares::Expressions::Visitors::resolveTimeIndex(node->right(),
@@ -257,14 +261,8 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
 {
     auto expression = dispatch(node->expression());
 
-    Expressions::Visitors::PrintVisitor printVisitor;
-    ForbidNodes::ForbiddenNodesVisitor fromChecker(ForbidNodes::forbiddenInTimeSumBounds,
-                                                   printVisitor.dispatch(node));
-    fromChecker.dispatch(node->from());
-
-    ForbidNodes::ForbiddenNodesVisitor toChecker(ForbidNodes::forbiddenInTimeSumBounds,
-                                                 printVisitor.dispatch(node));
-    toChecker.dispatch(node->to());
+    checkForbiddenInTimeArgument(node->from(), node);
+    checkForbiddenInTimeArgument(node->to(), node);
     Visitors::VariabilityVisitor variabilityVisitor(optimEntityContainer_, component_);
 
     // Variability checks are independent of the local timestep (AST is immutable,
@@ -481,6 +479,15 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Fu
     default:
         throw std::runtime_error("Function " + node->typeToString() + " is not implemented.");
     }
+}
+
+void ReadLinearExpressionVisitor::checkForbiddenInTimeArgument(const Nodes::Node* argument,
+                                                               const Nodes::Node* parent)
+{
+    Expressions::Visitors::PrintVisitor printVisitor;
+    std::string exprStr = printVisitor.dispatch(parent);
+    ForbidNodes::ForbiddenNodesVisitor checker(ForbidNodes::forbiddenInTimeArguments, exprStr);
+    checker.dispatch(argument);
 }
 
 } // Namespace Antares::LinearProblem
