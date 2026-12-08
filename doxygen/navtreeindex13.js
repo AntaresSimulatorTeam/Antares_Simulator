@@ -1,5 +1,7 @@
 var NAVTREEINDEX13 =
 {
+"classAntares_1_1Logs_1_1Logger.html#a00d581c7dcbece1453ca53fa786d7395":[9,0,0,10,5,22],
+"classAntares_1_1Logs_1_1Logger.html#a01494953c82fa864a84f71a1f2848c6f":[9,0,0,10,5,19],
 "classAntares_1_1Logs_1_1Logger.html#a0674ab79ad69b80aa20fb87d33d84cbb":[9,0,0,10,5,9],
 "classAntares_1_1Logs_1_1Logger.html#a1c5116500b859b3d690ba5121c40e9cf":[9,0,0,10,5,16],
 "classAntares_1_1Logs_1_1Logger.html#a258afa7a8c9dc3d4aa49d1e8c57888c2":[9,0,0,10,5,8],
@@ -247,7 +249,5 @@ var NAVTREEINDEX13 =
 "classAntares_1_1ModelerStudy_1_1SystemModel_1_1Variable.html#abee167f8a6a0a73f461ca7f4ec22a13b":[9,0,0,12,0,27,4],
 "classAntares_1_1ModelerStudy_1_1SystemModel_1_1Variable.html#adc1cbd449c8b7e8baee1fb7aca1a8a90":[9,0,0,12,0,27,0],
 "classAntares_1_1ModelerStudy_1_1SystemModel_1_1Variable.html#afc648bcb48c6699fba1d8e60abe4beb9":[9,0,0,12,0,27,7],
-"classAntares_1_1Optimization_1_1BasisStatus.html":[9,0,0,13,34],
-"classAntares_1_1Optimization_1_1BasisStatus.html#a0fb6dce3a44b66c6a956f07443eed4a4":[9,0,0,13,34,10],
-"classAntares_1_1Optimization_1_1BasisStatus.html#a21a4c93d32d00b804ee043465c87d67b":[9,0,0,13,34,3]
+"classAntares_1_1Optimization_1_1BasisStatus.html":[9,0,0,13,34]
 };

@@ -1,5 +1,7 @@
 var NAVTREEINDEX39 =
 {
+"structAntares_1_1Solver_1_1Implementation_1_1NameMemo.html#a8436a11217c10847153e8df71d0c66fd":[9,0,0,14,2,2,3],
+"structAntares_1_1Solver_1_1Implementation_1_1NameMemo.html#ad26873407d9e666726a09e94b5e243b5":[9,0,0,14,2,2,2],
 "structAntares_1_1Solver_1_1Implementation_1_1Tag.html":[9,0,0,14,2,4],
 "structAntares_1_1Solver_1_1Implementation_1_1Tag.html#aec5f1683a9df9e9ef8e2f0d761f97464":[9,0,0,14,2,4,0],
 "structAntares_1_1Solver_1_1Implementation_1_1Tag.html#af5489e9c3e5c40cff840fa6c1b3f886e":[9,0,0,14,2,4,1],
@@ -247,7 +249,5 @@ var NAVTREEINDEX39 =
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1PriceCSRTraits.html":[9,0,0,14,7,5,79],
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1PriceCSRTraits.html#ad4ac2ee24c0a52d6ed5383da2d01da90":[9,0,0,14,7,5,79,0],
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1PriceTraits.html":[9,0,0,14,7,5,78],
-"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1PriceTraits.html#a5aec729a71c87d32023d9d869c35ebff":[9,0,0,14,7,5,78,0],
-"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1ProductionByDispatchablePlantTraits.html":[9,0,0,14,7,5,80],
-"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1ProductionByDispatchablePlantTraits.html#a2963824f5faeba5624add1c68ee0dbb5":[9,0,0,14,7,5,80,0]
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1PriceTraits.html#a5aec729a71c87d32023d9d869c35ebff":[9,0,0,14,7,5,78,0]
 };

@@ -1,5 +1,7 @@
 var NAVTREEINDEX45 =
 {
+"structReadFromStreamFixture.html#a174881c735483f79d4815a6ee9ca71f9":[9,0,283,0],
+"structReadFromStreamFixture.html#a6afec8190d9ff27d3688a4f090896cb0":[9,0,283,2],
 "structReadFromStreamFixture.html#acf49541a9227580a2309079deae1a55e":[9,0,283,3],
 "structRegistryHolder.html":[9,0,284],
 "structRegistryHolder.html#a4e2ef83e1dfa5d221f0758d286afa697":[9,0,284,0],
@@ -141,8 +143,8 @@ var NAVTREEINDEX45 =
 "structStudyFixture.html#a7bb40e5d558cca55d2e8635fb9b8741c":[9,0,351,5],
 "structStudyFixture.html#a7f9294e12e51c105bfe982bcc69ec640":[9,0,351,12],
 "structStudyFixture.html#a9833119d966e476890849b374047fd57":[9,0,351,2],
-"structStudyFixture.html#a9833119d966e476890849b374047fd57":[9,0,351,0],
 "structStudyFixture.html#a9833119d966e476890849b374047fd57":[9,0,351,1],
+"structStudyFixture.html#a9833119d966e476890849b374047fd57":[9,0,351,0],
 "structStudyFixture.html#ad030b15ed14595081f9c90fb6f7c2049":[9,0,351,8],
 "structStudyFixture.html#ae65400ddc7129fa01c5ae1ae44a6e00f":[9,0,351,10],
 "structStudyFixture.html#aebfb8a290fdbc5cc45b4fa56787601a9":[9,0,351,11],
@@ -247,7 +249,5 @@ var NAVTREEINDEX45 =
 "structThermalClusterStudy.html#ad2c4255ecfc81682e4bf91a1e29b9236":[9,0,375,0],
 "structThermalIniFile.html":[9,0,376],
 "structThermalIniFile.html#a9cba95ab54fac815086912410ff26c4b":[9,0,376,1],
-"structThermalIniFile.html#acddaaf01d02bb5b40973961f81909016":[9,0,376,0],
-"structThrowOnSerialization.html":[9,0,379],
-"structThrowOnSerialization.html#a6790b2916c0f26672cd7136a9b97b51c":[9,0,379,0]
+"structThermalIniFile.html#acddaaf01d02bb5b40973961f81909016":[9,0,376,0]
 };

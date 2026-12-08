@@ -1,5 +1,7 @@
 var NAVTREEINDEX35 =
 {
+"public_8h_source.html":[10,0,0,8,7,0,0,0,1],
+"pumping_8h.html#a95e9c65467d359c506aef50d589b11ca":[8,0,0,17,9,5,145],
 "pumping_8h_source.html":[10,0,0,8,11,0,0,0,0,3,43],
 "rampingCostByDispatchablePlant_8h.html#aed23186e27ded170686ccdb4bdba8e82":[8,0,0,17,9,5,147],
 "rampingCostByDispatchablePlant_8h_source.html":[10,0,0,8,11,0,0,0,0,3,44],
@@ -247,7 +249,5 @@ var NAVTREEINDEX35 =
 "solver__steps_8py.html#a18aea41272dce0ddc5568f9c22cb4757":[8,0,32,42],
 "solver__steps_8py.html#a1993d6a31431e8777ffa65f381773acd":[8,0,32,44],
 "solver__steps_8py.html#a1faaccefe98f3ddbcf15b1d174491f39":[8,0,32,53],
-"solver__steps_8py.html#a2353292c063ffecd73d66bd7c4cdc5aa":[8,0,32,41],
-"solver__steps_8py.html#a247d486039168403702b5fa242528cb9":[8,0,32,66],
-"solver__steps_8py.html#a248d32cc87fa83837d240226e387be8c":[8,0,32,11]
+"solver__steps_8py.html#a2353292c063ffecd73d66bd7c4cdc5aa":[8,0,32,41]
 };

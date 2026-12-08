@@ -1,5 +1,7 @@
 var NAVTREEINDEX24 =
 {
+"classIntegerIndex.html#a2c5129e7b4eac2797c4d5ed8a8fd1b31":[9,0,169,3],
+"classIntegerIndex.html#a802a9e9d77c9a1be64cf0787c91117fa":[9,0,169,2],
 "classIntegerIndex.html#ad80d8fab2ee90b340cf59f58a47a2f89":[9,0,169,1],
 "classIntoUTF8ArgsTranslator.html":[9,0,170],
 "classIntoUTF8ArgsTranslator.html#a7302a9a557582c61fc43b92c22375397":[9,0,170,1],
@@ -247,7 +249,5 @@ var NAVTREEINDEX24 =
 "classOutput.html#a615d81539204d3afc08821ba51e8f680":[9,0,243,13],
 "classOutput.html#a61dab4968841d901bca7a05d87f8fa91":[9,0,243,1],
 "classOutput.html#a7f552bdef898ee8809a6a99feb4c2b8c":[9,0,243,4],
-"classOutput.html#a898695599af1cae2648c9c8f7abaf4d6":[9,0,243,3],
-"classOutput.html#a976f2b6cb1d3aa9d7d94329805c3e152":[9,0,243,9],
-"classOutput.html#abb611fd046cc1dc3e0b36d5afed4e9f4":[9,0,243,6]
+"classOutput.html#a898695599af1cae2648c9c8f7abaf4d6":[9,0,243,3]
 };
