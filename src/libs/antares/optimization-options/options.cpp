@@ -3,6 +3,8 @@
 
 #include "antares/optimization-options/options.h"
 
+#include "antares/optimization-options/extract_QP_params.h"
+
 using namespace operations_research::math_opt;
 
 namespace Antares::Optimization

@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: MPL-2.0
 
 #pragma once
+#include <ortools/math_opt/cpp/parameters.h>
 #include <string>
-
-#include "antares/optimization-options/extract_QP_params.h"
 
 namespace Antares::Optimization
 {
