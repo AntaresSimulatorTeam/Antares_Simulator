@@ -243,12 +243,6 @@ void Application::readDataForTheStudy(Data::StudyLoadOptions& options)
 
     Antares::Solver::initializeSignalHandlers(resultWriter);
 
-    // Name of the simulation (again, if the value has been overwritten)
-    if (!pSettings.simulationName.empty())
-    {
-        study.simulationName = pSettings.simulationName;
-    }
-
     logs.info();
 
     if (pSettings.outputSelection == Antares::Data::OutputSelection::None)

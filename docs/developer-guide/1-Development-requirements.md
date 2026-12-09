@@ -49,7 +49,7 @@ The compilation of *Antares Simulator* requires C++17 support.
 
 ## CMake version
 --------------------
-CMake 3.x must be used.
+CMake 3.30 or newer must be used.
 
 === "Windows"
 

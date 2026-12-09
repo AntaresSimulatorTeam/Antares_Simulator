@@ -138,6 +138,27 @@ BOOST_AUTO_TEST_CASE(thermal_capacity_connection_should_have_exactly_one_field)
     BOOST_REQUIRE_THROW(parse(yaml), InputError);
 }
 
+BOOST_AUTO_TEST_CASE(link_capacity_connection_should_have_both_fields)
+{
+    const auto yaml = library({.portTypes = R"(
+        - id: capacity_port
+          fields:
+            - id: capacity_direct
+          link-capacity-connection:
+            capacity-direct-field: capacity_direct)"});
+    BOOST_REQUIRE_THROW(parse(yaml), InputError);
+}
+
+BOOST_AUTO_TEST_CASE(link_capacity_connection_empty_block_is_rejected)
+{
+    const auto yaml = library({.portTypes = R"(
+        - id: capacity_port
+          fields:
+            - id: capacity_direct
+          link-capacity-connection: {})"});
+    BOOST_REQUIRE_THROW(parse(yaml), InputError);
+}
+
 BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_missing_keys_and_tree)
 {
     const auto node = YAML::Load("a: 1\nc: 3\n");
@@ -247,6 +268,30 @@ BOOST_AUTO_TEST_CASE(port_types_with_empty_thermal_capacity_connection_field)
           thermal-capacity-connection:
             capacity-field:)");
     BOOST_CHECK_EQUAL(portType.thermal_capacity_connection_field, "");
+}
+
+BOOST_AUTO_TEST_CASE(port_types_with_link_capacity_connection_properly_parsed)
+{
+    const auto portType = parseSinglePortType(R"(
+        - id: link_capacity_port
+          fields:
+            - id: capacity_direct
+            - id: capacity_indirect
+          link-capacity-connection:
+            capacity-direct-field: capacity_direct
+            capacity-indirect-field: capacity_indirect)");
+    BOOST_CHECK_EQUAL(portType.link_capacity_connection_direct_field, "capacity_direct");
+    BOOST_CHECK_EQUAL(portType.link_capacity_connection_indirect_field, "capacity_indirect");
+}
+
+BOOST_AUTO_TEST_CASE(port_type_without_link_capacity_connection_has_empty_fields)
+{
+    const auto portType = parseSinglePortType(R"(
+        - id: plain_port
+          fields:
+            - id: f)");
+    BOOST_CHECK_EQUAL(portType.link_capacity_connection_direct_field, "");
+    BOOST_CHECK_EQUAL(portType.link_capacity_connection_indirect_field, "");
 }
 
 struct AreaConnectionCase
