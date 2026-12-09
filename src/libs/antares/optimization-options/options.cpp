@@ -9,11 +9,11 @@ using namespace operations_research::math_opt;
 
 namespace Antares::Optimization
 {
-const std::string nullParameter = SolveParameters{}.Proto().SerializeAsString();
+static const std::string noParameter = SolveParameters{}.Proto().SerializeAsString();
 
 bool QuadraticOptimOptions::hasSolverParameters() const
 {
-    return solverParameters.Proto().SerializeAsString() != nullParameter;
+    return solverParameters.Proto().SerializeAsString() != noParameter;
 }
 
 void OptimizationOptions::initializeWith(const CmdLineOptimOptions& cmdLineOptimOptions)
