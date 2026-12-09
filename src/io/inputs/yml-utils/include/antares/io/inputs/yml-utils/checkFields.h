@@ -24,13 +24,15 @@ struct ExpectedField
     bool required = false;
     std::vector<ExpectedField> children = {};
     Shape shape = Shape::Sequence;
+    bool allowNull = false;
 };
 
 /// Validates maps and sequence entries recursively before decoding. Throws InputError containing
-/// unknown fields, missing fields, null required IDs, duplicated fields, and invalid mappings.
-/// Fields with children accept a map or sequence of maps unless shape is Shape::Map. Optional null
-/// collections are treated as absent, but explicit mappings cannot be null. Value conversion is
-/// left to the decoders, so malformed values cannot hide field errors elsewhere in the document.
+/// unknown fields, missing fields, null required IDs, duplicated fields, and invalid shapes.
+/// Fields with children must have the declared shape; sequences contain maps. Optional null
+/// sequences are treated as absent. Optional maps may also permit null using allowNull.
+/// Shapes of fields without children are not validated. Value conversion is left to the decoders,
+/// so malformed values cannot hide field errors elsewhere in the document.
 /// The diagnostic path is explicit; validation does not modify the document or its YAML tags.
 /// Function checkFields takes a node and accepts multiple top-level expected fields (prebuilt
 /// list).

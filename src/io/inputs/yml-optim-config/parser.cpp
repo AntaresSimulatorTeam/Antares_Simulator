@@ -30,7 +30,7 @@ const std::vector<ExpectedField> optimConfigFields = {
      {{"constraints", false, {{"id", true}, {"mode"}}}},
      Shape::Map}}},
   {"resolution-mode"},
-  {"scenario-scope", false, {{"include"}, {"exclude"}}}};
+  {"scenario-scope", false, {{"include"}, {"exclude"}}, Shape::Map, true}};
 } // namespace
 
 OptimConfig Parser::parse(const std::string& content)

@@ -796,20 +796,78 @@ children:
       });
 }
 
-BOOST_AUTO_TEST_CASE(sequence_fields_accept_maps_and_validate_their_fields)
+BOOST_AUTO_TEST_CASE(sequence_fields_require_sequences)
 {
     const std::vector<ExpectedField> expected_fields{
       {"children", false, {{"id", true}, {"value", true}}}};
 
-    std::string yaml_content = R"(children: {id: child, value: 1})";
-    const auto validNode = YAML::Load(yaml_content);
-    BOOST_CHECK_NO_THROW(checkFields(validNode, expected_fields, "root"));
+    for (const auto* value: {"{id: child, value: 1}", "{id: child}", "scalar"})
+    {
+        BOOST_TEST_CONTEXT(value)
+        {
+            const auto node = YAML::Load(std::string("children: ") + value);
+            BOOST_CHECK_EXCEPTION(checkFields(node, expected_fields, "root"),
+                                  InputError,
+                                  containsMessage("expected a YAML sequence in 'root/children'"));
+        }
+    }
 
-    yaml_content = R"(children: {id: child})";
-    const auto invalidNode = YAML::Load(yaml_content);
-    BOOST_CHECK_EXCEPTION(checkFields(invalidNode, expected_fields, "root"),
+    const auto validNode = YAML::Load("children: [{id: child, value: 1}]");
+    BOOST_CHECK_NO_THROW(checkFields(validNode, expected_fields, "root"));
+}
+
+BOOST_AUTO_TEST_CASE(container_shape_errors_do_not_hide_sibling_field_errors)
+{
+    const auto node = YAML::Load(R"(
+children: {unexpected: ignored}
+mapping: []
+other:
+  - {}
+value: [not, a, scalar]
+)");
+    const std::vector<ExpectedField> fields{{"children", false, {{"id", true}}},
+                                            {"mapping", false, {{"id", true}}, Shape::Map},
+                                            {"other", false, {{"id", true}}},
+                                            {"value"}};
+
+    BOOST_CHECK_EXCEPTION(checkFields(node, fields, "root"),
                           InputError,
-                          containsMessage("Missing field: value"));
+                          [](const InputError& e)
+                          {
+                              const std::string message = e.what();
+                              BOOST_CHECK(message.find("Line 2: expected a YAML sequence in "
+                                                       "'root/children'.")
+                                          != std::string::npos);
+                              BOOST_CHECK(message.find("Line 3: expected a YAML mapping in "
+                                                       "'root/mapping'.")
+                                          != std::string::npos);
+                              BOOST_CHECK(message.find("Missing field: id") != std::string::npos);
+                              BOOST_CHECK(message.find("Unrecognised field: unexpected")
+                                          == std::string::npos);
+                              BOOST_CHECK(message.find("root/value") == std::string::npos);
+                              return true;
+                          });
+}
+
+BOOST_AUTO_TEST_CASE(parser_sequence_fields_reject_maps)
+{
+    BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse("library: {id: lib, models: {id: m}}"),
+                          InputError,
+                          containsMessage("expected a YAML sequence in 'library/models'"));
+    BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse("system: {components: {id: c, model: lib.m}}",
+                                                    ""),
+                          InputError,
+                          containsMessage("expected a YAML sequence in 'system/components'"));
+    BOOST_CHECK_EXCEPTION(YmlOptimConfig::Parser{}.parse(
+                            "models: {id: m, model-decomposition: {}}"),
+                          InputError,
+                          containsMessage("expected a YAML sequence in 'optim-config/models'"));
+}
+
+BOOST_AUTO_TEST_CASE(fields_without_children_are_not_shape_validated)
+{
+    const auto node = YAML::Load("value: [1, 2]");
+    BOOST_CHECK_NO_THROW(checkFields(node, {{"value", true}}, "root"));
 }
 
 BOOST_AUTO_TEST_CASE(undefined_root_requires_a_mapping)
@@ -878,7 +936,7 @@ mapping: null
                           [](const InputError& e)
                           {
                               const std::string message = e.what();
-                              BOOST_CHECK(message.find("Line 3: expected a YAML mapping in "
+                              BOOST_CHECK(message.find("Line 3: expected a YAML sequence in "
                                                        "'root/required'.")
                                           != std::string::npos);
                               BOOST_CHECK(message.find("Line 4: expected a YAML mapping in "
@@ -887,6 +945,22 @@ mapping: null
                               BOOST_CHECK(message.find("root/optional") == std::string::npos);
                               return true;
                           });
+}
+
+BOOST_AUTO_TEST_CASE(optional_nullable_mapping_accepts_null_but_not_other_shapes)
+{
+    const std::vector<ExpectedField> fields{
+      {"mapping", false, {{"value", true}}, Shape::Map, true}};
+    BOOST_CHECK_NO_THROW(checkFields(YAML::Load("mapping: null"), fields, "root"));
+    BOOST_CHECK_EXCEPTION(checkFields(YAML::Load("mapping: []"), fields, "root"),
+                          InputError,
+                          containsMessage("expected a YAML mapping in 'root/mapping'"));
+
+    const std::vector<ExpectedField> requiredFields{
+      {"mapping", true, {{"value", true}}, Shape::Map, true}};
+    BOOST_CHECK_EXCEPTION(checkFields(YAML::Load("mapping: null"), requiredFields, "root"),
+                          InputError,
+                          containsMessage("expected a YAML mapping in 'root/mapping'"));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

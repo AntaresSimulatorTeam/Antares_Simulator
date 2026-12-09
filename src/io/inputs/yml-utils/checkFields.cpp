@@ -160,18 +160,25 @@ ValidationResult collectFieldErrors(const YAML::Node& node,
                                     const std::string& path,
                                     const Shape shape = Shape::Map);
 
-ValidationResult visitDefault(const YAML::Node& node, const std::string& path)
+ValidationResult invalidShape(const YAML::Node& node, const std::string& path, const Shape shape)
 {
     ValidationResult result;
+    const auto expected = shape == Shape::Map ? "mapping" : "sequence";
     result.errors.push_back(
-      fmt::format("Line {}: expected a YAML mapping in '{}'.", node.Mark().line + 1, path));
+      fmt::format("Line {}: expected a YAML {} in '{}'.", node.Mark().line + 1, expected, path));
     return result;
 }
 
 ValidationResult visitMap(const YAML::Node& node,
                           const std::span<const ExpectedField> expectedFields,
-                          const std::string& path)
+                          const std::string& path,
+                          const Shape shape)
 {
+    if (shape != Shape::Map)
+    {
+        return invalidShape(node, path, shape);
+    }
+
     ValidationResult result = validateMap(node, expectedFields, path);
     for (const auto& entry: node)
     {
@@ -186,7 +193,8 @@ ValidationResult visitMap(const YAML::Node& node,
             continue;
         }
         const auto& child = entry.second;
-        if (child.IsNull() && !field->required && field->shape == Shape::Sequence)
+        if (child.IsNull() && !field->required
+            && (field->shape == Shape::Sequence || field->allowNull))
         {
             continue;
         }
@@ -204,7 +212,7 @@ ValidationResult visitSequence(const YAML::Node& node,
 {
     if (shape != Shape::Sequence)
     {
-        return visitDefault(node, path);
+        return invalidShape(node, path, shape);
     }
 
     ValidationResult result;
@@ -225,11 +233,11 @@ ValidationResult collectFieldErrors(const YAML::Node& node,
     switch (node.Type())
     {
     case YAML::NodeType::Map:
-        return visitMap(node, expectedFields, path);
+        return visitMap(node, expectedFields, path, shape);
     case YAML::NodeType::Sequence:
         return visitSequence(node, expectedFields, path, shape);
     default:
-        return visitDefault(node, path);
+        return invalidShape(node, path, shape);
     }
 }
 
