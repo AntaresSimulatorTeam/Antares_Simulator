@@ -113,6 +113,28 @@ const std::vector<ParseErrorCase> parseErrorCases = {
            - id: capacity
          area-connection:)"}),
    "expected a YAML mapping in 'library/port-types/capacity_port/area-connection'"},
+  {"thermal_capacity_connection_is_empty",
+   library({.portTypes = R"(
+       - id: capacity_port
+         fields:
+           - id: capacity
+         thermal-capacity-connection:)"}),
+   "expected a YAML mapping in 'library/port-types/capacity_port/thermal-capacity-connection'"},
+  {"link_capacity_connection_without_indirect_field",
+   library({.portTypes = R"(
+       - id: capacity_port
+         fields:
+           - id: capacity_direct
+         link-capacity-connection:
+           capacity-direct-field: capacity_direct)"}),
+   "Missing field: capacity-indirect-field"},
+  {"link_capacity_connection_is_an_empty_map",
+   library({.portTypes = R"(
+       - id: capacity_port
+         fields:
+           - id: capacity_direct
+         link-capacity-connection: {})"}),
+   "Missing field: capacity-direct-field"},
 };
 } // namespace
 
@@ -126,37 +148,6 @@ BOOST_DATA_TEST_CASE(invalid_libraries_are_rejected,
 BOOST_AUTO_TEST_CASE(models_must_be_a_sequence)
 {
     BOOST_CHECK_THROW(parse(library({.models = "\"not a map\""})), std::runtime_error);
-}
-
-BOOST_AUTO_TEST_CASE(thermal_capacity_connection_should_have_exactly_one_field)
-{
-    const auto yaml = library({.portTypes = R"(
-        - id: capacity_port
-          fields:
-            - id: capacity
-          thermal-capacity-connection:)"});
-    BOOST_REQUIRE_THROW(parse(yaml), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(link_capacity_connection_should_have_both_fields)
-{
-    const auto yaml = library({.portTypes = R"(
-        - id: capacity_port
-          fields:
-            - id: capacity_direct
-          link-capacity-connection:
-            capacity-direct-field: capacity_direct)"});
-    BOOST_REQUIRE_THROW(parse(yaml), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(link_capacity_connection_empty_block_is_rejected)
-{
-    const auto yaml = library({.portTypes = R"(
-        - id: capacity_port
-          fields:
-            - id: capacity_direct
-          link-capacity-connection: {})"});
-    BOOST_REQUIRE_THROW(parse(yaml), InputError);
 }
 
 BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_missing_keys_and_tree)
