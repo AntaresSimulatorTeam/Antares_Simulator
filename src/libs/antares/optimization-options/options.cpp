@@ -11,11 +11,21 @@ namespace Antares::Optimization
 {
 static const std::string noParameter = SolveParameters{}.Proto().SerializeAsString();
 
+QuadraticOptimOptions::QuadraticOptimOptions() = default;
+
 QuadraticOptimOptions::~QuadraticOptimOptions() = default;
 
 QuadraticOptimOptions::QuadraticOptimOptions(QuadraticOptimOptions&&) noexcept = default;
 
 QuadraticOptimOptions& QuadraticOptimOptions::operator=(QuadraticOptimOptions&&) noexcept = default;
+
+OptimizationOptions::OptimizationOptions() = default;
+
+OptimizationOptions::~OptimizationOptions() = default;
+
+OptimizationOptions::OptimizationOptions(OptimizationOptions&&) noexcept = default;
+
+OptimizationOptions& OptimizationOptions::operator=(OptimizationOptions&&) noexcept = default;
 
 bool QuadraticOptimOptions::hasSolverParameters() const
 {

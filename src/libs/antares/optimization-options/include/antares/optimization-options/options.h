@@ -34,6 +34,7 @@ struct QuadraticOptimOptions: SolverOptimOptions
     std::unique_ptr<operations_research::math_opt::SolveParameters> solverParameters;
 
     // Explicitly define special members in .cpp to handle incomplete type
+    QuadraticOptimOptions();
     ~QuadraticOptimOptions();
     QuadraticOptimOptions(QuadraticOptimOptions&&) noexcept;
     QuadraticOptimOptions& operator=(QuadraticOptimOptions&&) noexcept;
@@ -71,6 +72,15 @@ enum class ExportBehavior
 class OptimizationOptions final
 {
 public:
+    OptimizationOptions();
+    ~OptimizationOptions();
+    OptimizationOptions(OptimizationOptions&&) noexcept;
+    OptimizationOptions& operator=(OptimizationOptions&&) noexcept;
+
+    // Delete copy operations since QuadraticOptimOptions is move-only
+    OptimizationOptions(const OptimizationOptions&) = delete;
+    OptimizationOptions& operator=(const OptimizationOptions&) = delete;
+
     void initializeWith(const CmdLineOptimOptions& cmdLineOptimOptions);
 
     LinearOptimOptions firstOptimOptions;
