@@ -41,7 +41,7 @@ jobs:
 
     steps:
 
-    - name: Set up Python
+    - name: Set up Python and CMake
       run: |
         dnf update -y
         dnf config-manager --set-enabled ol8_appstream
