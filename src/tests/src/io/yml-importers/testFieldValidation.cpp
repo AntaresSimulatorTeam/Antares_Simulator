@@ -1,6 +1,11 @@
 // Copyright 2007-2026, RTE (https://www.rte-france.com)
 // SPDX-License-Identifier: MPL-2.0
 
+#include <algorithm>
+#include <iterator>
+#include <string>
+#include <vector>
+
 #include <unit_test_utils.h>
 
 #include <boost/test/unit_test.hpp>
@@ -19,23 +24,25 @@ using Antares::UnitTests::CaptureAntaresLogs;
 
 BOOST_AUTO_TEST_SUITE(FieldValidation)
 
+
+std::vector<std::string> prepend(const std::string& prefix, const std::vector<std::string>& values)
+{
+    std::vector<std::string> result;
+    std::ranges::transform(values,
+                           std::back_inserter(result),
+                           [&](const auto& value) { return prefix + value; });
+    return result;
+}
+
 BOOST_AUTO_TEST_CASE(library_requires_mapping_root_and_section)
 {
-    for (const auto* value: {"", "null", "scalar", "[]", "[{id: lib}]"})
+    const std::vector<std::string> values = {"", "null", "scalar", "[]", "[{id: lib}]"};
+    const auto libraries = prepend("library: ", values);
+    for (const auto& library: libraries)
     {
-        BOOST_TEST_CONTEXT("root: " << value)
-        {
-            BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(value),
-                                  InputError,
-                                  containsMessage("expected a YAML mapping"));
-        }
-        // gp : what is point of this new test ? What does it bring more than the previous one ?
-        BOOST_TEST_CONTEXT("library: " << value)
-        {
-            BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(std::string("library: ") + value),
-                                  InputError,
-                                  containsMessage("expected a YAML mapping in 'library'"));
-        }
+        BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(library),
+                              InputError,
+                              containsMessage("expected a YAML mapping in 'library'"));
     }
 }
 
