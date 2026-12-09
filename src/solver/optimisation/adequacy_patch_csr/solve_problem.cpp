@@ -290,7 +290,8 @@ bool SolveWithSirius(const QuadraticOptimOptions& options,
 bool SolveWithOrtools(const QuadraticOptimOptions& options,
                       PROBLEME_ANTARES_A_RESOUDRE& ProblemeAResoudre)
 {
-    SolveQuadraticProblemWithOrtools(options, &ProblemeAResoudre);
+    auto solverArgs = makeArgsForAdequacyPatch(options);
+    SolveQuadraticProblemWithOrtools(options, &ProblemeAResoudre, solverArgs);
     return ProblemeAResoudre.ExistenceDUneSolution == OUI_PI;
 }
 

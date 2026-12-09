@@ -56,22 +56,11 @@ SolveArguments makeArgsForAdequacyPatch(const QuadraticOptimOptions& options)
     return args;
 }
 
-SolveArguments extractSolverArgs(const QuadraticOptimOptions& options,
-                                 QPsolvingContext solvingContext)
-{
-    if (solvingContext == QPsolvingContext::RecalculateFlows)
-    {
-        return makeArgsForFlowsRecalculation(options);
-    }
-    return makeArgsForAdequacyPatch(options);
-}
-
 void SolveQuadraticProblemWithOrtools(const QuadraticOptimOptions& options,
                                       PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
-                                      QPsolvingContext solvingContext)
+                                      const SolveArguments& args)
 {
     auto model = makeQuadraticProblem(ProblemeAResoudre);
-    SolveArguments args = extractSolverArgs(options, solvingContext);
     auto solverType = OrtoolsUtils::mathoptSolverMap.at(options.solverName);
 
     auto resultStatus = Solve(*model, solverType, args);

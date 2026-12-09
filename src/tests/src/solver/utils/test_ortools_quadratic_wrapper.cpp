@@ -13,13 +13,10 @@
 #include <boost/test/unit_test.hpp>
 
 #include <antares/solver/optimisation/ortools_quadratic_wrapper.h>
+#include "antares/optimization-options/extract_QP_params.h"
 
 #include "spx_constantes_externes.h"
 
-operations_research::math_opt::SolveArguments makeArgsForAdequacyPatch(
-  const Antares::Optimization::QuadraticOptimOptions& options);
-operations_research::math_opt::SolveArguments makeArgsForFlowsRecalculation(
-  const Antares::Optimization::QuadraticOptimOptions& options);
 
 BOOST_AUTO_TEST_SUITE(QuadraticSolveArgumentsTests)
 
@@ -121,7 +118,7 @@ struct QpFixture
     std::vector<double> reducedCosts;
     Antares::Optimization::QuadraticOptimOptions options;
 
-    void solve()
+    void prepareProblem()
     {
         problemeAResoudre.X.resize(problemeAResoudre.NombreDeVariables);
         primals.resize(problemeAResoudre.NombreDeVariables);
@@ -140,7 +137,14 @@ struct QpFixture
         {
             problemeAResoudre.AdresseOuPlacerLaValeurDesCoutsMarginaux.emplace_back(&duals[i]);
         }
-        SolveQuadraticProblemWithOrtools(options, &problemeAResoudre);
+    }
+
+    void solve()
+    {
+        prepareProblem();
+        SolveQuadraticProblemWithOrtools(options,
+                                         &problemeAResoudre,
+                                         makeArgsForAdequacyPatch(options));
     }
 
     void addVar(const std::string& name, double lb, double ub, double linObj, double quadObj)
@@ -310,6 +314,23 @@ BOOST_AUTO_TEST_CASE(input_params_are_applied_while_solving_a_QP_with_mathopt)
     // that the solver parameters were applied.
     BOOST_REQUIRE_EQUAL(OUI_PI, problemeAResoudre.ExistenceDUneSolution);
     BOOST_CHECK(output.find("\nnum_threads: 2\n") != std::string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(wrapper_uses_explicit_arguments)
+{
+    options.solverParameters = Antares::Optimization::extractQPparams("threads: 2");
+    auto args = makeArgsForAdequacyPatch(options);
+    args.parameters.threads = 1;
+    args.parameters.enable_output = true;
+    addVar("x", 0, 1, -0.5, 1);
+    prepareProblem();
+
+    std::ostringstream out;
+    CaptureStdout capture(out);
+    SolveQuadraticProblemWithOrtools(options, &problemeAResoudre, args);
+
+    BOOST_REQUIRE_EQUAL(OUI_PI, problemeAResoudre.ExistenceDUneSolution);
+    BOOST_CHECK(out.str().find("\nnum_threads: 1\n") != std::string::npos);
 }
 
 BOOST_AUTO_TEST_CASE(simple_qp_one_var_fixed)

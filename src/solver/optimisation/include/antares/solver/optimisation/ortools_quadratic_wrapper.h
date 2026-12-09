@@ -3,20 +3,25 @@
 
 #pragma once
 
+#include <ortools/math_opt/cpp/math_opt.h>
+
 #include <antares/optimization-options/options.h>
 #include <antares/solver/optimisation/opt_structure_probleme_a_resoudre.h>
 
-enum class QPsolvingContext
-{
-    AdequacyPatch,
-    RecalculateFlows
-};
+using namespace operations_research;
+using namespace Antares;
+
+math_opt::SolveArguments makeArgsForAdequacyPatch(
+  const Optimization::QuadraticOptimOptions& options);
+math_opt::SolveArguments makeArgsForFlowsRecalculation(
+  const Optimization::QuadraticOptimOptions& options);
+
 /**
  * This wrapper is an adapter that solves a QP stored in a PROBLEME_ANTARES_A_RESOUDRE
  * using OR-Tools MathOpt API & solvers.
  * Currently, QP support in MathOpt is implemented for Gurobi and SIP (though SCIP in OR-Tools
  * has compilation issues), and under development for XPRESS.
  */
-void SolveQuadraticProblemWithOrtools(const Antares::Optimization::QuadraticOptimOptions& options,
+void SolveQuadraticProblemWithOrtools(const Optimization::QuadraticOptimOptions& options,
                                       PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
-                                      QPsolvingContext context = QPsolvingContext::AdequacyPatch);
+                                      const operations_research::math_opt::SolveArguments& args);
