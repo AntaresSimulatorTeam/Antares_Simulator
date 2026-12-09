@@ -16,27 +16,30 @@ namespace
 const std::vector<ExpectedField> locationFields = {{"id", true}, {"location", true}};
 
 const std::vector<ExpectedField> optimConfigFields = {
-  {"models",
-   false,
-   {{"id", true},
-    {"model-decomposition",
-     true,
-     {{"variables", false, locationFields},
-      {"constraints", false, locationFields},
-      {"objective-contributions", false, locationFields}},
-     Shape::Map},
-    {"out-of-bounds-processing",
+  {"optim-config",
+   true,
+   {{"models",
      false,
-     {{"constraints", false, {{"id", true}, {"mode"}}}},
-     Shape::Map}}},
-  {"resolution-mode"},
-  {"scenario-scope", false, {{"include"}, {"exclude"}}, Shape::Map, true}};
+     {{"id", true},
+      {"model-decomposition",
+       true,
+       {{"variables", false, locationFields},
+        {"constraints", false, locationFields},
+        {"objective-contributions", false, locationFields}},
+       Shape::Map},
+      {"out-of-bounds-processing",
+       false,
+       {{"constraints", false, {{"id", true}, {"mode"}}}},
+       Shape::Map}}},
+    {"resolution-mode"},
+    {"scenario-scope", false, {{"include"}, {"exclude"}}, Shape::Map, true}},
+   Shape::Map}};
 } // namespace
 
 OptimConfig Parser::parse(const std::string& content)
 {
     YAML::Node root = YAML::Load(content);
-    checkFields(root, optimConfigFields, "optim-config");
+    checkFields(root, optimConfigFields.front());
     return root.as<OptimConfig>();
 }
 } // namespace Antares::IO::Inputs::YmlOptimConfig

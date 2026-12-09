@@ -19,48 +19,52 @@ const std::vector<ExpectedField> expressionFields = {{"id", true},
                                                      {"location"}};
 
 const std::vector<ExpectedField> libraryFields = {
-  {"id", true},
-  {"description"},
-  {"port-types",
-   false,
+  {"library",
+   true,
    {{"id", true},
     {"description"},
-    {"fields", false, {{"id", true}}},
-    {"area-connection",
-     false,
-     {{"injection-to-balance", true},
-      {"spillage-bound", true},
-      {"unsupplied-energy-bound", true},
-      {"price"}},
-     Shape::Map},
-    {"thermal-capacity-connection", false, {{"capacity-field", true}}, Shape::Map}}},
-  {"models",
-   false,
-   {{"id", true},
-    {"description"},
-    {"parameters", false, {{"id", true}, {"time-dependent"}, {"scenario-dependent"}}},
-    {"variables",
+    {"port-types",
      false,
      {{"id", true},
-      {"lower-bound"},
-      {"upper-bound"},
-      {"variable-type"},
-      {"time-dependent"},
-      {"scenario-dependent"},
-      {"location"}}},
-    {"ports", false, {{"id", true}, {"type", true}}},
-    {"port-field-definitions", false, {{"port", true}, {"field", true}, {"definition", true}}},
-    {"constraints", false, expressionFields},
-    {"binding-constraints", false, expressionFields},
-    {"objective-contributions", false, expressionFields},
-    {"extra-outputs", false, {{"id", true}, {"expression", true}}}}}};
+      {"description"},
+      {"fields", false, {{"id", true}}},
+      {"area-connection",
+       false,
+       {{"injection-to-balance", true},
+        {"spillage-bound", true},
+        {"unsupplied-energy-bound", true},
+        {"price"}},
+       Shape::Map},
+      {"thermal-capacity-connection", false, {{"capacity-field", true}}, Shape::Map}}},
+    {"models",
+     false,
+     {{"id", true},
+      {"description"},
+      {"parameters", false, {{"id", true}, {"time-dependent"}, {"scenario-dependent"}}},
+      {"variables",
+       false,
+       {{"id", true},
+        {"lower-bound"},
+        {"upper-bound"},
+        {"variable-type"},
+        {"time-dependent"},
+        {"scenario-dependent"},
+        {"location"}}},
+      {"ports", false, {{"id", true}, {"type", true}}},
+      {"port-field-definitions", false, {{"port", true}, {"field", true}, {"definition", true}}},
+      {"constraints", false, expressionFields},
+      {"binding-constraints", false, expressionFields},
+      {"objective-contributions", false, expressionFields},
+      {"extra-outputs", false, {{"id", true}, {"expression", true}}}}}},
+   Shape::Map}};
+
+const ExpectedField rootFields{"", true, libraryFields, Shape::Map};
 } // anonymous namespace
 
 Library Parser::parse(const std::string& content)
 {
     YAML::Node root = YAML::Load(content);
-    std::vector<ExpectedField> expectedFields = {{"library", true, libraryFields, Shape::Map}};
-    checkFields(root, expectedFields);
+    checkFields(root, rootFields);
     return root["library"].as<Library>();
 }
 } // namespace Antares::IO::Inputs::YmlModel

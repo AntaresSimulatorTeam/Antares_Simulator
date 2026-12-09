@@ -158,7 +158,7 @@ std::string sequenceItemName(const YAML::Node& node, std::size_t index)
 ValidationResult collectFieldErrors(const YAML::Node& node,
                                     const std::span<const ExpectedField> expectedFields,
                                     const std::string& path,
-                                    const Shape shape = Shape::Map);
+                                    const Shape shape);
 
 ValidationResult invalidShape(const YAML::Node& node, const std::string& path, const Shape shape)
 {
@@ -220,7 +220,7 @@ ValidationResult visitSequence(const YAML::Node& node,
     {
         const auto item = node[i];
         const auto itemPath = path + "/" + sequenceItemName(item, i);
-        result += collectFieldErrors(item, expectedFields, itemPath);
+        result += collectFieldErrors(item, expectedFields, itemPath, Shape::Map);
     }
     return result;
 }
@@ -256,11 +256,13 @@ void handleValidationResult(const ValidationResult& result)
 
 } // namespace
 
-void checkFields(const YAML::Node& node,
-                 const std::vector<ExpectedField>& expectedFields,
-                 const std::string& path)
+void checkFields(const YAML::Node& node, const ExpectedField& expectedRoot, const std::string& path)
 {
-    const auto validationResult = collectFieldErrors(node, expectedFields, path);
+    const auto& rootPath = path.empty() ? expectedRoot.name : path;
+    const auto validationResult = collectFieldErrors(node,
+                                                     expectedRoot.children,
+                                                     rootPath,
+                                                     expectedRoot.shape);
     handleValidationResult(validationResult);
 }
 

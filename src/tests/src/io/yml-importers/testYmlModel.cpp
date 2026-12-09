@@ -155,7 +155,7 @@ BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_and_missing_keys)
         c: 3
     )");
     BOOST_CHECK_EXCEPTION(
-      (YmlUtils::checkFields(node, std::vector<YmlUtils::ExpectedField>{{"a", true}, {"b", true}})),
+      (YmlUtils::checkFields(node, {"", true, {{"a", true}, {"b", true}}, YmlUtils::Shape::Map})),
       InputError,
       [](const InputError& e)
       {
@@ -174,7 +174,7 @@ BOOST_AUTO_TEST_CASE(checkFields_rejects_unexpected_keys)
     )");
     CaptureAntaresLogs logs;
     BOOST_CHECK_EXCEPTION(
-      (YmlUtils::checkFields(node, std::vector<YmlUtils::ExpectedField>{{"a", true}})),
+      (YmlUtils::checkFields(node, {"", true, {{"a", true}}, YmlUtils::Shape::Map})),
       InputError,
       [](const InputError& e)
       {
@@ -193,7 +193,7 @@ BOOST_AUTO_TEST_CASE(checkFields_accepts_absent_optional_fields_without_warning)
     )");
     CaptureAntaresLogs logs;
     BOOST_CHECK_NO_THROW(
-      (YmlUtils::checkFields(node, std::vector<YmlUtils::ExpectedField>{{"a", true}, {"b"}})));
+      (YmlUtils::checkFields(node, {"", true, {{"a", true}, {"b"}}, YmlUtils::Shape::Map})));
     BOOST_CHECK(logs.getWarnings().empty());
 }
 
@@ -203,10 +203,10 @@ BOOST_AUTO_TEST_CASE(checkFields_rejects_duplicated_keys)
         id: supply
         id: demand
     )");
-    BOOST_CHECK_EXCEPTION(
-      (YmlUtils::checkFields(node, std::vector<YmlUtils::ExpectedField>{{"id", true}})),
-      InputError,
-      containsMessage("Duplicated field: id"));
+    BOOST_CHECK_EXCEPTION((YmlUtils::checkFields(node,
+                                                 {"", true, {{"id", true}}, YmlUtils::Shape::Map})),
+                          InputError,
+                          containsMessage("Duplicated field: id"));
 }
 
 BOOST_AUTO_TEST_CASE(printPathTree_formats_nested_paths)

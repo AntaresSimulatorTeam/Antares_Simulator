@@ -46,6 +46,29 @@ BOOST_AUTO_TEST_CASE(library_requires_mapping_root_and_section)
     }
 }
 
+BOOST_AUTO_TEST_CASE(parsers_require_mapping_roots)
+{
+    for (const auto* content: {"", "null", "scalar", "[]", "[{}]"})
+    {
+        BOOST_TEST_CONTEXT(content)
+        {
+            BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(content),
+                                  InputError,
+                                  containsMessage("expected a YAML mapping in ''"));
+            BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, "system-path"),
+                                  InputError,
+                                  containsMessage("expected a YAML mapping in 'system-path'"));
+            BOOST_CHECK_EXCEPTION(YmlOptimConfig::Parser{}.parse(content),
+                                  InputError,
+                                  containsMessage("expected a YAML mapping in 'optim-config'"));
+        }
+    }
+
+    BOOST_CHECK_NO_THROW(YmlModel::Parser{}.parse("library: {id: lib}"));
+    BOOST_CHECK_NO_THROW(YmlSystem::Parser{}.parse("system: {}", ""));
+    BOOST_CHECK_NO_THROW(YmlOptimConfig::Parser{}.parse("{}"));
+}
+
 BOOST_AUTO_TEST_CASE(in_yaml_model__area_connection_should_be_maps___if_null_then_throw)
 {
     const auto library = R"(
@@ -453,8 +476,7 @@ children:
     const auto node = YAML::Load(yaml_content);
     BOOST_CHECK_EXCEPTION(
       (checkFields(node,
-                   std::vector<ExpectedField>{{"id", true},
-                                              {"children", false, {{"value", true}}}})),
+                   {"", true, {{"id", true}, {"children", false, {{"value", true}}}}, Shape::Map})),
       InputError,
       [](const InputError& e)
       {
@@ -505,7 +527,7 @@ children:
     CaptureAntaresLogs logs;
     BOOST_CHECK_EXCEPTION(
       (checkFields(node,
-                   std::vector<ExpectedField>{{"children", false, {{"id", true}}}},
+                   {"", true, {{"children", false, {{"id", true}}}}, Shape::Map},
                    "explicit-path")),
       InputError,
       [](const InputError& e)
@@ -518,10 +540,10 @@ children:
       });
     BOOST_CHECK_EQUAL(YAML::Dump(node), before);
     BOOST_CHECK(logs.getWarnings().empty());
-    BOOST_CHECK_THROW((checkFields(node,
-                                   std::vector<ExpectedField>{
-                                     {"children", false, {{"id", true}, {"value", true}}}})),
-                      InputError);
+    BOOST_CHECK_THROW(
+      (checkFields(node,
+                   {"", true, {{"children", false, {{"id", true}, {"value", true}}}}, Shape::Map})),
+      InputError);
     BOOST_CHECK_EQUAL(YAML::Dump(node), before);
 }
 
@@ -535,7 +557,7 @@ unexpected: ignored
     const auto node = YAML::Load(yaml_content);
     CaptureAntaresLogs logs;
     BOOST_CHECK_EXCEPTION(
-      (checkFields(node, std::vector<ExpectedField>{{"id", true}, {"value", true}}, "root")),
+      (checkFields(node, {"", true, {{"id", true}, {"value", true}}, Shape::Map}, "root")),
       InputError,
       [](const InputError& e)
       {
@@ -554,7 +576,7 @@ BOOST_AUTO_TEST_CASE(null_model_ids_are_rejected_without_tag_context)
     auto node = YAML::Load(yaml_content);
     node.SetTag("unrelated-tag");
     std::vector<ExpectedField> expectedFields{{"id", true}};
-    BOOST_CHECK_EXCEPTION(checkFields(node, expectedFields, "model"),
+    BOOST_CHECK_EXCEPTION(checkFields(node, {"", true, expectedFields, Shape::Map}, "model"),
                           InputError,
                           [](const InputError& e)
                           {
@@ -576,7 +598,7 @@ children:
     const auto node = YAML::Load(yaml_content);
     CaptureAntaresLogs logs;
     BOOST_CHECK_EXCEPTION(
-      checkFields(node, std::vector<ExpectedField>{{"children", false, {{"id", true}}}}, "library"),
+      checkFields(node, {"", true, {{"children", false, {{"id", true}}}}, Shape::Map}, "library"),
       InputError,
       [](const InputError& e)
       {
@@ -605,7 +627,10 @@ children:
     const auto node = YAML::Load(yaml_content);
     BOOST_CHECK_EXCEPTION(
       (checkFields(node,
-                   {{"children", false, {{"id", true}, {"value", true}, {"model", true}}}},
+                   {"",
+                    true,
+                    {{"children", false, {{"id", true}, {"value", true}, {"model", true}}}},
+                    Shape::Map},
                    "library")),
       InputError,
       [](const InputError& e)
@@ -638,8 +663,10 @@ children:
 )";
     const auto node = YAML::Load(yaml_content);
     BOOST_CHECK_EXCEPTION((checkFields(node,
-                                       std::vector<ExpectedField>{
-                                         {"children", false, {{"value", true}, {"id"}}}},
+                                       {"",
+                                        true,
+                                        {{"children", false, {{"value", true}, {"id"}}}},
+                                        Shape::Map},
                                        "root")),
                           InputError,
                           [](const InputError& e)
@@ -684,7 +711,7 @@ a: ignored
 )";
     const auto node = YAML::Load(yaml_content);
     CaptureAntaresLogs logs;
-    BOOST_CHECK_EXCEPTION(checkFields(node, std::vector<ExpectedField>{}),
+    BOOST_CHECK_EXCEPTION(checkFields(node, {"", true, {}, Shape::Map}),
                           InputError,
                           [](const InputError& e)
                           {
@@ -781,7 +808,7 @@ children:
       {"children", false, {{"id", true}, {"value", true}}}};
 
     BOOST_CHECK_EXCEPTION(
-      (checkFields(node, expected_fields, "root")),
+      (checkFields(node, {"", true, expected_fields, Shape::Map}, "root")),
       InputError,
       [](const InputError& e)
       {
@@ -806,14 +833,16 @@ BOOST_AUTO_TEST_CASE(sequence_fields_require_sequences)
         BOOST_TEST_CONTEXT(value)
         {
             const auto node = YAML::Load(std::string("children: ") + value);
-            BOOST_CHECK_EXCEPTION(checkFields(node, expected_fields, "root"),
+            BOOST_CHECK_EXCEPTION(checkFields(node,
+                                              {"", true, expected_fields, Shape::Map},
+                                              "root"),
                                   InputError,
                                   containsMessage("expected a YAML sequence in 'root/children'"));
         }
     }
 
     const auto validNode = YAML::Load("children: [{id: child, value: 1}]");
-    BOOST_CHECK_NO_THROW(checkFields(validNode, expected_fields, "root"));
+    BOOST_CHECK_NO_THROW(checkFields(validNode, {"", true, expected_fields, Shape::Map}, "root"));
 }
 
 BOOST_AUTO_TEST_CASE(container_shape_errors_do_not_hide_sibling_field_errors)
@@ -830,7 +859,7 @@ value: [not, a, scalar]
                                             {"other", false, {{"id", true}}},
                                             {"value"}};
 
-    BOOST_CHECK_EXCEPTION(checkFields(node, fields, "root"),
+    BOOST_CHECK_EXCEPTION(checkFields(node, {"", true, fields, Shape::Map}, "root"),
                           InputError,
                           [](const InputError& e)
                           {
@@ -867,15 +896,30 @@ BOOST_AUTO_TEST_CASE(parser_sequence_fields_reject_maps)
 BOOST_AUTO_TEST_CASE(fields_without_children_are_not_shape_validated)
 {
     const auto node = YAML::Load("value: [1, 2]");
-    BOOST_CHECK_NO_THROW(checkFields(node, {{"value", true}}, "root"));
+    BOOST_CHECK_NO_THROW(checkFields(node, {"", true, {{"value", true}}, Shape::Map}, "root"));
 }
 
 BOOST_AUTO_TEST_CASE(undefined_root_requires_a_mapping)
 {
     const YAML::Node node(YAML::NodeType::Undefined);
-    BOOST_CHECK_EXCEPTION(checkFields(node, {}, "root"),
+    BOOST_CHECK_EXCEPTION(checkFields(node, {"", true, {}, Shape::Map}, "root"),
                           InputError,
                           containsMessage("expected a YAML mapping in 'root'"));
+}
+
+BOOST_AUTO_TEST_CASE(root_field_describes_node_shape_and_diagnostic_path)
+{
+    const ExpectedField root{"items", true, {{"id", true}}, Shape::Sequence};
+    BOOST_CHECK_NO_THROW(checkFields(YAML::Load("[{id: child}]"), root));
+    BOOST_CHECK_EXCEPTION(checkFields(YAML::Load("{id: child}"), root),
+                          InputError,
+                          containsMessage("expected a YAML sequence in 'items'"));
+    BOOST_CHECK_EXCEPTION(checkFields(YAML::Load("[scalar]"), root, "custom"),
+                          InputError,
+                          containsMessage("expected a YAML mapping in 'custom/[0]'"));
+    BOOST_CHECK_EXCEPTION(checkFields(YAML::Load("[{}]"), root),
+                          InputError,
+                          containsMessage("Missing field: id"));
 }
 
 BOOST_AUTO_TEST_CASE(sequence_dispatch_preserves_shape_and_entry_errors)
@@ -892,7 +936,7 @@ mapping: [{unexpected: value}]
       {"children", false, {{"id", true}, {"value", true}}},
       {"mapping", false, {{"value", true}}, Shape::Map}};
     BOOST_CHECK_EXCEPTION(
-      checkFields(node, expected_fields, "root"),
+      checkFields(node, {"", true, expected_fields, Shape::Map}, "root"),
       InputError,
       [](const InputError& e)
       {
@@ -931,7 +975,7 @@ mapping: null
       {"required", true, {{"value", true}}},
       {"mapping", false, {{"value", true}}, Shape::Map}};
 
-    BOOST_CHECK_EXCEPTION(checkFields(node, expected_fields, "root"),
+    BOOST_CHECK_EXCEPTION(checkFields(node, {"", true, expected_fields, Shape::Map}, "root"),
                           InputError,
                           [](const InputError& e)
                           {
@@ -951,14 +995,19 @@ BOOST_AUTO_TEST_CASE(optional_nullable_mapping_accepts_null_but_not_other_shapes
 {
     const std::vector<ExpectedField> fields{
       {"mapping", false, {{"value", true}}, Shape::Map, true}};
-    BOOST_CHECK_NO_THROW(checkFields(YAML::Load("mapping: null"), fields, "root"));
-    BOOST_CHECK_EXCEPTION(checkFields(YAML::Load("mapping: []"), fields, "root"),
+    BOOST_CHECK_NO_THROW(
+      checkFields(YAML::Load("mapping: null"), {"", true, fields, Shape::Map}, "root"));
+    BOOST_CHECK_EXCEPTION(checkFields(YAML::Load("mapping: []"),
+                                      {"", true, fields, Shape::Map},
+                                      "root"),
                           InputError,
                           containsMessage("expected a YAML mapping in 'root/mapping'"));
 
     const std::vector<ExpectedField> requiredFields{
       {"mapping", true, {{"value", true}}, Shape::Map, true}};
-    BOOST_CHECK_EXCEPTION(checkFields(YAML::Load("mapping: null"), requiredFields, "root"),
+    BOOST_CHECK_EXCEPTION(checkFields(YAML::Load("mapping: null"),
+                                      {"", true, requiredFields, Shape::Map},
+                                      "root"),
                           InputError,
                           containsMessage("expected a YAML mapping in 'root/mapping'"));
 }
