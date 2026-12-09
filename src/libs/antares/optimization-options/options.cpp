@@ -48,7 +48,8 @@ void OptimizationOptions::initializeWith(const CmdLineOptimOptions& cmdLineOptim
     }
 
     // Quadratic solver parameters
-    quadraticOptimOptions.solverParameters = std::make_unique<operations_research::math_opt::SolveParameters>(
+    quadraticOptimOptions.solverParameters = std::make_unique<
+      operations_research::math_opt::SolveParameters>(
       extractQPparams(cmdLineOptimOptions.quadraticSolverParameters));
 }
 } // namespace Antares::Optimization
