@@ -20,7 +20,6 @@
 #include "enum_operators.h"
 #include "yml-test-helpers.h"
 
-using namespace std::string_literals;
 using namespace Antares::IO::Inputs;
 using Antares::UnitTests::CaptureAntaresLogs;
 using YmlTest::dedent;
@@ -168,6 +167,20 @@ BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_missing_keys_and_tree)
     BOOST_CHECK(logs.getWarnings().empty());
 }
 
+BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_key_when_nothing_is_missing)
+{
+    const auto node = YAML::Load("a: 1\nc: 3\n");
+    BOOST_CHECK_EXCEPTION((YmlUtils::checkFields(node, std::vector<YmlUtils::Field>{{"a", true}})),
+                          InputError,
+                          [](const InputError& e)
+                          {
+                              const std::string message = e.what();
+                              BOOST_CHECK(message.find("Missing field") == std::string::npos);
+                              BOOST_CHECK(message.find("|__X c at line 2") != std::string::npos);
+                              return message.find("Unrecognised field: c") != std::string::npos;
+                          });
+}
+
 BOOST_AUTO_TEST_CASE(checkFields_accepts_absent_optional_fields_without_warning)
 {
     const auto node = YAML::Load("a: 1\n");
@@ -205,6 +218,15 @@ BOOST_AUTO_TEST_CASE(library_with_empty_id_and_description_is_valid)
     const auto lib = parse(library({.id = "\"\"", .description = "\"\""}));
     BOOST_CHECK(lib.id.empty());
     BOOST_CHECK(lib.description.empty());
+}
+
+BOOST_AUTO_TEST_CASE(library_description_port_types_and_models_are_optional)
+{
+    const auto lib = parse("library:\n  id: lib_id\n");
+    BOOST_CHECK_EQUAL(lib.id, "lib_id");
+    BOOST_CHECK(lib.description.empty());
+    BOOST_CHECK(lib.port_types.empty());
+    BOOST_CHECK(lib.models.empty());
 }
 
 BOOST_AUTO_TEST_CASE(library_can_contain_multiple_port_types)
@@ -285,6 +307,8 @@ BOOST_AUTO_TEST_CASE(port_type_without_link_capacity_connection_has_empty_fields
     BOOST_CHECK_EQUAL(portType.link_capacity_connection_indirect_field, "");
 }
 
+namespace
+{
 struct AreaConnectionCase
 {
     std::string name;
@@ -299,6 +323,7 @@ std::ostream& operator<<(std::ostream& os, const AreaConnectionCase& c)
 {
     return os << c.name;
 }
+} // namespace
 
 BOOST_DATA_TEST_CASE(
   area_connection_fields_are_parsed,
@@ -525,15 +550,28 @@ BOOST_AUTO_TEST_CASE(model_attributes_can_be_ommited)
 {
     const auto lib = parse(library({.models = "- id: model_id"}));
     BOOST_REQUIRE_EQUAL(lib.models.size(), 1);
-    const auto& model = lib.models[0];
-    BOOST_CHECK_EQUAL(model.id, "model_id");
-    BOOST_CHECK_EQUAL(model.description, "");
-    BOOST_CHECK(model.parameters.empty());
-    BOOST_CHECK(model.variables.empty());
-    BOOST_CHECK(model.ports.empty());
-    BOOST_CHECK(model.port_field_definitions.empty());
-    BOOST_CHECK(model.constraints.empty());
-    BOOST_CHECK(model.objectives.empty());
+    const auto& parsed = lib.models[0];
+    BOOST_CHECK_EQUAL(parsed.id, "model_id");
+    BOOST_CHECK_EQUAL(parsed.description, "");
+    BOOST_CHECK(parsed.parameters.empty());
+    BOOST_CHECK(parsed.variables.empty());
+    BOOST_CHECK(parsed.ports.empty());
+    BOOST_CHECK(parsed.port_field_definitions.empty());
+    BOOST_CHECK(parsed.constraints.empty());
+    BOOST_CHECK(parsed.objectives.empty());
+}
+
+BOOST_AUTO_TEST_CASE(explicit_empty_model_sections_are_parsed_as_empty)
+{
+    const auto lib = parse(libraryWithModel({.objectives = "[]"}));
+    BOOST_REQUIRE_EQUAL(lib.models.size(), 1);
+    const auto& parsed = lib.models[0];
+    BOOST_CHECK(parsed.parameters.empty());
+    BOOST_CHECK(parsed.variables.empty());
+    BOOST_CHECK(parsed.ports.empty());
+    BOOST_CHECK(parsed.port_field_definitions.empty());
+    BOOST_CHECK(parsed.constraints.empty());
+    BOOST_CHECK(parsed.objectives.empty());
 }
 
 BOOST_AUTO_TEST_CASE(test_variable_to_string)
