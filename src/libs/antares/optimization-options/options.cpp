@@ -15,6 +15,34 @@ QuadraticOptimOptions::QuadraticOptimOptions() = default;
 
 QuadraticOptimOptions::~QuadraticOptimOptions() = default;
 
+QuadraticOptimOptions::QuadraticOptimOptions(const QuadraticOptimOptions& other):
+    SolverOptimOptions(other)
+{
+    if (other.solverParameters)
+    {
+        solverParameters = std::make_unique<operations_research::math_opt::SolveParameters>(
+          *other.solverParameters);
+    }
+}
+
+QuadraticOptimOptions& QuadraticOptimOptions::operator=(const QuadraticOptimOptions& other)
+{
+    if (this != &other)
+    {
+        SolverOptimOptions::operator=(other);
+        if (other.solverParameters)
+        {
+            solverParameters = std::make_unique<operations_research::math_opt::SolveParameters>(
+              *other.solverParameters);
+        }
+        else
+        {
+            solverParameters.reset();
+        }
+    }
+    return *this;
+}
+
 QuadraticOptimOptions::QuadraticOptimOptions(QuadraticOptimOptions&&) noexcept = default;
 
 QuadraticOptimOptions& QuadraticOptimOptions::operator=(QuadraticOptimOptions&&) noexcept = default;
@@ -22,6 +50,10 @@ QuadraticOptimOptions& QuadraticOptimOptions::operator=(QuadraticOptimOptions&&)
 OptimizationOptions::OptimizationOptions() = default;
 
 OptimizationOptions::~OptimizationOptions() = default;
+
+OptimizationOptions::OptimizationOptions(const OptimizationOptions& other) = default;
+
+OptimizationOptions& OptimizationOptions::operator=(const OptimizationOptions& other) = default;
 
 OptimizationOptions::OptimizationOptions(OptimizationOptions&&) noexcept = default;
 

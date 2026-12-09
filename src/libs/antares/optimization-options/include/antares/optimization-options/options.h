@@ -39,9 +39,9 @@ struct QuadraticOptimOptions: SolverOptimOptions
     QuadraticOptimOptions(QuadraticOptimOptions&&) noexcept;
     QuadraticOptimOptions& operator=(QuadraticOptimOptions&&) noexcept;
 
-    // Delete copy operations since unique_ptr is move-only
-    QuadraticOptimOptions(const QuadraticOptimOptions&) = delete;
-    QuadraticOptimOptions& operator=(const QuadraticOptimOptions&) = delete;
+    // Copy operations (deep copy the unique_ptr)
+    QuadraticOptimOptions(const QuadraticOptimOptions&);
+    QuadraticOptimOptions& operator=(const QuadraticOptimOptions&);
 
     bool hasSolverParameters() const;
 };
@@ -77,9 +77,9 @@ public:
     OptimizationOptions(OptimizationOptions&&) noexcept;
     OptimizationOptions& operator=(OptimizationOptions&&) noexcept;
 
-    // Delete copy operations since QuadraticOptimOptions is move-only
-    OptimizationOptions(const OptimizationOptions&) = delete;
-    OptimizationOptions& operator=(const OptimizationOptions&) = delete;
+    // Copy operations
+    OptimizationOptions(const OptimizationOptions&);
+    OptimizationOptions& operator=(const OptimizationOptions&);
 
     void initializeWith(const CmdLineOptimOptions& cmdLineOptimOptions);
 
