@@ -17,7 +17,6 @@
 
 #include "spx_constantes_externes.h"
 
-
 BOOST_AUTO_TEST_SUITE(QuadraticSolveArgumentsTests)
 
 BOOST_AUTO_TEST_CASE(forwards_generic_and_solver_specific_parameters)
