@@ -37,7 +37,7 @@ struct QuadraticOptimOptions: SolverOptimOptions
     ~QuadraticOptimOptions();
     QuadraticOptimOptions(QuadraticOptimOptions&&) noexcept;
     QuadraticOptimOptions& operator=(QuadraticOptimOptions&&) noexcept;
-    
+
     // Delete copy operations since unique_ptr is move-only
     QuadraticOptimOptions(const QuadraticOptimOptions&) = delete;
     QuadraticOptimOptions& operator=(const QuadraticOptimOptions&) = delete;
