@@ -33,6 +33,15 @@ struct QuadraticOptimOptions: SolverOptimOptions
     // Using pointer to avoid including OR-Tools header in this widely-included file
     std::unique_ptr<operations_research::math_opt::SolveParameters> solverParameters;
 
+    // Explicitly define special members in .cpp to handle incomplete type
+    ~QuadraticOptimOptions();
+    QuadraticOptimOptions(QuadraticOptimOptions&&) noexcept;
+    QuadraticOptimOptions& operator=(QuadraticOptimOptions&&) noexcept;
+    
+    // Delete copy operations since unique_ptr is move-only
+    QuadraticOptimOptions(const QuadraticOptimOptions&) = delete;
+    QuadraticOptimOptions& operator=(const QuadraticOptimOptions&) = delete;
+
     bool hasSolverParameters() const;
 };
 
