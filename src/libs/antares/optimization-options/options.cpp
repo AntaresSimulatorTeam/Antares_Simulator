@@ -13,7 +13,7 @@ static const std::string noParameter = SolveParameters{}.Proto().SerializeAsStri
 
 bool QuadraticOptimOptions::hasSolverParameters() const
 {
-    return solverParameters.Proto().SerializeAsString() != noParameter;
+    return solverParameters && solverParameters->Proto().SerializeAsString() != noParameter;
 }
 
 void OptimizationOptions::initializeWith(const CmdLineOptimOptions& cmdLineOptimOptions)
@@ -48,7 +48,7 @@ void OptimizationOptions::initializeWith(const CmdLineOptimOptions& cmdLineOptim
     }
 
     // Quadratic solver parameters
-    quadraticOptimOptions.solverParameters = extractQPparams(
-      cmdLineOptimOptions.quadraticSolverParameters);
+    quadraticOptimOptions.solverParameters = std::make_unique<operations_research::math_opt::SolveParameters>(
+      extractQPparams(cmdLineOptimOptions.quadraticSolverParameters));
 }
 } // namespace Antares::Optimization

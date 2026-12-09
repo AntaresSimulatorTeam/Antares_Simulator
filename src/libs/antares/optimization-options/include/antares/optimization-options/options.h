@@ -2,8 +2,14 @@
 // SPDX-License-Identifier: MPL-2.0
 
 #pragma once
-#include <ortools/math_opt/cpp/parameters.h>
+#include <memory>
 #include <string>
+
+// Forward declaration to avoid including OR-Tools header in this widely-included file
+namespace operations_research::math_opt
+{
+class SolveParameters;
+}
 
 namespace Antares::Optimization
 {
@@ -24,7 +30,8 @@ struct LinearOptimOptions: SolverOptimOptions
 
 struct QuadraticOptimOptions: SolverOptimOptions
 {
-    operations_research::math_opt::SolveParameters solverParameters;
+    // Using pointer to avoid including OR-Tools header in this widely-included file
+    std::unique_ptr<operations_research::math_opt::SolveParameters> solverParameters;
 
     bool hasSolverParameters() const;
 };

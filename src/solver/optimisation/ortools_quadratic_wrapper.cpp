@@ -51,7 +51,10 @@ SolveArguments makeArgsForFlowsRecalculation(const QuadraticOptimOptions& option
 SolveArguments makeArgsForAdequacyPatch(const QuadraticOptimOptions& options)
 {
     SolveArguments args;
-    args.parameters = options.solverParameters;
+    if (options.solverParameters)
+    {
+        args.parameters = *options.solverParameters;
+    }
     args.parameters.enable_output = args.parameters.enable_output || options.solverLogs;
     return args;
 }
