@@ -18,7 +18,7 @@
 #include "antares/io/inputs/yml-utils/path_utils.h"
 
 #include "enum_operators.h"
-#include "yml-test-helpers.h"
+#include "YmlTestHelpers.h"
 
 using namespace Antares::IO::Inputs;
 using Antares::UnitTests::CaptureAntaresLogs;
