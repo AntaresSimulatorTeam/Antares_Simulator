@@ -256,13 +256,13 @@ void handleValidationResult(const ValidationResult& result)
 
 } // namespace
 
-void checkFields(const YAML::Node& node, const ExpectedField& expectedRoot, const std::string& path)
+void checkFields(const YAML::Node& node, const ExpectedField& expectedField, const std::string& path)
 {
-    const auto& rootPath = path.empty() ? expectedRoot.name : path;
+    const auto& rootPath = path.empty() ? expectedField.name : path;
     const auto validationResult = collectFieldErrors(node,
-                                                     expectedRoot.children,
+                                                     expectedField.children,
                                                      rootPath,
-                                                     expectedRoot.shape);
+                                                     expectedField.shape);
     handleValidationResult(validationResult);
 }
 

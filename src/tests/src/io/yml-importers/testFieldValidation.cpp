@@ -86,7 +86,7 @@ BOOST_AUTO_TEST_CASE(in_yaml_model__area_connection_should_be_maps___if_null_the
                                           "'library/port-types/capacity_port/area-connection'"));
 }
 
-BOOST_AUTO_TEST_CASE(in_yaml_model__some_fields_should_be_maps___if_not_then_throw)
+BOOST_AUTO_TEST_CASE(port_type_connections_require_mappings)
 {
     for (const auto* field: {"area-connection", "thermal-capacity-connection"})
     {
@@ -458,13 +458,13 @@ BOOST_AUTO_TEST_CASE(validation_state_does_not_leak_between_parses)
 
 BOOST_AUTO_TEST_CASE(complex_keys_do_not_hide_other_field_errors)
 {
-    const std::string yaml_content = R"(
+    const auto node = YAML::Load(R"(
 ? [invalid, key]
 : ignored
 children:
   - {}
-)";
-    const auto node = YAML::Load(yaml_content);
+)");
+
     BOOST_CHECK_EXCEPTION(
       (checkFields(node,
                    {"", true, {{"id", true}, {"children", false, {{"value", true}}}}, Shape::Map})),
@@ -505,12 +505,11 @@ library:
 
 BOOST_AUTO_TEST_CASE(validation_preserves_document_tags_on_failure)
 {
-    const std::string yaml_content = R"(
+    auto node = YAML::Load(R"(
 children:
   - id: child
     unexpected: ignored
-)";
-    auto node = YAML::Load(yaml_content);
+)");
     node.SetTag("original-root");
     node["children"].SetTag("original-sequence");
     node["children"][0].SetTag("original-child");
@@ -540,12 +539,7 @@ children:
 
 BOOST_AUTO_TEST_CASE(mixed_findings_are_reported_as_errors)
 {
-    const std::string yaml_content = R"(
-id: first
-id: second
-unexpected: ignored
-)";
-    const auto node = YAML::Load(yaml_content);
+    const auto node = YAML::Load("id: first\nid: second\nunexpected: ignored\n");
     CaptureAntaresLogs logs;
     BOOST_CHECK_EXCEPTION(
       (checkFields(node, {"", true, {{"id", true}, {"value", true}}, Shape::Map}, "root")),
@@ -563,8 +557,7 @@ unexpected: ignored
 
 BOOST_AUTO_TEST_CASE(null_model_ids_are_rejected_without_tag_context)
 {
-    const std::string yaml_content = R"(id: null)";
-    auto node = YAML::Load(yaml_content);
+    auto node = YAML::Load("id: null");
     node.SetTag("unrelated-tag");
     std::vector<ExpectedField> expectedFields{{"id", true}};
     BOOST_CHECK_EXCEPTION(checkFields(node, {"", true, expectedFields, Shape::Map}, "model"),
@@ -581,12 +574,9 @@ BOOST_AUTO_TEST_CASE(null_model_ids_are_rejected_without_tag_context)
 
 BOOST_AUTO_TEST_CASE(nested_unknown_field_error_matches_complete_tree)
 {
-    const std::string yaml_content = R"(
-children:
-  - id: generator
-    typo: ignored
-)";
-    const auto node = YAML::Load(yaml_content);
+    const auto node = YAML::Load("children:\n"
+                                 "  - id: generator\n"
+                                 "    typo: ignored\n");
     CaptureAntaresLogs logs;
     BOOST_CHECK_EXCEPTION(checkFields(node,
                                       {"", true, {{"children", false, {{"id", true}}}}, Shape::Map},
@@ -595,14 +585,14 @@ children:
                           [](const InputError& e)
                           {
                               BOOST_CHECK_EQUAL(e.what(),
-                                                "Line 3 column 5\n"
+                                                "Line 2 column 5\n"
                                                 "YAML field validation:\n"
                                                 "- Unrecognised field: typo\n"
                                                 "\n"
                                                 "library\n"
                                                 "|__ children\n"
                                                 "    |__ generator\n"
-                                                "        |__X typo at line 4\n"
+                                                "        |__X typo at line 3\n"
                                                 "\n");
                               return true;
                           });
@@ -611,12 +601,9 @@ children:
 
 BOOST_AUTO_TEST_CASE(missing_and_duplicated_fields_match_complete_tree)
 {
-    const std::string yaml_content = R"(
-children:
-  - id: generator
-    id: duplicate
-)";
-    const auto node = YAML::Load(yaml_content);
+    const auto node = YAML::Load("children:\n"
+                                 "  - id: generator\n"
+                                 "    id: duplicate\n");
     BOOST_CHECK_EXCEPTION(
       (checkFields(node,
                    {"",
@@ -628,7 +615,7 @@ children:
       [](const InputError& e)
       {
           BOOST_CHECK_EQUAL(e.what(),
-                            "Line 3 column 5\n"
+                            "Line 2 column 5\n"
                             "YAML field validation:\n"
                             "- Missing field: model\n"
                             "- Missing field: value\n"
@@ -637,7 +624,7 @@ children:
                             "library\n"
                             "|__ children\n"
                             "    |__ generator\n"
-                            "        |__X id at line 3\n"
+                            "        |__X id at line 2\n"
                             "        |__? model (missing)\n"
                             "        |__? value (missing)\n"
                             "\n");
@@ -647,13 +634,10 @@ children:
 
 BOOST_AUTO_TEST_CASE(sibling_errors_match_complete_trees_with_index_fallback)
 {
-    const std::string yaml_content = R"(
-children:
-  - id: named
-  - id: null
-  - {}
-)";
-    const auto node = YAML::Load(yaml_content);
+    const auto node = YAML::Load("children:\n"
+                                 "  - id: named\n"
+                                 "  - id: null\n"
+                                 "  - {}\n");
     BOOST_CHECK_EXCEPTION(
       (checkFields(node,
                    {"", true, {{"children", false, {{"value", true}, {"id"}}}}, Shape::Map},
@@ -662,7 +646,7 @@ children:
       [](const InputError& e)
       {
           BOOST_CHECK_EQUAL(e.what(),
-                            "Line 3 column 5\n"
+                            "Line 2 column 5\n"
                             "YAML field validation:\n"
                             "- Missing field: value\n"
                             "\n"
@@ -671,7 +655,7 @@ children:
                             "    |__ named\n"
                             "        |__? value (missing)\n"
                             "\n"
-                            "Line 4 column 5\n"
+                            "Line 3 column 5\n"
                             "YAML field validation:\n"
                             "- Missing field: value\n"
                             "\n"
@@ -680,7 +664,7 @@ children:
                             "    |__ [1]\n"
                             "        |__? value (missing)\n"
                             "\n"
-                            "Line 5 column 5\n"
+                            "Line 4 column 5\n"
                             "YAML field validation:\n"
                             "- Missing field: value\n"
                             "\n"
@@ -695,24 +679,20 @@ children:
 
 BOOST_AUTO_TEST_CASE(root_unknown_field_error_matches_complete_message_without_path)
 {
-    const std::string yaml_content = R"(
-z: ignored
-a: ignored
-)";
-    const auto node = YAML::Load(yaml_content);
+    const auto node = YAML::Load("z: ignored\na: ignored\n");
     CaptureAntaresLogs logs;
     BOOST_CHECK_EXCEPTION(checkFields(node, {"", true, {}, Shape::Map}),
                           InputError,
                           [](const InputError& e)
                           {
                               BOOST_CHECK_EQUAL(e.what(),
-                                                "Line 2 column 1\n"
+                                                "Line 1 column 1\n"
                                                 "YAML field validation:\n"
                                                 "- Unrecognised field: a\n"
                                                 "- Unrecognised field: z\n"
                                                 "\n"
-                                                "|__X a at line 3\n"
-                                                "|__X z at line 2\n"
+                                                "|__X a at line 2\n"
+                                                "|__X z at line 1\n"
                                                 "\n");
                               return true;
                           });
@@ -787,13 +767,7 @@ BOOST_AUTO_TEST_CASE(optim_config_parser_error_matches_complete_tree)
 
 BOOST_AUTO_TEST_CASE(non_map_sequence_items_do_not_hide_other_field_errors)
 {
-    const std::string yaml_content = R"(
-children:
-  - scalar
-  - null
-  - {}
-)";
-    const auto node = YAML::Load(yaml_content);
+    const auto node = YAML::Load("children:\n  - scalar\n  - null\n  - {}\n");
     const std::vector<ExpectedField> expected_fields{
       {"children", false, {{"id", true}, {"value", true}}}};
 
@@ -803,9 +777,9 @@ children:
       [](const InputError& e)
       {
           const std::string message = e.what();
-          BOOST_CHECK(message.find("Line 3: expected a YAML mapping in 'root/children/[0]'.")
+          BOOST_CHECK(message.find("Line 2: expected a YAML mapping in 'root/children/[0]'.")
                       != std::string::npos);
-          BOOST_CHECK(message.find("Line 4: expected a YAML mapping in 'root/children/[1]'.")
+          BOOST_CHECK(message.find("Line 3: expected a YAML mapping in 'root/children/[1]'.")
                       != std::string::npos);
           BOOST_CHECK(message.find("Missing field: value") != std::string::npos);
           BOOST_CHECK(message.find("|__ [2]") != std::string::npos);

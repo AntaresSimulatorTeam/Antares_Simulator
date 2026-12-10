@@ -30,9 +30,9 @@ struct ExpectedField
 // Takes a YAML content and checks its conformity to expectations.
 // - node : is the YAML content to check
 // - expectedRoot : is the expected structure the YAML content should have to be valid
-// - path : used in error messages to locate the error in the YAML content.
+// - path : used in error messages to locate a possible error in the YAML content.
 void checkFields(const YAML::Node& node,
-                 const ExpectedField& expectedRoot,
+                 const ExpectedField& expectedField,
                  const std::string& path = "");
 
 } // namespace Antares::IO::Inputs::YmlUtils
