@@ -144,6 +144,20 @@ jobs:
       run: |
         cmake --build _build -j$(nproc)
 
+    - name: Generate vcpkg SBOM
+      if: ${{ success() && matrix.isUploadTarget }}
+      run: |
+        python -m unittest discover -s scripts/tests -p 'test_generate_vcpkg_sbom.py'
+        python scripts/generate-vcpkg-sbom.py _build/vcpkg_installed x64-linux-release _build/antares-vcpkg-ubuntu22.04.cdx.json
+
+    - name: Upload vcpkg SBOM
+      if: ${{ success() && matrix.isUploadTarget }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: ubuntu-vcpkg-sbom
+        path: _build/antares-vcpkg-ubuntu22.04.cdx.json
+        if-no-files-found: error
+
     - name: Creation of complete .tar.gz archive
       if: ${{ success() && matrix.isUploadTarget }}
       run: |
@@ -414,7 +428,7 @@ jobs:
         GITHUB_TOKEN: ${{ github.token }}
         tag: ${{ github.event.inputs.release_tag }}
       run: |
-        gh release upload "$tag" _build/*.tar.gz _build/*.deb
+        gh release upload "$tag" _build/*.tar.gz _build/*.deb _build/antares-vcpkg-ubuntu22.04.cdx.json
 
 
     - name: Update continuous-delivery release
@@ -424,7 +438,7 @@ jobs:
       run: |
         mv _build/antares-*-Ubuntu-22.04.tar.gz _build/antares-cd-Ubuntu-22.04.tar.gz
         mv _build/antares-*-Ubuntu-22.04.deb _build/antares-cd-Ubuntu-22.04.deb
-        gh release upload --clobber continuous-delivery _build/*.tar.gz _build/*.deb
+        gh release upload --clobber continuous-delivery _build/*.tar.gz _build/*.deb _build/antares-vcpkg-ubuntu22.04.cdx.json
         gh release edit continuous-delivery --title "continuous delivery (generated $(date +'%Y-%m-%d %H:%M'))"
         #update continuous delivery tag to point to the latest develop commit
         gh api repos/${{ github.repository }}/git/refs/tags/continuous-delivery -X PATCH -f sha=$(git rev-parse HEAD)
