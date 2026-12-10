@@ -5,8 +5,10 @@
 
 #include <array>
 #include <charconv>
+#include <cmath>
 #include <cstdio>
 #include <iostream>
+#include <string>
 
 #include "antares/logs/logger-utils.h"
 
@@ -279,8 +281,14 @@ LogBuffer& LogBuffer::operator<<(float f)
 
 LogBuffer& LogBuffer::operator<<(double d)
 {
+    // Below 1e10, "%f" is readable and short (at most ~19 characters). Above, "%f" can print
+    // hundreds of digits (1e300), so switch to scientific notation (at most ~14 characters).
+    // NaN fails the comparison and goes through "%e", which prints "nan" like "%f" does.
+    constexpr double scientific_threshold = 1e10;
+    const char* format = std::fabs(d) < scientific_threshold ? "%f" : "%e";
+
     char buffer[64];
-    int written = std::snprintf(buffer, sizeof(buffer), "%f", d);
+    const int written = std::snprintf(buffer, sizeof(buffer), format, d);
     if (written > 0)
     {
         pBuffer.append(buffer, static_cast<std::size_t>(written));

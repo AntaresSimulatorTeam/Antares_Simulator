@@ -37,7 +37,12 @@ const std::vector<ExpectedField> systemFields = {
      false,
      {{"component", true},
       {"port", true},
-      {"thermal-component", true, {{"area", true}, {"cluster-id", true}}, Shape::Map}}}},
+      {"thermal-component", true, {{"area", true}, {"cluster-id", true}}, Shape::Map}}},
+    {"link-capacity-connections",
+     false,
+     {{"component", true},
+      {"port", true},
+      {"link-component", true, {{"from", true}, {"to", true}}, Shape::Map}}}},
    Shape::Map}};
 
 const ExpectedField rootFields{"", true, systemFields, Shape::Map};

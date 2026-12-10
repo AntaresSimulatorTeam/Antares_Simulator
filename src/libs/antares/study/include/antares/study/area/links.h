@@ -97,7 +97,7 @@ public:
     ** \brief Data related to the link
     **
     */
-    Matrix<> parameters;
+    Matrix parameters;
     TimeSeries directCapacities;
     TimeSeries indirectCapacities;
 
@@ -162,6 +162,9 @@ public:
     friend struct CompareLinkName;
 
     void checkLoadedData();
+
+    //! True if the impedance is not null for at least one hour (quadratic flow is then relevant)
+    bool hasNonNullImpedance() const;
 
 private:
     bool linkLoadTimeSeries_for_version_below_810(const std::filesystem::path& folder);

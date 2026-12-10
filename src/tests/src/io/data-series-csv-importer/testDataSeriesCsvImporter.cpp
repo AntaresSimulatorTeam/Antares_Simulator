@@ -2,14 +2,17 @@
 // SPDX-License-Identifier: MPL-2.0
 
 #define WIN32_LEAN_AND_MEAN
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
 #include <unit_test_utils.h>
+#include <vector>
 
 #include <boost/test/unit_test.hpp>
 
+#include <antares/io/CsvReader.h>
 #include <antares/io/inputs/InputError.h>
 #include <antares/io/inputs/data-series-csv-importer/DataSeriesRepoImporter.h>
 #include <antares/optimisation/linear-problem-data-impl/timeSeriesSet.h>
@@ -18,6 +21,90 @@ using namespace std;
 using namespace Antares::IO::Inputs;
 using namespace Antares::IO::Inputs::DataSeriesCsvImporter;
 using namespace Antares::LinearProblem::DataImpl;
+
+BOOST_AUTO_TEST_SUITE(CsvReader)
+
+BOOST_AUTO_TEST_CASE(numeric_parser_validates_the_complete_finite_value)
+{
+    double value = 0.;
+    BOOST_REQUIRE(Antares::IO::parseCSVDouble("  +1.25e2 ", value));
+    BOOST_CHECK_EQUAL(value, 125.);
+    for (const std::string& invalid: std::vector<std::string>{std::string("1\0junk", 6),
+                                                              "1e309",
+                                                              "1e-9999",
+                                                              "nan",
+                                                              "inf",
+                                                              "  ",
+                                                              "+-1",
+                                                              "1x"})
+    {
+        BOOST_CHECK(!Antares::IO::parseCSVDouble(invalid, value));
+    }
+}
+
+BOOST_AUTO_TEST_CASE(in_memory_reader_preserves_empty_cells_and_crlf)
+{
+    const std::string data = "1,,3\r\n,5,\n";
+    std::vector<std::vector<std::string>> rows;
+
+    BOOST_REQUIRE(Antares::IO::readCSV(data,
+                                       ",",
+                                       [&](std::size_t, auto row)
+                                       {
+                                           auto& values = rows.emplace_back();
+                                           for (const auto& cell: row)
+                                           {
+                                               values.emplace_back(cell.value);
+                                           }
+                                           return true;
+                                       }));
+
+    BOOST_REQUIRE_EQUAL(rows.size(), 2);
+    BOOST_REQUIRE_EQUAL(rows[0].size(), 3);
+    BOOST_CHECK_EQUAL(rows[0][0], "1");
+    BOOST_CHECK_EQUAL(rows[0][1], "");
+    BOOST_CHECK_EQUAL(rows[0][2], "3");
+    BOOST_REQUIRE_EQUAL(rows[1].size(), 3);
+    BOOST_CHECK_EQUAL(rows[1][0], "");
+    BOOST_CHECK_EQUAL(rows[1][1], "5");
+    BOOST_CHECK_EQUAL(rows[1][2], "");
+}
+
+BOOST_AUTO_TEST_CASE(in_memory_reader_stops_when_callback_rejects_a_row)
+{
+    unsigned int rowsRead = 0;
+    const bool completed = Antares::IO::readCSV("1\n2\n3",
+                                                ",",
+                                                [&rowsRead](std::size_t, auto)
+                                                {
+                                                    ++rowsRead;
+                                                    return rowsRead < 2;
+                                                });
+
+    BOOST_CHECK(!completed);
+    BOOST_CHECK_EQUAL(rowsRead, 2);
+}
+
+BOOST_AUTO_TEST_CASE(numeric_range_policy_preserves_matrix_compatibility)
+{
+    using namespace Antares::IO;
+    double value = 42.;
+    BOOST_CHECK(!parseCSVDouble("1e-400", value));
+    BOOST_REQUIRE(
+      parseCSVDouble("-1e-400", value, CSVDoublePolicy::FiniteOnly, CSVRangePolicy::LegacyMatrix));
+    BOOST_CHECK(value == 0. && std::signbit(value));
+    BOOST_CHECK(
+      !parseCSVDouble("1e999", value, CSVDoublePolicy::FiniteOnly, CSVRangePolicy::LegacyMatrix));
+    BOOST_REQUIRE(
+      parseCSVDouble("1e999", value, CSVDoublePolicy::AllowInfinity, CSVRangePolicy::LegacyMatrix));
+    BOOST_CHECK(std::isinf(value));
+    BOOST_CHECK(!parseCSVDouble("1e999junk",
+                                value,
+                                CSVDoublePolicy::AllowInfinity,
+                                CSVRangePolicy::LegacyMatrix));
+}
+
+BOOST_AUTO_TEST_SUITE_END()
 
 struct CsvCreationFixture
 {
@@ -43,13 +130,133 @@ struct CsvCreationFixture
 std::filesystem::path CsvCreationFixture::writeFile(const string filename, const string content)
 {
     auto filepath = temp_path / (filename);
-    std::ofstream outfile(filepath);
+    std::ofstream outfile(filepath, std::ios::binary);
     outfile << content;
     outfile.close();
     return filepath;
 }
 
+BOOST_FIXTURE_TEST_SUITE(_CsvReaderFile_, CsvCreationFixture)
+
+BOOST_AUTO_TEST_CASE(file_reader_returns_owned_rows)
+{
+    const auto filePath = writeFile("data.csv", "1,,3\r\n,5,\n");
+    const auto rows = Antares::IO::readCSVFile(filePath, ",");
+    filesystem::remove(filePath);
+
+    BOOST_REQUIRE_EQUAL(rows.size(), 2);
+    BOOST_REQUIRE_EQUAL(rows[0].size(), 3);
+    BOOST_CHECK_EQUAL(rows[0][0], "1");
+    BOOST_CHECK_EQUAL(rows[0][1], "");
+    BOOST_CHECK_EQUAL(rows[0][2], "3");
+    BOOST_REQUIRE_EQUAL(rows[1].size(), 3);
+    BOOST_CHECK_EQUAL(rows[1][0], "");
+    BOOST_CHECK_EQUAL(rows[1][1], "5");
+    BOOST_CHECK_EQUAL(rows[1][2], "");
+}
+
+BOOST_AUTO_TEST_CASE(file_reader_streams_rows)
+{
+    const auto filePath = writeFile("data.csv", "1,,3\r\n,5,\n");
+    std::vector<std::vector<std::string>> rows;
+
+    BOOST_REQUIRE(Antares::IO::readCSVFile(filePath,
+                                           ",",
+                                           [&rows](std::size_t, Antares::IO::CSVRow row)
+                                           {
+                                               auto& values = rows.emplace_back();
+                                               for (const auto& cell: row)
+                                               {
+                                                   values.emplace_back(cell.value);
+                                               }
+                                               return true;
+                                           }));
+
+    BOOST_REQUIRE_EQUAL(rows.size(), 2);
+    BOOST_REQUIRE_EQUAL(rows[0].size(), 3);
+    BOOST_CHECK_EQUAL(rows[0][0], "1");
+    BOOST_CHECK_EQUAL(rows[0][1], "");
+    BOOST_CHECK_EQUAL(rows[0][2], "3");
+    BOOST_REQUIRE_EQUAL(rows[1].size(), 3);
+    BOOST_CHECK_EQUAL(rows[1][0], "");
+    BOOST_CHECK_EQUAL(rows[1][1], "5");
+    BOOST_CHECK_EQUAL(rows[1][2], "");
+}
+
+BOOST_AUTO_TEST_CASE(file_reader_limits_cells_and_reports_missing_files)
+{
+    const auto filePath = writeFile("limit.csv", "1,2,3\r4,5,6");
+    const auto callback = [](std::size_t, Antares::IO::CSVRow) { return true; };
+    BOOST_CHECK_THROW(Antares::IO::readCSVFile(filePath, ",", callback, 2), std::length_error);
+    BOOST_CHECK_THROW(Antares::IO::readCSVFile(temp_path / "missing.csv", ",", callback),
+                      Antares::IO::CSVReaderError);
+    BOOST_CHECK_THROW(Antares::IO::readCSVFile(filePath,
+                                               ",",
+                                               [](std::size_t, auto) -> bool
+                                               { throw std::runtime_error("callback"); }),
+                      std::runtime_error);
+}
+
+BOOST_AUTO_TEST_CASE(file_reader_accepts_non_ascii_paths)
+{
+    const auto path = temp_path / std::filesystem::path(u8"série-数据.csv");
+    {
+        std::ofstream output(path, std::ios::binary);
+        BOOST_REQUIRE(output);
+        output << "1,2\n";
+    }
+    const auto rows = Antares::IO::readCSVFile(path, ",");
+    BOOST_REQUIRE_EQUAL(rows.size(), 1);
+    BOOST_REQUIRE_EQUAL(rows[0].size(), 2);
+    BOOST_CHECK_EQUAL(rows[0][1], "2");
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 BOOST_FIXTURE_TEST_SUITE(_DataSeriesImport_OneCsvFile_, CsvCreationFixture)
+
+BOOST_AUTO_TEST_CASE(leading_blank_rows_are_ignored)
+{
+    writeFile("series.csv", "\n  \t\n1;2\n3;4\n");
+    const auto repo = DataSeriesRepoImporter::importFromDirectory(temp_path, ';');
+    const auto& series = repo.getDataSeries("series");
+    BOOST_CHECK_EQUAL(series.getData(1, 0), 1.);
+    BOOST_CHECK_EQUAL(series.getData(2, 1), 4.);
+}
+
+BOOST_AUTO_TEST_CASE(interior_blank_rows_are_rejected)
+{
+    for (const std::string blank: {"", " \t ", ";;"})
+    {
+        const auto filePath = writeFile("wrong.csv", "\n1;2\n" + blank + "\n3;4\n");
+        BOOST_CHECK_EXCEPTION(DataSeriesRepoImporter::importFromDirectory(temp_path, ';'),
+                              InputError,
+                              containsMessage(
+                                filePath.string()
+                                + ": row (2) has less columns (0) than the expected (2)."));
+    }
+}
+
+BOOST_AUTO_TEST_CASE(trailing_blank_rows_are_rejected)
+{
+    for (const std::string content: {"1;2\n3;4\n\n", "1;2\r\n3;4\r\n\r\n"})
+    {
+        writeFile("trailing.csv", content);
+        BOOST_CHECK_THROW(DataSeriesRepoImporter::importFromDirectory(temp_path, ';'), InputError);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(imports_infinite_bounds_alongside_other_series)
+{
+    writeFile("bounds.tsv", "1\tinf\n-inf\t4\n");
+    writeFile("other.tsv", "7\n8\n");
+    const auto repo = DataSeriesRepoImporter::importFromDirectory(temp_path);
+    const auto& bounds = repo.getDataSeries("bounds");
+    BOOST_CHECK_EQUAL(bounds.getData(1, 0), 1.);
+    BOOST_CHECK(std::isinf(bounds.getData(2, 0)) && bounds.getData(2, 0) > 0);
+    BOOST_CHECK(std::isinf(bounds.getData(1, 1)) && bounds.getData(1, 1) < 0);
+    BOOST_CHECK_EQUAL(repo.getDataSeries("other").getData(1, 1), 8.);
+}
 
 BOOST_AUTO_TEST_CASE(row_two_has_less_columns)
 {
@@ -74,7 +281,8 @@ BOOST_AUTO_TEST_CASE(not_a_number)
     const auto filePath = writeFile("wrong.csv", "1;2\nXy;3");
     BOOST_CHECK_EXCEPTION(DataSeriesRepoImporter::importFromDirectory(temp_path, ';'),
                           InputError,
-                          containsMessage(filePath.string() + ": \"X\" is not a number"));
+                          containsMessage(filePath.string()
+                                          + ": row 2, column 1: \"Xy\" is not a number"));
 }
 
 BOOST_AUTO_TEST_CASE(one_line_one_column)
@@ -170,6 +378,17 @@ BOOST_AUTO_TEST_CASE(one_simple_file)
     auto repo = DataSeriesRepoImporter::importFromDirectory(temp_path);
     BOOST_CHECK_EQUAL(repo.getDataSeries("one").name(), "one");
     BOOST_CHECK_EQUAL(repo.getDataSeries("one").getData(1, 0), 123);
+}
+
+BOOST_AUTO_TEST_CASE(utf8_bom_is_ignored)
+{
+    writeFile("bom.csv",
+              "\xEF\xBB\xBF"
+              "1;2\n3;4\n");
+    auto repo = DataSeriesRepoImporter::importFromDirectory(temp_path, ';');
+
+    BOOST_CHECK_EQUAL(repo.getDataSeries("bom").getData(1, 0), 1);
+    BOOST_CHECK_EQUAL(repo.getDataSeries("bom").getData(2, 1), 4);
 }
 
 BOOST_AUTO_TEST_CASE(two_simple_files)

@@ -88,7 +88,8 @@ BOOST_AUTO_TEST_CASE(in_yaml_model__area_connection_should_be_maps___if_null_the
 
 BOOST_AUTO_TEST_CASE(port_type_connections_require_mappings)
 {
-    for (const auto* field: {"area-connection", "thermal-capacity-connection"})
+    for (const auto* field:
+         {"area-connection", "thermal-capacity-connection", "link-capacity-connection"})
     {
         const auto prefix = std::string("library:\n"
                                         "  id: lib\n"
@@ -104,6 +105,23 @@ BOOST_AUTO_TEST_CASE(port_type_connections_require_mappings)
                                     std::string("expected a YAML mapping in 'library/port-types/p/")
                                     + field + "'"));
         }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(link_components_require_mappings)
+{
+    const auto prefix = "system:\n"
+                        "  link-capacity-connections:\n"
+                        "    - component: c\n"
+                        "      port: p\n"
+                        "      link-component: ";
+    for (const auto& content: prepend(prefix, {"null", "scalar", "[]", "[{}]"}))
+    {
+        BOOST_CHECK_EXCEPTION(
+          YmlSystem::Parser{}.parse(content, ""),
+          InputError,
+          containsMessage("expected a YAML mapping in 'system/link-capacity-connections/[0]/"
+                          "link-component'"));
     }
 }
 
