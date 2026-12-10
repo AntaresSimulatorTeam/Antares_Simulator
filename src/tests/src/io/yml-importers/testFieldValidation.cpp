@@ -117,11 +117,11 @@ BOOST_AUTO_TEST_CASE(link_components_require_mappings)
                         "      link-component: ";
     for (const auto& content: prepend(prefix, {"null", "scalar", "[]", "[{}]"}))
     {
-        BOOST_CHECK_EXCEPTION(
-          YmlSystem::Parser{}.parse(content, ""),
-          InputError,
-          containsMessage("expected a YAML mapping in 'system/link-capacity-connections/[0]/"
-                          "link-component'"));
+        BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, ""),
+                              InputError,
+                              containsMessage(
+                                "expected a YAML mapping in 'system/link-capacity-connections/[0]/"
+                                "link-component'"));
     }
 }
 
