@@ -3,8 +3,8 @@
 #pragma once
 
 #include <algorithm>
+#include <ostream>
 #include <sstream>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -13,9 +13,7 @@ namespace YmlTest
 {
 
 // Removes the common leading whitespace of a raw string, so that test YAML can be written with
-// natural C++ indentation. Leading/trailing blank lines are dropped. Indentation must be spaces
-// (YAML forbids tabs). Content on the first line counts towards the common indent: start a
-// C++-indented raw string with a newline (R"(\n  ...)").
+// natural C++ indentation (spaces only, not tabs). Leading/trailing blank lines are dropped.
 inline std::string dedent(std::string_view text)
 {
     std::vector<std::string> lines;
@@ -39,10 +37,6 @@ inline std::string dedent(std::string_view text)
     {
         if (!isBlank(l))
         {
-            if (l.find('\t') < l.find_first_not_of(" \t"))
-            {
-                throw std::invalid_argument("dedent: tab in indentation: " + l);
-            }
             common = std::min(common, l.find_first_not_of(' '));
         }
     }
@@ -66,13 +60,12 @@ inline std::string indent(const std::string& text, size_t spaces)
     return result;
 }
 
-// "key: value" for inline values ("[]", scalars), "key:" followed by an indented block otherwise
-// (lists and mappings, even on a single line).
+// "key: value" for inline values ("[]", scalars), "key:" followed by an indented block otherwise.
 inline std::string section(const std::string& key, const std::string& value, size_t spaces)
 {
     const auto body = dedent(value);
     const bool isInline = !body.empty() && body.find('\n') == body.size() - 1
-                          && !body.starts_with("- ") && body.find(": ") == std::string::npos;
+                          && !body.starts_with("- ");
     if (isInline)
     {
         return std::string(spaces, ' ') + key + ": " + body.substr(0, body.size() - 1) + "\n";

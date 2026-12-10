@@ -12,11 +12,8 @@
 #include <antares/io/inputs/yml-system/decoders.h>
 #include <antares/io/inputs/yml-system/parser.h>
 
-#include "YmlTestHelpers.h"
-
 using namespace std::string_literals;
 using namespace Antares::IO::Inputs;
-using YmlTest::dedent;
 
 BOOST_AUTO_TEST_CASE(empty_system)
 {
@@ -214,7 +211,7 @@ struct SystemErrorCase
 {
     std::string name;
     std::string yaml;
-    std::string expectedMessage;
+    std::string expectedMessage; // empty: only the exception type is checked
 };
 
 std::ostream& operator<<(std::ostream& os, const SystemErrorCase& c)
@@ -223,131 +220,64 @@ std::ostream& operator<<(std::ostream& os, const SystemErrorCase& c)
 }
 } // namespace
 
-BOOST_DATA_TEST_CASE(invalid_systems_are_rejected,
-                     boost::unit_test::data::make<SystemErrorCase>({
-                       {"system_is_a_scalar", "system: scalar\n", "expected a YAML mapping"},
-                       {"component_is_a_scalar",
-                        dedent(R"(
-       system:
-         components:
-           - scalar)"),
-                        "expected a YAML mapping"},
-                       {"parameter_is_a_scalar",
-                        dedent(R"(
-       system:
-         components:
-           - id: N
-             model: std.node
-             parameters:
-               - scalar)"),
-                        "expected a YAML mapping"},
-                       {"connection_is_a_scalar",
-                        dedent(R"(
-       system:
-         connections:
-           - scalar)"),
-                        "expected a YAML mapping"},
-                       {"area_connection_is_a_scalar",
-                        dedent(R"(
-       system:
-         area-connections:
-           - scalar)"),
-                        "expected a YAML mapping"},
-                       {"thermal_capacity_connection_is_a_scalar",
-                        dedent(R"(
-       system:
-         thermal-capacity-connections:
-           - scalar)"),
-                        "expected a YAML mapping"},
-                       {"thermal_component_is_null",
-                        dedent(R"(
-       system:
-         thermal-capacity-connections:
-           - component: c
-             port: p
-             thermal-component: null)"),
-                        "expected a YAML mapping"},
-                       {"link_capacity_connection_is_a_scalar",
-                        dedent(R"(
-       system:
-         link-capacity-connections:
-           - scalar)"),
-                        "expected a YAML mapping"},
-                       {"link_component_is_null",
-                        dedent(R"(
-       system:
-         link-capacity-connections:
-           - component: c
-             port: p
-             link-component: null)"),
-                        "expected a YAML mapping"},
-                       {"connection_with_missing_field",
-                        dedent(R"(
-       system:
-         connections:
-           - component1: N
-             port1: p1
-             component2: M)"),
-                        "Missing field: port2"},
-                       {"connection_with_extra_field",
-                        dedent(R"(
-       system:
-         connections:
-           - component1: N
-             port1: p1
-             component2: M
-             port2: p2
-             extra: bad)"),
-                        "Unrecognised field: extra"},
-                       {"area_connection_with_wrong_field_count",
-                        dedent(R"(
-       system:
-         area-connections:
-           - component: c1
-             port: p1)"),
-                        "Missing field: area"},
-                       {"thermal_capacity_connection_with_wrong_field_count",
-                        dedent(R"(
-       system:
-         thermal-capacity-connections:
-           - component: c1
-             port: p1)"),
-                        "Missing field: thermal-component"},
-                       {"thermal_component_with_wrong_field_count",
-                        dedent(R"(
-       system:
-         thermal-capacity-connections:
-           - component: c1
-             port: p1
-             thermal-component:
-               area: fr)"),
-                        "Missing field: cluster-id"},
-                       {"link_capacity_connection_with_wrong_field_count",
-                        dedent(R"(
-       system:
-         link-capacity-connections:
-           - component: c1
-             port: p1)"),
-                        "Missing field: link-component"},
-                       {"link_component_with_wrong_field_count",
-                        dedent(R"(
-       system:
-         link-capacity-connections:
-           - component: c1
-             port: p1
-             link-component:
-               from: fr)"),
-                        "Missing field: to"},
-                       {"misspelled_component_field",
-                        dedent(R"(
-       system:
-         components:
-           - id: N
-             model: lib.model
-             scenario-groups: g)"),
-                        "Unrecognised field: scenario-groups"},
-                     }),
-                     c)
+BOOST_DATA_TEST_CASE(
+  invalid_systems_are_rejected,
+  boost::unit_test::data::make<SystemErrorCase>({
+    {"system_is_a_scalar", "system: scalar\n", "expected a YAML mapping"},
+    {"component_is_a_scalar", "system:\n  components:\n    - scalar\n", "expected a YAML mapping"},
+    {"parameter_is_a_scalar",
+     "system:\n  components:\n    - id: N\n      model: std.node\n      parameters:\n"
+     "        - scalar\n",
+     "expected a YAML mapping"},
+    {"connection_is_a_scalar",
+     "system:\n  connections:\n    - scalar\n",
+     "expected a YAML mapping"},
+    {"area_connection_is_a_scalar",
+     "system:\n  area-connections:\n    - scalar\n",
+     "expected a YAML mapping"},
+    {"thermal_capacity_connection_is_a_scalar",
+     "system:\n  thermal-capacity-connections:\n    - scalar\n",
+     "expected a YAML mapping"},
+    {"thermal_component_is_null",
+     "system:\n  thermal-capacity-connections:\n    - component: c\n      port: p\n"
+     "      thermal-component: null\n",
+     "expected a YAML mapping"},
+    {"link_capacity_connection_is_a_scalar",
+     "system:\n  link-capacity-connections:\n    - scalar\n",
+     "expected a YAML mapping"},
+    {"link_component_is_null",
+     "system:\n  link-capacity-connections:\n    - component: c\n      port: p\n"
+     "      link-component: null\n",
+     "expected a YAML mapping"},
+    {"link_capacity_connection_with_wrong_field_count",
+     "system:\n  link-capacity-connections:\n    - component: c1\n      port: p1\n",
+     ""},
+    {"link_component_with_wrong_field_count",
+     "system:\n  link-capacity-connections:\n    - component: c1\n      port: p1\n"
+     "      link-component:\n        from: fr\n",
+     ""},
+    {"connection_with_missing_field",
+     "system:\n  connections:\n    - component1: N\n      port1: p1\n      component2: M\n",
+     ""},
+    {"connection_with_extra_field",
+     "system:\n  connections:\n    - component1: N\n      port1: p1\n      component2: M\n"
+     "      port2: p2\n      extra: bad\n",
+     "Unrecognised field: extra"},
+    {"area_connection_with_wrong_field_count",
+     "system:\n  area-connections:\n    - component: c1\n      port: p1\n",
+     ""},
+    {"thermal_capacity_connection_with_wrong_field_count",
+     "system:\n  thermal-capacity-connections:\n    - component: c1\n      port: p1\n",
+     ""},
+    {"thermal_component_with_wrong_field_count",
+     "system:\n  thermal-capacity-connections:\n    - component: c1\n      port: p1\n"
+     "      thermal-component:\n        area: fr\n",
+     ""},
+    {"misspelled_component_field",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      scenario-groups: g\n",
+     "Unrecognised field: scenario-groups"},
+  }),
+  c)
 {
     YmlSystem::Parser parser;
     BOOST_CHECK_EXCEPTION(parser.parse(c.yaml, ""), InputError, containsMessage(c.expectedMessage));

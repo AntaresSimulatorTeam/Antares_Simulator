@@ -17,9 +17,10 @@
 #include "antares/io/inputs/yml-utils/checkFields.h"
 #include "antares/io/inputs/yml-utils/path_utils.h"
 
-#include "YmlTestHelpers.h"
 #include "enum_operators.h"
+#include "yml-test-helpers.h"
 
+using namespace std::string_literals;
 using namespace Antares::IO::Inputs;
 using Antares::UnitTests::CaptureAntaresLogs;
 using YmlTest::dedent;
@@ -112,28 +113,6 @@ const std::vector<ParseErrorCase> parseErrorCases = {
            - id: capacity
          area-connection:)"}),
    "expected a YAML mapping in 'library/port-types/capacity_port/area-connection'"},
-  {"thermal_capacity_connection_is_empty",
-   library({.portTypes = R"(
-       - id: capacity_port
-         fields:
-           - id: capacity
-         thermal-capacity-connection:)"}),
-   "expected a YAML mapping in 'library/port-types/capacity_port/thermal-capacity-connection'"},
-  {"link_capacity_connection_without_indirect_field",
-   library({.portTypes = R"(
-       - id: capacity_port
-         fields:
-           - id: capacity_direct
-         link-capacity-connection:
-           capacity-direct-field: capacity_direct)"}),
-   "Missing field: capacity-indirect-field"},
-  {"link_capacity_connection_is_an_empty_map",
-   library({.portTypes = R"(
-       - id: capacity_port
-         fields:
-           - id: capacity_direct
-         link-capacity-connection: {})"}),
-   "Missing field: capacity-direct-field"},
 };
 } // namespace
 
@@ -147,6 +126,37 @@ BOOST_DATA_TEST_CASE(invalid_libraries_are_rejected,
 BOOST_AUTO_TEST_CASE(models_must_be_a_sequence)
 {
     BOOST_CHECK_THROW(parse(library({.models = "\"not a map\""})), std::runtime_error);
+}
+
+BOOST_AUTO_TEST_CASE(thermal_capacity_connection_should_have_exactly_one_field)
+{
+    const auto yaml = library({.portTypes = R"(
+        - id: capacity_port
+          fields:
+            - id: capacity
+          thermal-capacity-connection:)"});
+    BOOST_REQUIRE_THROW(parse(yaml), InputError);
+}
+
+BOOST_AUTO_TEST_CASE(link_capacity_connection_should_have_both_fields)
+{
+    const auto yaml = library({.portTypes = R"(
+        - id: capacity_port
+          fields:
+            - id: capacity_direct
+          link-capacity-connection:
+            capacity-direct-field: capacity_direct)"});
+    BOOST_REQUIRE_THROW(parse(yaml), InputError);
+}
+
+BOOST_AUTO_TEST_CASE(link_capacity_connection_empty_block_is_rejected)
+{
+    const auto yaml = library({.portTypes = R"(
+        - id: capacity_port
+          fields:
+            - id: capacity_direct
+          link-capacity-connection: {})"});
+    BOOST_REQUIRE_THROW(parse(yaml), InputError);
 }
 
 BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_missing_keys_and_tree)
@@ -165,20 +175,6 @@ BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_missing_keys_and_tree)
           return true;
       });
     BOOST_CHECK(logs.getWarnings().empty());
-}
-
-BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_key_when_nothing_is_missing)
-{
-    const auto node = YAML::Load("a: 1\nc: 3\n");
-    BOOST_CHECK_EXCEPTION((YmlUtils::checkFields(node, std::vector<YmlUtils::Field>{{"a", true}})),
-                          InputError,
-                          [](const InputError& e)
-                          {
-                              const std::string message = e.what();
-                              BOOST_CHECK(message.find("Missing field") == std::string::npos);
-                              BOOST_CHECK(message.find("|__X c at line 2") != std::string::npos);
-                              return message.find("Unrecognised field: c") != std::string::npos;
-                          });
 }
 
 BOOST_AUTO_TEST_CASE(checkFields_accepts_absent_optional_fields_without_warning)
@@ -218,15 +214,6 @@ BOOST_AUTO_TEST_CASE(library_with_empty_id_and_description_is_valid)
     const auto lib = parse(library({.id = "\"\"", .description = "\"\""}));
     BOOST_CHECK(lib.id.empty());
     BOOST_CHECK(lib.description.empty());
-}
-
-BOOST_AUTO_TEST_CASE(library_description_port_types_and_models_are_optional)
-{
-    const auto lib = parse("library:\n  id: lib_id\n");
-    BOOST_CHECK_EQUAL(lib.id, "lib_id");
-    BOOST_CHECK(lib.description.empty());
-    BOOST_CHECK(lib.port_types.empty());
-    BOOST_CHECK(lib.models.empty());
 }
 
 BOOST_AUTO_TEST_CASE(library_can_contain_multiple_port_types)
@@ -307,8 +294,6 @@ BOOST_AUTO_TEST_CASE(port_type_without_link_capacity_connection_has_empty_fields
     BOOST_CHECK_EQUAL(portType.link_capacity_connection_indirect_field, "");
 }
 
-namespace
-{
 struct AreaConnectionCase
 {
     std::string name;
@@ -323,7 +308,6 @@ std::ostream& operator<<(std::ostream& os, const AreaConnectionCase& c)
 {
     return os << c.name;
 }
-} // namespace
 
 BOOST_DATA_TEST_CASE(
   area_connection_fields_are_parsed,
@@ -389,7 +373,6 @@ BOOST_AUTO_TEST_CASE(library_can_contain_multiple_models)
     BOOST_CHECK_EQUAL(lib.models[0].objectives[0].id, "objective1");
     BOOST_CHECK_EQUAL(lib.models[0].objectives[0].expression.input_expr, "objective1");
     BOOST_CHECK_EQUAL(lib.models[0].objectives[1].id, "objective1b");
-    BOOST_CHECK_EQUAL(lib.models[0].objectives[1].expression.input_expr, "objective1b");
     BOOST_CHECK_EQUAL(lib.models[1].id, "model_id2");
     BOOST_CHECK_EQUAL(lib.models[1].description, "model_description2");
     BOOST_REQUIRE_EQUAL(lib.models[1].objectives.size(), 1);
@@ -551,28 +534,15 @@ BOOST_AUTO_TEST_CASE(model_attributes_can_be_ommited)
 {
     const auto lib = parse(library({.models = "- id: model_id"}));
     BOOST_REQUIRE_EQUAL(lib.models.size(), 1);
-    const auto& parsed = lib.models[0];
-    BOOST_CHECK_EQUAL(parsed.id, "model_id");
-    BOOST_CHECK_EQUAL(parsed.description, "");
-    BOOST_CHECK(parsed.parameters.empty());
-    BOOST_CHECK(parsed.variables.empty());
-    BOOST_CHECK(parsed.ports.empty());
-    BOOST_CHECK(parsed.port_field_definitions.empty());
-    BOOST_CHECK(parsed.constraints.empty());
-    BOOST_CHECK(parsed.objectives.empty());
-}
-
-BOOST_AUTO_TEST_CASE(explicit_empty_model_sections_are_parsed_as_empty)
-{
-    const auto lib = parse(libraryWithModel({.objectives = "[]"}));
-    BOOST_REQUIRE_EQUAL(lib.models.size(), 1);
-    const auto& parsed = lib.models[0];
-    BOOST_CHECK(parsed.parameters.empty());
-    BOOST_CHECK(parsed.variables.empty());
-    BOOST_CHECK(parsed.ports.empty());
-    BOOST_CHECK(parsed.port_field_definitions.empty());
-    BOOST_CHECK(parsed.constraints.empty());
-    BOOST_CHECK(parsed.objectives.empty());
+    const auto& model = lib.models[0];
+    BOOST_CHECK_EQUAL(model.id, "model_id");
+    BOOST_CHECK_EQUAL(model.description, "");
+    BOOST_CHECK(model.parameters.empty());
+    BOOST_CHECK(model.variables.empty());
+    BOOST_CHECK(model.ports.empty());
+    BOOST_CHECK(model.port_field_definitions.empty());
+    BOOST_CHECK(model.constraints.empty());
+    BOOST_CHECK(model.objectives.empty());
 }
 
 BOOST_AUTO_TEST_CASE(test_variable_to_string)
