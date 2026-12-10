@@ -813,7 +813,7 @@ children:
       });
 }
 
-BOOST_AUTO_TEST_CASE(if_a_sequence_is_expected_then_reading_other_then_sequence_fails)
+BOOST_AUTO_TEST_CASE(if_a_sequence_is_expected_then_not_reading_sequence_fails)
 {
     const std::vector<ExpectedField> expected_fields{
       {"children", false, {{"id", true}, {"value", true}}}};

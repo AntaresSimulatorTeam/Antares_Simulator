@@ -27,15 +27,10 @@ struct ExpectedField
     bool allowNull = false;
 };
 
-/// Validates the root against expectedRoot's shape and children, without treating its name as a
-/// YAML key. Its name is used as the diagnostic path unless an explicit path is provided.
-/// Throws InputError containing unknown fields, missing fields, null required IDs, duplicated
-/// fields, and invalid shapes.
-/// Fields with children must have the declared shape; sequences contain maps. Optional null
-/// sequences are treated as absent. Optional maps may also permit null using allowNull.
-/// Shapes of fields without children are not validated. Value conversion is left to the decoders,
-/// so malformed values cannot hide field errors elsewhere in the document.
-/// The diagnostic path is explicit; validation does not modify the document or its YAML tags.
+// Takes a YAML content and checks its conformity to expectations.
+// - node : is the YAML content to check
+// - expectedRoot : is the expected structure the YAML content should have to be valid
+// - path : used in error messages to locate the error in the YAML content.
 void checkFields(const YAML::Node& node,
                  const ExpectedField& expectedRoot,
                  const std::string& path = "");
