@@ -389,6 +389,7 @@ BOOST_AUTO_TEST_CASE(library_can_contain_multiple_models)
     BOOST_CHECK_EQUAL(lib.models[0].objectives[0].id, "objective1");
     BOOST_CHECK_EQUAL(lib.models[0].objectives[0].expression.input_expr, "objective1");
     BOOST_CHECK_EQUAL(lib.models[0].objectives[1].id, "objective1b");
+    BOOST_CHECK_EQUAL(lib.models[0].objectives[1].expression.input_expr, "objective1b");
     BOOST_CHECK_EQUAL(lib.models[1].id, "model_id2");
     BOOST_CHECK_EQUAL(lib.models[1].description, "model_description2");
     BOOST_REQUIRE_EQUAL(lib.models[1].objectives.size(), 1);
