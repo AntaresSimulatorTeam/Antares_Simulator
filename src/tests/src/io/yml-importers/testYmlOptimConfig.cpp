@@ -503,6 +503,14 @@ models:
     BOOST_CHECK(!config.scenario_scope.has_value());
 }
 
+BOOST_AUTO_TEST_CASE(parse_scenario_scope_sequence_is_rejected)
+{
+    BOOST_CHECK_EXCEPTION(Parser{}.parse("scenario-scope: [{include: [1]}]"),
+                          Antares::IO::Inputs::InputError,
+                          containsMessage(
+                            "expected a YAML mapping in 'optim-config/scenario-scope'"));
+}
+
 BOOST_AUTO_TEST_CASE(parse_scenario_scope_include_not_a_sequence_throws)
 {
     std::string yaml_content = R"(

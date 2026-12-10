@@ -164,7 +164,7 @@ BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_missing_keys_and_tree)
     const auto node = YAML::Load("a: 1\nc: 3\n");
     CaptureAntaresLogs logs;
     BOOST_CHECK_EXCEPTION(
-      (YmlUtils::checkFields(node, std::vector<YmlUtils::Field>{{"a", true}, {"b", true}})),
+      (YmlUtils::checkFields(node, {"", true, {{"a", true}, {"b", true}}, YmlUtils::Shape::Map})),
       InputError,
       [](const InputError& e)
       {
@@ -177,19 +177,40 @@ BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_missing_keys_and_tree)
     BOOST_CHECK(logs.getWarnings().empty());
 }
 
+BOOST_AUTO_TEST_CASE(checkFields_rejects_unexpected_keys)
+{
+    const auto node = YAML::Load(R"(
+        a: 1
+        c: 3
+    )");
+    CaptureAntaresLogs logs;
+    BOOST_CHECK_EXCEPTION(
+      (YmlUtils::checkFields(node, {"", true, {{"a", true}}, YmlUtils::Shape::Map})),
+      InputError,
+      [](const InputError& e)
+      {
+          const std::string message = e.what();
+          BOOST_CHECK(message.find("Unrecognised field: c") != std::string::npos);
+          BOOST_CHECK(message.find("|__X c at line 3") != std::string::npos);
+          return true;
+      });
+    BOOST_CHECK(logs.getWarnings().empty());
+}
+
 BOOST_AUTO_TEST_CASE(checkFields_accepts_absent_optional_fields_without_warning)
 {
     const auto node = YAML::Load("a: 1\n");
     CaptureAntaresLogs logs;
     BOOST_CHECK_NO_THROW(
-      (YmlUtils::checkFields(node, std::vector<YmlUtils::Field>{{"a", true}, {"b"}})));
+      (YmlUtils::checkFields(node, {"", true, {{"a", true}, {"b"}}, YmlUtils::Shape::Map})));
     BOOST_CHECK(logs.getWarnings().empty());
 }
 
 BOOST_AUTO_TEST_CASE(checkFields_rejects_duplicated_keys)
 {
     const auto node = YAML::Load("id: supply\nid: demand\n");
-    BOOST_CHECK_EXCEPTION((YmlUtils::checkFields(node, std::vector<YmlUtils::Field>{{"id", true}})),
+    BOOST_CHECK_EXCEPTION((YmlUtils::checkFields(node,
+                                                 {"", true, {{"id", true}}, YmlUtils::Shape::Map})),
                           InputError,
                           containsMessage("Duplicated field: id"));
 }
