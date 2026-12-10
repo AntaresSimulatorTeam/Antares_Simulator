@@ -17,8 +17,8 @@
 #include "antares/io/inputs/yml-utils/checkFields.h"
 #include "antares/io/inputs/yml-utils/path_utils.h"
 
-#include "enum_operators.h"
 #include "YmlTestHelpers.h"
+#include "enum_operators.h"
 
 using namespace Antares::IO::Inputs;
 using Antares::UnitTests::CaptureAntaresLogs;
