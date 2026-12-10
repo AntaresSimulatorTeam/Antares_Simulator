@@ -176,6 +176,31 @@ BOOST_AUTO_TEST_CASE(component_properties)
     BOOST_CHECK_EQUAL(prop2.value, "2");
 }
 
+BOOST_AUTO_TEST_CASE(link_capacity_connections_are_parsed)
+{
+    YmlSystem::Parser parser;
+    const auto system = R"(
+        system:
+            id: base_system
+            components:
+                - id: link-addon
+                  model: invest.link
+            link-capacity-connections:
+                - component: link-addon
+                  port: capacity_port
+                  link-component:
+                    from: de
+                    to: fr
+    )"s;
+    YmlSystem::System systemObj = parser.parse(system, "");
+    BOOST_REQUIRE_EQUAL(systemObj.linkCapacityConnections.size(), 1);
+    const auto& connection = systemObj.linkCapacityConnections[0];
+    BOOST_CHECK_EQUAL(connection.componentId, "link-addon");
+    BOOST_CHECK_EQUAL(connection.portId, "capacity_port");
+    BOOST_CHECK_EQUAL(connection.linkComponent.from, "de");
+    BOOST_CHECK_EQUAL(connection.linkComponent.to, "fr");
+}
+
 // --------------------------------------------------------------------------
 // Decoder error-path coverage: requireMap / requireSize / System::decode
 // --------------------------------------------------------------------------
@@ -217,6 +242,20 @@ BOOST_DATA_TEST_CASE(
      "system:\n  thermal-capacity-connections:\n    - component: c\n      port: p\n"
      "      thermal-component: null\n",
      "expected a YAML mapping"},
+    {"link_capacity_connection_is_a_scalar",
+     "system:\n  link-capacity-connections:\n    - scalar\n",
+     "expected a YAML mapping"},
+    {"link_component_is_null",
+     "system:\n  link-capacity-connections:\n    - component: c\n      port: p\n"
+     "      link-component: null\n",
+     "expected a YAML mapping"},
+    {"link_capacity_connection_with_wrong_field_count",
+     "system:\n  link-capacity-connections:\n    - component: c1\n      port: p1\n",
+     ""},
+    {"link_component_with_wrong_field_count",
+     "system:\n  link-capacity-connections:\n    - component: c1\n      port: p1\n"
+     "      link-component:\n        from: fr\n",
+     ""},
     {"connection_with_missing_field",
      "system:\n  connections:\n    - component1: N\n      port1: p1\n      component2: M\n",
      ""},

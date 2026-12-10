@@ -16,6 +16,7 @@
 #include "antares/solver/optimisation/HebdoAreaPriceProvider.h"
 #include "antares/solver/optimisation/LegacyNameMapper.h"
 #include "antares/solver/optimisation/LegacySimulationTableSnapshot.h"
+#include "antares/solver/optimisation/LinkCapacityFiller.h"
 #include "antares/solver/optimisation/opt_fonctions.h"
 #include "antares/solver/optimisation/ortools_wrapper.h"
 #include "antares/solver/optimisation/simplex/InfeasibilityAnalyzer.h"
@@ -85,15 +86,9 @@ SimplexResult SimplexOrchestrator::solve()
 
     const bool isMip = problemeHebdo_.OptimisationAvecVariablesEntieres;
 
-    // Release the problem retained by the previous pass before building this
-    // one, so the two never coexist: this function's peak is one problem, not
-    // two. Nothing can still want the old one -- a post-process dump runs after
-    // the week's last pass, and a week whose solve fails throws out of
-    // OPT_OptimisationHebdomadaireLineaire before the post-processes run, so the
-    // value cleared here could never have been published either way.
-    problemeHebdo_.lastSolvedModelerProblem.reset();
-
     // Step 1: Create LP problem
+    // Its constraint pointers target the problem about to be replaced
+    problemeHebdo_.linkCapacityConstraints.clear();
     ortoolsProblem_ = std::make_shared<LegacyOrtoolsLinearProblem>(isMip, options_.solverName);
     // Heap-allocated so it can outlive this call: a post-process simulation
     // table re-emits the modeler rows through it, long after the solve.
@@ -134,19 +129,10 @@ SimplexResult SimplexOrchestrator::solve()
                 .success = false};
     }
 
-    // Hand the modeler side to the post-process dumps. Called for both passes,
-    // so what survives is the last one actually run. Independent of
-    // `simulationTable`: the stage selection can leave this pass without a table
-    // of its own while a later post-process stage still needs these rows.
-    if (problemeHebdo_.retainSolvedModelerProblem)
-    {
-        problemeHebdo_.lastSolvedModelerProblem = std::make_shared<
-          const Antares::Optimization::SolvedModelerProblem>(
-          Antares::Optimization::SolvedModelerProblem{
-            .problem = ortoolsProblem_,
-            .entities = problemeHebdo_.optimEntityContainer,
-            .objectiveValue = ::getObjectiveValue(solver_.get())});
-    }
+    // Before the simulation table and applyResults, which read the legacy link structures
+    Antares::Optimization::applyLinkCapacityResults(problemeHebdo_,
+                                                    *ortoolsProblem_,
+                                                    NumIntervalle_);
 
     // Success path: fill simulation table
     if (simulationTable_)
@@ -260,15 +246,6 @@ void SimplexOrchestrator::fillSimulationTable()
       legacyNameMapper,
       currentBlock,
       inactiveComponents_);
-
-    // Hand the modeler side to the post-process dumps. Called for both
-    // passes, so what survives is the last one actually run.
-    problemeHebdo_.lastSolvedModelerProblem = std::make_shared<
-      const Antares::Optimization::SolvedModelerProblem>(
-      Antares::Optimization::SolvedModelerProblem{.problem = ortoolsProblem_,
-                                                  .entities = problemeHebdo_.optimEntityContainer,
-                                                  .objectiveValue = ::getObjectiveValue(
-                                                    solver_.get())});
 
     measure_.tick();
     timeMeasure_.simulationTableFillTime = measure_.duration_ms();

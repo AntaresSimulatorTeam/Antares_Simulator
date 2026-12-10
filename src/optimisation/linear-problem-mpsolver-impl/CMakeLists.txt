@@ -27,7 +27,9 @@ target_link_libraries(${PROJ}
         Antares::linear-problem-api
         Antares::logs
         Antares::solverUtils
-	ortools::ortools
+	# OR-Tools >= 9.15 registers its solvers (sirius, cbc...) via static initializers
+	# that the linker drops from libortools.a unless the archive is linked whole.
+	$<LINK_LIBRARY:WHOLE_ARCHIVE,ortools::ortools>
 )
 
 target_include_directories(${PROJ}
