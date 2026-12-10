@@ -5,14 +5,18 @@
 
 #include <unit_test_utils.h>
 
+#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include <antares/io/inputs/InputError.h>
 #include <antares/io/inputs/yml-system/decoders.h>
 #include <antares/io/inputs/yml-system/parser.h>
 
+#include "YmlTestHelpers.h"
+
 using namespace std::string_literals;
 using namespace Antares::IO::Inputs;
+using YmlTest::dedent;
 
 BOOST_AUTO_TEST_CASE(empty_system)
 {
@@ -26,36 +30,6 @@ BOOST_AUTO_TEST_CASE(empty_system)
     YmlSystem::System systemObj = parser.parse(system, "");
     BOOST_CHECK(systemObj.id.empty());
     BOOST_CHECK(systemObj.components.empty());
-}
-
-BOOST_AUTO_TEST_CASE(simple_id)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            description: a basic system
-    )"s;
-    YmlSystem::System systemObj = parser.parse(system, "");
-    BOOST_CHECK_EQUAL(systemObj.id, "base_system");
-}
-
-BOOST_AUTO_TEST_CASE(one_component)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            description: one simple component
-            components:
-                - id: N
-                  model: abcde
-                  scenario-group: group-234
-    )"s;
-    YmlSystem::System systemObj = parser.parse(system, "");
-    BOOST_CHECK_EQUAL(systemObj.components[0].id, "N");
-    BOOST_CHECK_EQUAL(systemObj.components[0].model, "abcde");
-    BOOST_CHECK_EQUAL(systemObj.components[0].scenarioGroup, "group-234");
 }
 
 BOOST_AUTO_TEST_CASE(two_components)
@@ -80,31 +54,6 @@ BOOST_AUTO_TEST_CASE(two_components)
     BOOST_CHECK_EQUAL(systemObj.components[1].id, "G");
     BOOST_CHECK_EQUAL(systemObj.components[1].model, "std.generator");
     BOOST_CHECK_EQUAL(systemObj.components[1].scenarioGroup, "group-thermal");
-}
-
-BOOST_AUTO_TEST_CASE(component_parameter)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            description: one component with one parameter
-            components:
-                - id: N
-                  model: std.node
-                  scenario-group: group-234
-                  parameters:
-                    - id: cost
-                      time-dependent: false
-                      scenario-dependent: false
-                      value: 30
-    )"s;
-    YmlSystem::System systemObj = parser.parse(system, "");
-    const auto& param = systemObj.components[0].parameters[0];
-    BOOST_CHECK_EQUAL(param.id, "cost");
-    BOOST_CHECK_EQUAL(param.time_dependent, false);
-    BOOST_CHECK_EQUAL(param.scenario_dependent, false);
-    BOOST_CHECK_EQUAL(std::stod(param.value), 30);
 }
 
 BOOST_AUTO_TEST_CASE(component_parameter_flags_default_to_false_when_missing)
@@ -259,120 +208,149 @@ BOOST_AUTO_TEST_CASE(link_capacity_connections_are_parsed)
 // Decoder error-path coverage: requireMap / requireSize / System::decode
 // --------------------------------------------------------------------------
 
-BOOST_AUTO_TEST_CASE(system_node_is_a_scalar_throws_input_error)
+namespace
 {
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system: "not a map"
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
+struct SystemErrorCase
+{
+    std::string name;
+    std::string yaml;
+    std::string expectedMessage;
+};
 
-BOOST_AUTO_TEST_CASE(component_is_a_scalar_throws_input_error)
+std::ostream& operator<<(std::ostream& os, const SystemErrorCase& c)
 {
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            components:
-                - "not a map"
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
+    return os << c.name;
 }
+} // namespace
 
-BOOST_AUTO_TEST_CASE(parameter_is_a_scalar_throws_input_error)
+BOOST_DATA_TEST_CASE(invalid_systems_are_rejected,
+                     boost::unit_test::data::make<SystemErrorCase>({
+                       {"system_is_a_scalar", "system: scalar\n", "expected a YAML mapping"},
+                       {"component_is_a_scalar",
+                        dedent(R"(
+       system:
+         components:
+           - scalar)"),
+                        "expected a YAML mapping"},
+                       {"parameter_is_a_scalar",
+                        dedent(R"(
+       system:
+         components:
+           - id: N
+             model: std.node
+             parameters:
+               - scalar)"),
+                        "expected a YAML mapping"},
+                       {"connection_is_a_scalar",
+                        dedent(R"(
+       system:
+         connections:
+           - scalar)"),
+                        "expected a YAML mapping"},
+                       {"area_connection_is_a_scalar",
+                        dedent(R"(
+       system:
+         area-connections:
+           - scalar)"),
+                        "expected a YAML mapping"},
+                       {"thermal_capacity_connection_is_a_scalar",
+                        dedent(R"(
+       system:
+         thermal-capacity-connections:
+           - scalar)"),
+                        "expected a YAML mapping"},
+                       {"thermal_component_is_null",
+                        dedent(R"(
+       system:
+         thermal-capacity-connections:
+           - component: c
+             port: p
+             thermal-component: null)"),
+                        "expected a YAML mapping"},
+                       {"link_capacity_connection_is_a_scalar",
+                        dedent(R"(
+       system:
+         link-capacity-connections:
+           - scalar)"),
+                        "expected a YAML mapping"},
+                       {"link_component_is_null",
+                        dedent(R"(
+       system:
+         link-capacity-connections:
+           - component: c
+             port: p
+             link-component: null)"),
+                        "expected a YAML mapping"},
+                       {"connection_with_missing_field",
+                        dedent(R"(
+       system:
+         connections:
+           - component1: N
+             port1: p1
+             component2: M)"),
+                        "Missing field: port2"},
+                       {"connection_with_extra_field",
+                        dedent(R"(
+       system:
+         connections:
+           - component1: N
+             port1: p1
+             component2: M
+             port2: p2
+             extra: bad)"),
+                        "Unrecognised field: extra"},
+                       {"area_connection_with_wrong_field_count",
+                        dedent(R"(
+       system:
+         area-connections:
+           - component: c1
+             port: p1)"),
+                        "Missing field: area"},
+                       {"thermal_capacity_connection_with_wrong_field_count",
+                        dedent(R"(
+       system:
+         thermal-capacity-connections:
+           - component: c1
+             port: p1)"),
+                        "Missing field: thermal-component"},
+                       {"thermal_component_with_wrong_field_count",
+                        dedent(R"(
+       system:
+         thermal-capacity-connections:
+           - component: c1
+             port: p1
+             thermal-component:
+               area: fr)"),
+                        "Missing field: cluster-id"},
+                       {"link_capacity_connection_with_wrong_field_count",
+                        dedent(R"(
+       system:
+         link-capacity-connections:
+           - component: c1
+             port: p1)"),
+                        "Missing field: link-component"},
+                       {"link_component_with_wrong_field_count",
+                        dedent(R"(
+       system:
+         link-capacity-connections:
+           - component: c1
+             port: p1
+             link-component:
+               from: fr)"),
+                        "Missing field: to"},
+                       {"misspelled_component_field",
+                        dedent(R"(
+       system:
+         components:
+           - id: N
+             model: lib.model
+             scenario-groups: g)"),
+                        "Unrecognised field: scenario-groups"},
+                     }),
+                     c)
 {
     YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            components:
-                - id: N
-                  model: std.node
-                  parameters:
-                    - "not a map"
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(connection_is_a_scalar_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            connections:
-                - "not a map"
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(area_connection_is_a_scalar_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            area-connections:
-                - "not a map"
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(thermal_capacity_connection_is_a_scalar_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            thermal-capacity-connections:
-                - "not a map"
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(link_capacity_connection_is_a_scalar_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            link-capacity-connections:
-                - "not a map"
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(connection_with_missing_field_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            connections:
-                - component1: N
-                  port1: p1
-                  component2: M
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(connection_with_extra_field_is_rejected)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            connections:
-                - component1: N
-                  port1: p1
-                  component2: M
-                  port2: p2
-                  extra: bad
-    )"s;
-    BOOST_CHECK_EXCEPTION(parser.parse(system, ""),
-                          InputError,
-                          containsMessage("Unrecognised field: extra"));
+    BOOST_CHECK_EXCEPTION(parser.parse(c.yaml, ""), InputError, containsMessage(c.expectedMessage));
 }
 
 BOOST_AUTO_TEST_CASE(all_missing_fields_are_reported_at_once)
@@ -398,142 +376,4 @@ BOOST_AUTO_TEST_CASE(all_missing_fields_are_reported_at_once)
                                      && msg.find("Missing field: id") != std::string::npos
                                      && msg.find("Missing field: component2") != std::string::npos;
                           });
-}
-
-BOOST_AUTO_TEST_CASE(area_connection_with_wrong_field_count_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            area-connections:
-                - component: c1
-                  port: p1
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(thermal_capacity_connection_with_wrong_field_count_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            thermal-capacity-connections:
-                - component: c1
-                  port: p1
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(link_capacity_connection_with_wrong_field_count_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            link-capacity-connections:
-                - component: c1
-                  port: p1
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(thermal_component_with_wrong_field_count_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            thermal-capacity-connections:
-                - component: c1
-                  port: p1
-                  thermal-component:
-                    area: fr
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(thermal_component_null_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            thermal-capacity-connections:
-                - component: c1
-                  port: p1
-                  thermal-component: ~
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(link_component_with_wrong_field_count_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            link-capacity-connections:
-                - component: c1
-                  port: p1
-                  link-component:
-                    from: fr
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(link_component_null_throws_input_error)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            link-capacity-connections:
-                - component: c1
-                  port: p1
-                  link-component: ~
-    )"s;
-    BOOST_CHECK_THROW(parser.parse(system, ""), InputError);
-}
-
-BOOST_AUTO_TEST_CASE(non_mapping_entries_are_rejected_by_field_validation)
-{
-    YmlSystem::Parser parser;
-    const std::vector<std::string> systems = {
-      "system:\n  components:\n    - scalar\n",
-      "system:\n  connections:\n    - scalar\n",
-      "system:\n  area-connections:\n    - scalar\n",
-      "system:\n  thermal-capacity-connections:\n    - scalar\n",
-      "system:\n  thermal-capacity-connections:\n    - component: c\n      port: p\n"
-      "      thermal-component: null\n",
-      "system:\n  link-capacity-connections:\n    - scalar\n",
-      "system:\n  link-capacity-connections:\n    - component: c\n      port: p\n"
-      "      link-component: null\n",
-      "system: scalar\n"};
-    for (const auto& system: systems)
-    {
-        BOOST_TEST_CONTEXT(system)
-        {
-            BOOST_CHECK_EXCEPTION(parser.parse(system, ""),
-                                  InputError,
-                                  containsMessage("expected a YAML mapping"));
-        }
-    }
-}
-
-BOOST_AUTO_TEST_CASE(misspelled_component_field_is_rejected)
-{
-    YmlSystem::Parser parser;
-    const auto system = R"(
-        system:
-            id: base_system
-            components:
-                - id: N
-                  model: lib.model
-                  scenario-groups: g
-    )"s;
-    BOOST_CHECK_EXCEPTION(parser.parse(system, ""),
-                          InputError,
-                          containsMessage("Unrecognised field: scenario-groups"));
 }
