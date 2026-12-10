@@ -4,9 +4,8 @@
 #include <algorithm>
 #include <iterator>
 #include <string>
-#include <vector>
-
 #include <unit_test_utils.h>
+#include <vector>
 
 #include <boost/test/unit_test.hpp>
 
@@ -23,7 +22,6 @@ using namespace Antares::IO::Inputs::YmlUtils;
 using Antares::UnitTests::CaptureAntaresLogs;
 
 BOOST_AUTO_TEST_SUITE(FieldValidation)
-
 
 std::vector<std::string> prepend(const std::string& prefix, const std::vector<std::string>& values)
 {
@@ -590,23 +588,24 @@ children:
 )";
     const auto node = YAML::Load(yaml_content);
     CaptureAntaresLogs logs;
-    BOOST_CHECK_EXCEPTION(
-      checkFields(node, {"", true, {{"children", false, {{"id", true}}}}, Shape::Map}, "library"),
-      InputError,
-      [](const InputError& e)
-      {
-          BOOST_CHECK_EQUAL(e.what(),
-                            "Line 3 column 5\n"
-                            "YAML field validation:\n"
-                            "- Unrecognised field: typo\n"
-                            "\n"
-                            "library\n"
-                            "|__ children\n"
-                            "    |__ generator\n"
-                            "        |__X typo at line 4\n"
-                            "\n");
-          return true;
-      });
+    BOOST_CHECK_EXCEPTION(checkFields(node,
+                                      {"", true, {{"children", false, {{"id", true}}}}, Shape::Map},
+                                      "library"),
+                          InputError,
+                          [](const InputError& e)
+                          {
+                              BOOST_CHECK_EQUAL(e.what(),
+                                                "Line 3 column 5\n"
+                                                "YAML field validation:\n"
+                                                "- Unrecognised field: typo\n"
+                                                "\n"
+                                                "library\n"
+                                                "|__ children\n"
+                                                "    |__ generator\n"
+                                                "        |__X typo at line 4\n"
+                                                "\n");
+                              return true;
+                          });
     BOOST_CHECK(logs.getWarnings().empty());
 }
 
@@ -655,45 +654,43 @@ children:
   - {}
 )";
     const auto node = YAML::Load(yaml_content);
-    BOOST_CHECK_EXCEPTION((checkFields(node,
-                                       {"",
-                                        true,
-                                        {{"children", false, {{"value", true}, {"id"}}}},
-                                        Shape::Map},
-                                       "root")),
-                          InputError,
-                          [](const InputError& e)
-                          {
-                              BOOST_CHECK_EQUAL(e.what(),
-                                                "Line 3 column 5\n"
-                                                "YAML field validation:\n"
-                                                "- Missing field: value\n"
-                                                "\n"
-                                                "root\n"
-                                                "|__ children\n"
-                                                "    |__ named\n"
-                                                "        |__? value (missing)\n"
-                                                "\n"
-                                                "Line 4 column 5\n"
-                                                "YAML field validation:\n"
-                                                "- Missing field: value\n"
-                                                "\n"
-                                                "root\n"
-                                                "|__ children\n"
-                                                "    |__ [1]\n"
-                                                "        |__? value (missing)\n"
-                                                "\n"
-                                                "Line 5 column 5\n"
-                                                "YAML field validation:\n"
-                                                "- Missing field: value\n"
-                                                "\n"
-                                                "root\n"
-                                                "|__ children\n"
-                                                "    |__ [2]\n"
-                                                "        |__? value (missing)\n"
-                                                "\n");
-                              return true;
-                          });
+    BOOST_CHECK_EXCEPTION(
+      (checkFields(node,
+                   {"", true, {{"children", false, {{"value", true}, {"id"}}}}, Shape::Map},
+                   "root")),
+      InputError,
+      [](const InputError& e)
+      {
+          BOOST_CHECK_EQUAL(e.what(),
+                            "Line 3 column 5\n"
+                            "YAML field validation:\n"
+                            "- Missing field: value\n"
+                            "\n"
+                            "root\n"
+                            "|__ children\n"
+                            "    |__ named\n"
+                            "        |__? value (missing)\n"
+                            "\n"
+                            "Line 4 column 5\n"
+                            "YAML field validation:\n"
+                            "- Missing field: value\n"
+                            "\n"
+                            "root\n"
+                            "|__ children\n"
+                            "    |__ [1]\n"
+                            "        |__? value (missing)\n"
+                            "\n"
+                            "Line 5 column 5\n"
+                            "YAML field validation:\n"
+                            "- Missing field: value\n"
+                            "\n"
+                            "root\n"
+                            "|__ children\n"
+                            "    |__ [2]\n"
+                            "        |__? value (missing)\n"
+                            "\n");
+          return true;
+      });
 }
 
 BOOST_AUTO_TEST_CASE(root_unknown_field_error_matches_complete_message_without_path)
@@ -816,7 +813,7 @@ children:
       });
 }
 
-BOOST_AUTO_TEST_CASE(sequence_fields_require_sequences)
+BOOST_AUTO_TEST_CASE(if_a_sequence_is_expected_then_reading_other_then_sequence_fails)
 {
     const std::vector<ExpectedField> expected_fields{
       {"children", false, {{"id", true}, {"value", true}}}};
