@@ -1,7 +1,6 @@
 import csv
 from _csv import Reader
-from bisect import bisect_left
-from decimal import Decimal, InvalidOperation, MAX_EMAX, MIN_EMIN, localcontext
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from check_on_results.check_general import check_interface
@@ -59,29 +58,26 @@ def check_header_conformity(header: list[str] | None, path):
 
 def compare_table_files(reference_file, simulation_file):
     simulation_values = {}
-    for key, value, _ in read_table_rows(simulation_file):
-        simulation_values.setdefault(key, []).append(value)
-    for values in simulation_values.values():
-        values.sort()
+    for key, value, line in read_table_rows(simulation_file):
+        if key in simulation_values:
+            raise ValueError(f"Duplicate simulation table key in {simulation_file} at line "
+                             f"{line}: fields={key!r}")
+        simulation_values[key] = value
 
     for key, reference_value, line in read_table_rows(reference_file):
-        values = simulation_values.get(key, [])
-        position = bisect_left(values, reference_value)
-        candidates = values[max(0, position - 1):position + 1]
-        with localcontext() as context:
-            context.Emax = MAX_EMAX
-            context.Emin = MIN_EMIN
-            context.prec = max(
-                28,
-                len(reference_value.as_tuple().digits) + 5,
-                *(len(value.as_tuple().digits) + 5 for value in candidates),
-            )
-            check(
-                any(abs(value - reference_value) <= RELATIVE_TOLERANCE * abs(reference_value)
-                    for value in candidates),
-                f"No matching row for {reference_file} at line {line} in {simulation_file}: "
-                f"fields={key!r}, value={reference_value!r}, nearest values={candidates!r}",
-            )
+        check(
+            key in simulation_values,
+            f"No matching row for {reference_file} at line {line} in {simulation_file}: "
+            f"fields={key!r}, value={reference_value!r}",
+        )
+        simulation_value = simulation_values[key]
+        check(
+            abs(simulation_value - reference_value)
+            <= RELATIVE_TOLERANCE * abs(reference_value),
+            f"No matching row for {reference_file} at line {line} in {simulation_file}: "
+            f"fields={key!r}, reference value={reference_value!r}, "
+            f"simulation value={simulation_value!r}",
+        )
 
 
 @printNameDecorator

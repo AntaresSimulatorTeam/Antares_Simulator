@@ -62,11 +62,15 @@ def test_reference_relative_tolerance(table_files, reference_value, simulation_v
             compare_table_files(reference, simulation)
 
 
-def test_searches_all_values_for_same_key(table_files):
+@pytest.mark.parametrize("second_value", ["10000", "9999.5"])
+def test_duplicate_simulation_key_is_rejected(table_files, second_value):
     reference, simulation = table_files
-    write_table(reference, [row("10000")])
-    write_table(simulation, [row("10002"), row("0"), row("9999.5"), row("20000")])
-    compare_table_files(reference, simulation)
+    write_table(reference, [])
+    write_table(simulation, [row("10000"), row(second_value)])
+    with pytest.raises(ValueError, match="Duplicate simulation table key") as error:
+        compare_table_files(reference, simulation)
+    assert str(simulation) in str(error.value)
+    assert "line 3" in str(error.value)
 
 
 @pytest.mark.parametrize("column", [column for column in TABLE_COLUMNS if column != "value"])
