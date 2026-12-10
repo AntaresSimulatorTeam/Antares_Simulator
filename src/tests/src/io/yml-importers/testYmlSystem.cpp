@@ -12,7 +12,7 @@
 #include <antares/io/inputs/yml-system/decoders.h>
 #include <antares/io/inputs/yml-system/parser.h>
 
-#include "yml-test-helpers.h"
+#include "YmlTestHelpers.h"
 
 using namespace std::string_literals;
 using namespace Antares::IO::Inputs;
