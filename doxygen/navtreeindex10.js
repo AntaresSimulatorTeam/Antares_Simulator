@@ -1,6 +1,5 @@
 var NAVTREEINDEX10 =
 {
-"classAntares_1_1Expressions_1_1Visitors_1_1CloneVisitor.html#ae848541466cf97a8efe3183385549897":[9,0,0,7,1,2,16],
 "classAntares_1_1Expressions_1_1Visitors_1_1CloneVisitor.html#afb677fdc3486399f705f92397d5be64d":[9,0,0,7,1,2,18],
 "classAntares_1_1Expressions_1_1Visitors_1_1CompareVisitor.html":[9,0,0,7,1,3],
 "classAntares_1_1Expressions_1_1Visitors_1_1CompareVisitor.html#a26d6eb5fa7408eb0a3ba803eb509a4af":[9,0,0,7,1,3,11],
@@ -249,5 +248,6 @@ var NAVTREEINDEX10 =
 "classAntares_1_1IO_1_1Outputs_1_1MPSGenerator.html#a76f012b3cf211c888444e800d7b2a8ce":[9,0,0,8,1,7,0],
 "classAntares_1_1IO_1_1Outputs_1_1MPSGenerator.html#a9b788f64ef8cb88e21e8be8c4e8adfb3":[9,0,0,8,1,7,1],
 "classAntares_1_1IO_1_1Outputs_1_1NameManager.html":[9,0,0,8,1,5],
-"classAntares_1_1IO_1_1Outputs_1_1NameManager.html#a3c53ffc03935153c99b2665356131236":[9,0,0,8,1,5,0]
+"classAntares_1_1IO_1_1Outputs_1_1NameManager.html#a3c53ffc03935153c99b2665356131236":[9,0,0,8,1,5,0],
+"classAntares_1_1IO_1_1Outputs_1_1OptimisationsSimulationTable.html":[9,0,0,8,1,9]
 };

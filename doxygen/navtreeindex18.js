@@ -1,6 +1,5 @@
 var NAVTREEINDEX18 =
 {
-"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1STStorageByClusterBase.html#a8175b422b856ab2982b4fc3555202dfb":[9,0,0,14,7,5,92,11],
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1STStorageByClusterBase.html#a86ceb5443c4dc94c0e836a48aa3cb3d2":[9,0,0,14,7,5,92,12],
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1STStorageByClusterBase.html#a8e2c2e99d16d08aa068744ada4717cea":[9,0,0,14,7,5,92,9],
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1STStorageByClusterBase.html#a9792dd4b8ed0fe557c4202c026b8c24d":[9,0,0,14,7,5,92,4],
@@ -249,5 +248,6 @@ var NAVTREEINDEX18 =
 "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1MinMaxBase.html#ae0749d057732cbd1f1822424815f24ce":[9,0,0,14,7,7,0,3,5],
 "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1MinMaxBase.html#afa312612c24068b8b22aa39988a7c689":[9,0,0,14,7,7,0,3,0],
 "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1MinMaxBase.html#afb9ed065b556604e9d0e012baad77d73":[9,0,0,14,7,7,0,3,6],
-"classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1MinMaxData.html":[9,0,0,14,7,7,0,2]
+"classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1MinMaxData.html":[9,0,0,14,7,7,0,2],
+"classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1MinMaxData.html#a0297b5e072613ebee8bb0c23a03e9dc0":[9,0,0,14,7,7,0,2,2]
 };

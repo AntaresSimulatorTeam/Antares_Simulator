@@ -1,6 +1,5 @@
 var NAVTREEINDEX19 =
 {
-"classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1MinMaxData.html#a0297b5e072613ebee8bb0c23a03e9dc0":[9,0,0,14,7,7,0,2,2],
 "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1MinMaxData.html#a1b6414993ce76c54bdfdbb028b7153a7":[9,0,0,14,7,7,0,2,11],
 "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1MinMaxData.html#a4c03d2f266f1d8dc9bef14f1889b09b2":[9,0,0,14,7,7,0,2,10],
 "classAntares_1_1Solver_1_1Variable_1_1R_1_1AllYears_1_1MinMaxData.html#a4ff60f6349193eeb5bb01e84f6b98d71":[9,0,0,14,7,7,0,2,6],
@@ -249,5 +248,6 @@ var NAVTREEINDEX19 =
 "classAntares_1_1UnitTests_1_1fakeLogger.html#a08bebfb7c22dd9cd90b7f84e3c1cc685":[9,0,0,16,1,1],
 "classAntares_1_1UnitTests_1_1fakeLogger.html#a5036844ef77ce6178ea4abf37d90e4fe":[9,0,0,16,1,2],
 "classAntares_1_1UnitTests_1_1fakeLogger.html#aa85e6261e5807455ec00d6ce85fd8238":[9,0,0,16,1,0],
-"classAntares_1_1UnitTests_1_1fakeLogger.html#adccc8627b2a5ca39df240b58c43f1811":[9,0,0,16,1,4]
+"classAntares_1_1UnitTests_1_1fakeLogger.html#adccc8627b2a5ca39df240b58c43f1811":[9,0,0,16,1,4],
+"classAntares_1_1UnitTests_1_1fakeLogger.html#ae3b2b9faf7c5582b4795277e5b1af6fc":[9,0,0,16,1,3]
 };

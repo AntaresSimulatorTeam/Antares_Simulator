@@ -825,13 +825,12 @@ var namespaces_dup =
             [ "System", "structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1System.html", "structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1System" ]
           ] ],
           [ "YmlUtils", null, [
-            [ "Field", "structAntares_1_1IO_1_1Inputs_1_1YmlUtils_1_1Field.html", "structAntares_1_1IO_1_1Inputs_1_1YmlUtils_1_1Field" ],
+            [ "ExpectedField", "structAntares_1_1IO_1_1Inputs_1_1YmlUtils_1_1ExpectedField.html", "structAntares_1_1IO_1_1Inputs_1_1YmlUtils_1_1ExpectedField" ],
             [ "Shape", "checkFields_8h.html#ad63d56ee887278c40e3355329c2109d7", [
-              [ "MapOrSequence", "checkFields_8h.html#ad63d56ee887278c40e3355329c2109d7a82837e98ca71c4a571bc052faf4eb30c", null ],
+              [ "Sequence", "checkFields_8h.html#ad63d56ee887278c40e3355329c2109d7a3ff39d3acb327553070a64ef0cb321d5", null ],
               [ "Map", "checkFields_8h.html#ad63d56ee887278c40e3355329c2109d7a46f3ea056caa3126b91f3f70beea068c", null ]
             ] ],
-            [ "checkFields", "checkFields_8cpp.html#a363e4d83f54c564609fa2a76aaad781d", null ],
-            [ "checkFields", "checkFields_8cpp.html#a5763c3b142bd8c08e99520c4daf50fc4", null ],
+            [ "checkFields", "checkFields_8cpp.html#a39b484157b1881302cb270946e02219a", null ],
             [ "getBaseTree", "path__utils_8h.html#a1fd1983765ec84e77c3161a8a7b2df40", null ],
             [ "printPathTree", "path__utils_8h.html#a919685a630949eebbc5312ec44eebdda", null ]
           ] ],

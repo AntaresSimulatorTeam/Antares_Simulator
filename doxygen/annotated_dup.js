@@ -318,7 +318,7 @@ var annotated_dup =
             [ "System", "structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1System.html", "structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1System" ]
           ] ],
           [ "YmlUtils", null, [
-            [ "Field", "structAntares_1_1IO_1_1Inputs_1_1YmlUtils_1_1Field.html", "structAntares_1_1IO_1_1Inputs_1_1YmlUtils_1_1Field" ]
+            [ "ExpectedField", "structAntares_1_1IO_1_1Inputs_1_1YmlUtils_1_1ExpectedField.html", "structAntares_1_1IO_1_1Inputs_1_1YmlUtils_1_1ExpectedField" ]
           ] ],
           [ "InputError", "classAntares_1_1IO_1_1Inputs_1_1InputError.html", null ]
         ] ],

@@ -1,6 +1,5 @@
 var NAVTREEINDEX5 =
 {
-"classAntares_1_1Data_1_1DataSeriesHydro.html#a8b0f2bb769e0e067377916614b0f65ed":[9,0,0,3,66,16],
 "classAntares_1_1Data_1_1DataSeriesHydro.html#a93a0b52ec251f04201b93278b6e644b1":[9,0,0,3,66,17],
 "classAntares_1_1Data_1_1DataSeriesHydro.html#a99d584445157a6e0de16f55d063f2519":[9,0,0,3,66,11],
 "classAntares_1_1Data_1_1DataSeriesHydro.html#a9f6974064f28b7366db5b602b7d82d2e":[9,0,0,3,66,12],
@@ -249,5 +248,6 @@ var NAVTREEINDEX5 =
 "classAntares_1_1Data_1_1PreproHydro.html#a0e128c42586b58d6b46995a99b2f4068":[9,0,0,3,65,4],
 "classAntares_1_1Data_1_1PreproHydro.html#a3c3a51ebaacde178d0a09e3fac887a58":[9,0,0,3,65,1],
 "classAntares_1_1Data_1_1PreproHydro.html#a3f0e1dd9750fa7c3ee748788aedcd26e":[9,0,0,3,65,0],
-"classAntares_1_1Data_1_1PreproHydro.html#a4a2d65674b45c6898d7c4dcda24c36bb":[9,0,0,3,65,5]
+"classAntares_1_1Data_1_1PreproHydro.html#a4a2d65674b45c6898d7c4dcda24c36bb":[9,0,0,3,65,5],
+"classAntares_1_1Data_1_1PreproHydro.html#a5a850bdc503ce3b1eda9ec9e6843afeb":[9,0,0,3,65,2]
 };
