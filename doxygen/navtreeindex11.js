@@ -1,12 +1,5 @@
 var NAVTREEINDEX11 =
 {
-"classAntares_1_1IO_1_1Outputs_1_1InternedStringColumn.html#aff6dfe7928d5fe9016dfa06bd1ae71d7":[9,0,0,8,1,4,1],
-"classAntares_1_1IO_1_1Outputs_1_1MPSFileWriter.html":[9,0,0,8,1,8],
-"classAntares_1_1IO_1_1Outputs_1_1MPSGenerator.html":[9,0,0,8,1,7],
-"classAntares_1_1IO_1_1Outputs_1_1MPSGenerator.html#a76f012b3cf211c888444e800d7b2a8ce":[9,0,0,8,1,7,0],
-"classAntares_1_1IO_1_1Outputs_1_1MPSGenerator.html#a9b788f64ef8cb88e21e8be8c4e8adfb3":[9,0,0,8,1,7,1],
-"classAntares_1_1IO_1_1Outputs_1_1NameManager.html":[9,0,0,8,1,5],
-"classAntares_1_1IO_1_1Outputs_1_1NameManager.html#a3c53ffc03935153c99b2665356131236":[9,0,0,8,1,5,0],
 "classAntares_1_1IO_1_1Outputs_1_1OptimisationsSimulationTable.html":[9,0,0,8,1,9],
 "classAntares_1_1IO_1_1Outputs_1_1OptimisationsSimulationTable.html#a1bf9a5e310259a3bf2641d0810de6dbe":[9,0,0,8,1,9,9],
 "classAntares_1_1IO_1_1Outputs_1_1OptimisationsSimulationTable.html#a20731e2aa786dc181af6cc895589dedd":[9,0,0,8,1,9,0],
@@ -249,5 +242,12 @@ var NAVTREEINDEX11 =
 "classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#a99b1384e3165c117f86794e3647c2ddc":[9,0,0,9,0,14,10],
 "classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#a9cbea122bb212f507778c04764eede7e":[9,0,0,9,0,14,2],
 "classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#a9e8fccf16513cdec1f23cc8b69e23d20":[9,0,0,9,0,14,9],
-"classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#aafac962335d3530cecf5eb9fdcdb2322":[9,0,0,9,0,14,0]
+"classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#aafac962335d3530cecf5eb9fdcdb2322":[9,0,0,9,0,14,0],
+"classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#ad2a3b63563323513d481679938befa11":[9,0,0,9,0,14,6],
+"classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#ae278e145ac954d014aa830b3293cf1e3":[9,0,0,9,0,14,4],
+"classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#afafe15ea55983da207d567da35dfcee0":[9,0,0,9,0,14,8],
+"classAntares_1_1LinearProblem_1_1Api_1_1TwoVarsTwoConstraintsFiller.html":[9,0,0,9,0,20],
+"classAntares_1_1LinearProblem_1_1Api_1_1TwoVarsTwoConstraintsFiller.html#a0bd6964c39f6f272cd0bf8eac37c3ab8":[9,0,0,9,0,20,1],
+"classAntares_1_1LinearProblem_1_1Api_1_1TwoVarsTwoConstraintsFiller.html#a0d04bdc60bc4913b11eb496f0b01a409":[9,0,0,9,0,20,0],
+"classAntares_1_1LinearProblem_1_1Api_1_1TwoVarsTwoConstraintsFiller.html#abf0ea3ed3b6c36ebe33fb6dabc50fe7a":[9,0,0,9,0,20,4]
 };

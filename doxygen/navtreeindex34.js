@@ -1,12 +1,5 @@
 var NAVTREEINDEX34 =
 {
-"md_src_tests_run_study_tests_readme.html#autotoc_md56":[5,6,1],
-"md_src_tests_run_study_tests_readme.html#autotoc_md57":[5,7],
-"md_src_tests_run_study_tests_readme.html#autotoc_md58":[5,8],
-"memory_8h.html#aa2c4f5581d1f296693a916a8972e6519":[8,0,0,72],
-"memory_8h_source.html":[10,0,0,4,0,17,0,0,0,0],
-"memory_8hxx_source.html":[10,0,0,4,0,17,0,0,0,1],
-"mersenne-twister_8h_source.html":[10,0,0,4,0,18,0,0,0,0],
 "minDispatchableGenByPlant_8h.html#a067f944df847fc63ff53e56810ce37cc":[8,0,0,17,9,5,129],
 "minDispatchableGenByPlant_8h_source.html":[10,0,0,8,11,0,0,0,0,3,27],
 "minmax-data_8h_source.html":[10,0,0,8,11,0,0,0,0,4,6],
@@ -249,5 +242,12 @@ var NAVTREEINDEX34 =
 "productionByDispatchablePlant_8h.html#a69dcc4c3812e726a7684cb0a67c8fcc9":[8,0,0,17,9,5,172],
 "productionByDispatchablePlant_8h.html#a920e4b0e57675dc61ec421019ab08684":[8,0,0,17,9,5,142],
 "productionByDispatchablePlant_8h_source.html":[10,0,0,8,11,0,0,0,0,3,40],
-"productionByRenewablePlant_8h.html#a45e64a8563c83524fcd18bc05e224eb5":[8,0,0,17,9,5,143]
+"productionByRenewablePlant_8h.html#a45e64a8563c83524fcd18bc05e224eb5":[8,0,0,17,9,5,143],
+"productionByRenewablePlant_8h_source.html":[10,0,0,8,11,0,0,0,0,3,41],
+"profitByPlant_8h.html#a6b5f09d8f414f67a1bce22323519111f":[8,0,0,17,9,5,144],
+"profitByPlant_8h_source.html":[10,0,0,8,11,0,0,0,0,3,42],
+"progress_8h_source.html":[10,0,0,11,1,4],
+"progress_8hxx_source.html":[10,0,0,11,1,5],
+"properties_8h_source.html":[10,0,0,4,0,25,0,0,0,5,5,4],
+"psp_8h_source.html":[10,0,0,8,11,0,0,0,0,1,8]
 };

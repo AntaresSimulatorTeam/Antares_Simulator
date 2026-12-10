@@ -1,12 +1,5 @@
 var NAVTREEINDEX12 =
 {
-"classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#ad2a3b63563323513d481679938befa11":[9,0,0,9,0,14,6],
-"classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#ae278e145ac954d014aa830b3293cf1e3":[9,0,0,9,0,14,4],
-"classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#afafe15ea55983da207d567da35dfcee0":[9,0,0,9,0,14,8],
-"classAntares_1_1LinearProblem_1_1Api_1_1TwoVarsTwoConstraintsFiller.html":[9,0,0,9,0,20],
-"classAntares_1_1LinearProblem_1_1Api_1_1TwoVarsTwoConstraintsFiller.html#a0bd6964c39f6f272cd0bf8eac37c3ab8":[9,0,0,9,0,20,1],
-"classAntares_1_1LinearProblem_1_1Api_1_1TwoVarsTwoConstraintsFiller.html#a0d04bdc60bc4913b11eb496f0b01a409":[9,0,0,9,0,20,0],
-"classAntares_1_1LinearProblem_1_1Api_1_1TwoVarsTwoConstraintsFiller.html#abf0ea3ed3b6c36ebe33fb6dabc50fe7a":[9,0,0,9,0,20,4],
 "classAntares_1_1LinearProblem_1_1Api_1_1TwoVarsTwoConstraintsFiller.html#ac3aad66f4c10cbc412768af26cbaa1d7":[9,0,0,9,0,20,3],
 "classAntares_1_1LinearProblem_1_1Api_1_1TwoVarsTwoConstraintsFiller.html#af6e053dc00ba36e049aaab5531a8e662":[9,0,0,9,0,20,2],
 "classAntares_1_1LinearProblem_1_1Api_1_1VarFillerContext.html":[9,0,0,9,0,17],
@@ -249,5 +242,12 @@ var NAVTREEINDEX12 =
 "classAntares_1_1Logs_1_1LogCallback.html#a1a68a93c32bc425679598dbb701737c7":[9,0,0,10,4,3],
 "classAntares_1_1Logs_1_1LogCallback.html#a36423ac155a30b09eda41728268162b1":[9,0,0,10,4,10],
 "classAntares_1_1Logs_1_1LogCallback.html#a3dad3aa0d1f6ac170887410e6fb3d09c":[9,0,0,10,4,1],
-"classAntares_1_1Logs_1_1LogCallback.html#a49b0b6b5a8770805ec46af031f0c0abb":[9,0,0,10,4,8]
+"classAntares_1_1Logs_1_1LogCallback.html#a49b0b6b5a8770805ec46af031f0c0abb":[9,0,0,10,4,8],
+"classAntares_1_1Logs_1_1LogCallback.html#a605f8808616867bf7f2225caf332fc31":[9,0,0,10,4,2],
+"classAntares_1_1Logs_1_1LogCallback.html#a6e50036bbb95409ef53a8fd51a0bf149":[9,0,0,10,4,7],
+"classAntares_1_1Logs_1_1LogCallback.html#a6ebb926392744039dbeb17d86631e059":[9,0,0,10,4,9],
+"classAntares_1_1Logs_1_1LogCallback.html#a954abfec3b7da3a362e6aa01089fc50f":[9,0,0,10,4,5],
+"classAntares_1_1Logs_1_1LogCallback.html#a9bd1c376a8fc0ff2148a7e254be73d49":[9,0,0,10,4,4],
+"classAntares_1_1Logs_1_1LogCallback.html#a9cd325f5d8cb8f4343e6ffbd0511d930":[9,0,0,10,4,6],
+"classAntares_1_1Logs_1_1LogCallback.html#ae36726d62d479680631210928d542c45":[9,0,0,10,4,0]
 };
