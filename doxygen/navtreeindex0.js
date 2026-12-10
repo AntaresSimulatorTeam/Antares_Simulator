@@ -111,6 +111,7 @@ var NAVTREEINDEX0 =
 "":[8,0,42],
 "":[8,0,43],
 "":[8,0,44],
+"":[8,0,45],
 "":[8,0,0,7],
 "":[8,0,0,8],
 "":[8,0,0,17,6],
@@ -248,6 +249,5 @@ var NAVTREEINDEX0 =
 "ExchangeBalance_8h_source.html":[10,0,0,8,6,1,0,0,0,1,13],
 "ExportableName_8cpp.html#a2a6c84d1e0836ee85267606be33f30c9":[8,0,0,9,1,37],
 "ExportableName_8cpp.html#a4fba717c6f56bbd17d0f568daad780cb":[8,0,0,9,1,39],
-"ExportableName_8h.html#a3661124bee1e43280c56732dcc9e3459":[8,0,0,9,1,38],
-"ExportableName_8h_source.html":[10,0,0,3,2,0,0,0,0,1]
+"ExportableName_8h.html#a3661124bee1e43280c56732dcc9e3459":[8,0,0,9,1,38]
 };
