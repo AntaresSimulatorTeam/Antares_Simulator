@@ -48,20 +48,18 @@ BOOST_AUTO_TEST_CASE(library_requires_mapping_root_and_section)
 
 BOOST_AUTO_TEST_CASE(parsers_require_mapping_roots)
 {
-    for (const auto* content: {"", "null", "scalar", "[]", "[{}]"})
+    const auto contents = prepend("", {"", "null", "scalar", "[]", "[{}]"});
+    for (const auto& content: contents)
     {
-        BOOST_TEST_CONTEXT(content)
-        {
-            BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(content),
-                                  InputError,
-                                  containsMessage("expected a YAML mapping in ''"));
-            BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, "system-path"),
-                                  InputError,
-                                  containsMessage("expected a YAML mapping in 'system-path'"));
-            BOOST_CHECK_EXCEPTION(YmlOptimConfig::Parser{}.parse(content),
-                                  InputError,
-                                  containsMessage("expected a YAML mapping in 'optim-config'"));
-        }
+        BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(content),
+                              InputError,
+                              containsMessage("expected a YAML mapping in ''"));
+        BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, "system-path"),
+                              InputError,
+                              containsMessage("expected a YAML mapping in 'system-path'"));
+        BOOST_CHECK_EXCEPTION(YmlOptimConfig::Parser{}.parse(content),
+                              InputError,
+                              containsMessage("expected a YAML mapping in 'optim-config'"));
     }
 
     BOOST_CHECK_NO_THROW(YmlModel::Parser{}.parse("library: {id: lib}"));
@@ -94,22 +92,19 @@ BOOST_AUTO_TEST_CASE(in_yaml_model__some_fields_should_be_maps___if_not_then_thr
 {
     for (const auto* field: {"area-connection", "thermal-capacity-connection"})
     {
-        for (const auto* value: {"null", "scalar", "[]", "[{}]"})
+        const auto prefix = std::string("library:\n"
+                                        "  id: lib\n"
+                                        "  port-types:\n"
+                                        "    - id: p\n"
+                                        "      ")
+                            + field + ": ";
+        for (const auto& content: prepend(prefix, {"null", "scalar", "[]", "[{}]"}))
         {
-            BOOST_TEST_CONTEXT(field << ": " << value)
-            {
-                const auto content = std::string("library:\n"
-                                                 "  id: lib\n"
-                                                 "  port-types:\n"
-                                                 "    - id: p\n"
-                                                 "      ")
-                                     + field + ": " + value;
-                BOOST_CHECK_EXCEPTION(
-                  YmlModel::Parser{}.parse(content),
-                  InputError,
-                  containsMessage(std::string("expected a YAML mapping in 'library/port-types/p/")
-                                  + field + "'"));
-            }
+            BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(content),
+                                  InputError,
+                                  containsMessage(
+                                    std::string("expected a YAML mapping in 'library/port-types/p/")
+                                    + field + "'"));
         }
     }
 }
@@ -125,22 +120,20 @@ BOOST_AUTO_TEST_CASE(model_sequence_entries_require_mappings)
                              "objective-contributions",
                              "extra-outputs"})
     {
-        for (const auto* value: {"null", "scalar", "[]"})
+        const auto prefix = std::string("library:\n"
+                                        "  id: lib\n"
+                                        "  models:\n"
+                                        "    - id: m\n"
+                                        "      ")
+                            + field + ": [";
+        for (const auto& contentWithClosingBracket: prepend(prefix, {"null", "scalar", "[]"}))
         {
-            BOOST_TEST_CONTEXT(field << ": [" << value << "]")
-            {
-                const auto content = std::string("library:\n"
-                                                 "  id: lib\n"
-                                                 "  models:\n"
-                                                 "    - id: m\n"
-                                                 "      ")
-                                     + field + ": [" + value + "]";
-                BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(content),
-                                      InputError,
-                                      containsMessage(
-                                        std::string("expected a YAML mapping in 'library/models/m/")
-                                        + field + "/[0]'"));
-            }
+            const auto content = contentWithClosingBracket + "]";
+            BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(content),
+                                  InputError,
+                                  containsMessage(
+                                    std::string("expected a YAML mapping in 'library/models/m/")
+                                    + field + "/[0]'"));
         }
     }
 }
@@ -828,17 +821,14 @@ BOOST_AUTO_TEST_CASE(sequence_fields_require_sequences)
     const std::vector<ExpectedField> expected_fields{
       {"children", false, {{"id", true}, {"value", true}}}};
 
-    for (const auto* value: {"{id: child, value: 1}", "{id: child}", "scalar"})
+    std::vector<std::string> contents = {"{id: child, value: 1}", "{id: child}", "scalar"};
+    contents = prepend("children: ", contents);
+    for (const auto& content: contents)
     {
-        BOOST_TEST_CONTEXT(value)
-        {
-            const auto node = YAML::Load(std::string("children: ") + value);
-            BOOST_CHECK_EXCEPTION(checkFields(node,
-                                              {"", true, expected_fields, Shape::Map},
-                                              "root"),
-                                  InputError,
-                                  containsMessage("expected a YAML sequence in 'root/children'"));
-        }
+        const auto node = YAML::Load(content);
+        BOOST_CHECK_EXCEPTION(checkFields(node, {"", true, expected_fields, Shape::Map}, "root"),
+                              InputError,
+                              containsMessage("expected a YAML sequence in 'root/children'"));
     }
 
     const auto validNode = YAML::Load("children: [{id: child, value: 1}]");
