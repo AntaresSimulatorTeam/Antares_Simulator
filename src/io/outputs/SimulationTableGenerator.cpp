@@ -26,10 +26,10 @@ namespace Antares::IO::Outputs
 {
 TimeBlock toTimeBlock(const FillContext& fillContext,
                       const BlockOrigin& blockOrigin,
-                      unsigned localTimeStep)
+                      LocalTimeStep localTimeStep)
 {
-    const unsigned absolute = fillContext.getGlobalFirstTimeStep() + localTimeStep
-                              - fillContext.getLocalFirstTimeStep();
+    const AbsoluteTimeStep absolute = fillContext.getGlobalFirstTimeStep() + localTimeStep
+                                      - fillContext.getLocalFirstTimeStep();
     if (absolute < blockOrigin.firstTimeStep)
     {
         throw std::out_of_range("Simulation table: time step precedes the first time step of its "
@@ -249,7 +249,7 @@ void addConstraintEntries(SimulationTable& simulationTable,
 
 void addObjectiveValue(SimulationTable& simulation,
                        double objectiveValue,
-                       unsigned currentBlock,
+                       BlockIndex currentBlock,
                        unsigned year)
 {
     // TODO : handle scenario-independent objectives in full-modeler mode

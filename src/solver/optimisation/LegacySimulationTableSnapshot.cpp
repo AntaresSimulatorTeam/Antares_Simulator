@@ -119,7 +119,8 @@ void FillLegacySimulationTable(SimulationTable& simulationTable,
 BlockOrigin LegacyBlockOrigin(const PROBLEME_HEBDO& problemeHebdo)
 {
     return {.block = problemeHebdo.weekInTheYear,
-            .firstTimeStep = static_cast<unsigned>(problemeHebdo.HeureDansLAnnee)};
+            .firstTimeStep = static_cast<IO::Outputs::AbsoluteTimeStep>(
+              problemeHebdo.HeureDansLAnnee)};
 }
 
 void DumpSimulationTableAfterPostProcess(SimulationTable& simulationTable,

@@ -42,15 +42,16 @@ class Component;
 
 namespace Antares::IO::Outputs
 {
+using BlockIndex = unsigned;       // 0-based index of an optimised block
+using AbsoluteTimeStep = unsigned; // time step counted from the start of the year
+using LocalTimeStep = unsigned;    // time step within the block being filled
+
 struct TimeBlock
 {
-    unsigned int block;
+    BlockIndex block;
     std::optional<int> blockTimeIndex;
     std::optional<int> absoluteTimeIndex;
 };
-
-using BlockIndex = unsigned;       // 0-based index of an optimised block
-using AbsoluteTimeStep = unsigned; // time step counted from the start of the year
 
 /// Position of an optimised block in time: its index, and the absolute time step of
 /// its block time index 0. In the solver, block = the week counter from the start of
@@ -65,7 +66,7 @@ struct BlockOrigin
 /// absolute = global time step, block time index = absolute - blockOrigin.firstTimeStep.
 TimeBlock toTimeBlock(const LinearProblem::Api::FillContext& fillContext,
                       const BlockOrigin& blockOrigin,
-                      unsigned localTimeStep);
+                      LocalTimeStep localTimeStep);
 
 LinearProblem::VariabilityType updateVariabilityIfShouldForceScenario(
   LinearProblem::VariabilityType variability,
