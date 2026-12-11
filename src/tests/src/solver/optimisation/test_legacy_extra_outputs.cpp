@@ -406,6 +406,20 @@ struct Fixture
 
 BOOST_FIXTURE_TEST_SUITE(test_legacy_extra_outputs, Fixture)
 
+BOOST_AUTO_TEST_CASE(daily_optimisation_rows_count_block_time_from_the_week_start)
+{
+    // Third day (interval 2) of week 1: pdt is local to the day, the week keeps its block.
+    fillContext = FillContext{0, 23, 168 + 48, 168 + 71, 2};
+    blockOrigin = {.block = 1, .firstTimeStep = 168};
+    fill();
+
+    const auto row = FindRow(table, "prop_cost", "area1_thermal_cluster1");
+    BOOST_REQUIRE(row.has_value());
+    BOOST_CHECK_EQUAL(row->block, "1");
+    BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "216");
+    BOOST_CHECK_EQUAL(row->blockTimeIndex, "48");
+}
+
 BOOST_AUTO_TEST_CASE(thermal_prop_cost_is_market_bid_cost_times_generation_power)
 {
     fill();
