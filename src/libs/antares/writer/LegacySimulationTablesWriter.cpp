@@ -3,6 +3,7 @@
 
 #include "include/antares/writer/LegacySimulationTablesWriter.h"
 
+#include <fmt/format.h>
 #include <string_view>
 
 #include <antares/exception/RuntimeError.hpp>

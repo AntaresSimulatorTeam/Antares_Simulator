@@ -161,7 +161,7 @@ void processStudy(const filesystem::path& studyDir)
     fs::path outputPath = studyDir / "output";
     fs::create_directory(outputPath);
 
-    Modeler modeler(loader, outputPath, TableFormat::CSV);
+    Modeler modeler(loader, outputPath, Antares::Writer::TableFormat::CSV);
     modeler.buildProblemsAndWriteMps();
 
     checkMPS(modeler, outputPath);

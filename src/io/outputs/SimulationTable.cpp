@@ -3,52 +3,92 @@
 
 #include "antares/io/outputs/SimulationTable.h"
 
-#include <utility>
-
-#include "antares/io/outputs/SimulationTableEntry.h"
+#include <algorithm>
+#include <functional>
 
 namespace Antares::IO::Outputs
 {
-SimulationTable::SimulationTable()
-
+size_t SimulationTableKeyHash::operator()(const SimulationTableKeyView& key) const
 {
-    block_ = storage_.addIntegralColumn("block");
-    component_ = storage_.addInternedStringColumn("component");
-    output_ = storage_.addInternedStringColumn("output");
-    absolute_time_index_ = storage_.addOptionalColumn<unsigned int>("absolute_time_index");
-    block_time_index_ = storage_.addOptionalColumn<unsigned int>("block_time_index");
-    scenario_index_ = storage_.addIntegralColumn("scenario_index");
-    value_ = storage_.addOptionalColumn<double>("value");
-    basis_status_ = storage_.addInternedStringColumn("basis_status");
+    const size_t h = std::hash<std::string_view>{}(key.component);
+    return h
+           ^ (std::hash<std::string_view>{}(key.output) + 0x9e3779b97f4a7c15ULL + (h << 6)
+              + (h >> 2));
 }
 
-SimulationTable::SimulationTable(SimulationTable&& other) noexcept = default;
+size_t SimulationTableKeyHash::operator()(const SimulationTableKey& key) const
+{
+    return (*this)(SimulationTableKeyView{key.component, key.output});
+}
+
+bool SimulationTableKeyEqual::operator()(const SimulationTableKey& a,
+                                         const SimulationTableKey& b) const
+{
+    return a == b;
+}
+
+bool SimulationTableKeyEqual::operator()(const SimulationTableKeyView& a,
+                                         const SimulationTableKey& b) const
+{
+    return a.component == b.component && a.output == b.output;
+}
+
+bool SimulationTableKeyEqual::operator()(const SimulationTableKey& a,
+                                         const SimulationTableKeyView& b) const
+{
+    return (*this)(b, a);
+}
 
 void SimulationTable::addEntry(const SimulationTableEntry& entry) const
 {
-    block_->add(entry.block);
-    component_->add(entry.component);
-    output_->add(entry.output);
-    absolute_time_index_->add(entry.absolute_time_index);
-    block_time_index_->add(entry.block_time_index);
-    scenario_index_->add(entry.scenario_index);
-    value_->add(entry.value);
-    basis_status_->add(entry.status.has_value() ? std::make_optional(StatusToString(entry.status))
-                                                : std::nullopt);
-}
-
-const std::vector<std::shared_ptr<IColumn>>& SimulationTable::columns() const
-{
-    return storage_.columns();
+    const SimulationTableKeyView view{entry.component ? std::string_view(*entry.component)
+                                                      : std::string_view("None"),
+                                      entry.output};
+    // The key strings are built only the first time the key is seen
+    auto it = rows_.find(view);
+    if (it == rows_.end())
+    {
+        it = rows_.try_emplace(SimulationTableKey{std::string(view.component), entry.output}).first;
+    }
+    it->second.push_back({.block = entry.block,
+                          .scenario_index = entry.scenario_index,
+                          .absolute_time_index = entry.absolute_time_index,
+                          .block_time_index = entry.block_time_index,
+                          .value = entry.value,
+                          .status = entry.status});
+    ++rowCount_;
 }
 
 size_t SimulationTable::rowCount() const
 {
-    return storage_.rowCount();
+    return rowCount_;
 }
 
 void SimulationTable::clear() const
 {
-    storage_.clear();
+    // Keys are kept, and their lists keep their memory: the next week has the same keys
+    for (auto& [key, rows]: rows_)
+    {
+        rows.clear();
+    }
+    rowCount_ = 0;
+}
+
+std::vector<const SimulationTable::Entry*> SimulationTable::sortedEntries() const
+{
+    std::vector<const Entry*> entries;
+    entries.reserve(rows_.size());
+    for (const auto& entry: rows_)
+    {
+        if (!entry.second.empty())
+        {
+            entries.push_back(&entry);
+        }
+    }
+    // Sequential on purpose: no execution policy, the sort runs on the calling thread only
+    std::ranges::sort(entries,
+                      {},
+                      [](const Entry* e) -> const SimulationTableKey& { return e->first; });
+    return entries;
 }
 } // namespace Antares::IO::Outputs

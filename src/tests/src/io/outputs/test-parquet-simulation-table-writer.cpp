@@ -173,8 +173,9 @@ BOOST_FIXTURE_TEST_CASE(write_table_with_many_empty_entries_then_read_it_back___
     BOOST_CHECK_EQUAL(block->Value(0), entry.block);
 
     // entry : component
+    // A missing component is written as the string "None"
     auto component = getColumn<arrow::LargeStringArray>(read_table, 1);
-    BOOST_CHECK(!component->IsValid(0));
+    BOOST_CHECK_EQUAL(component->Value(0), "None");
 
     // entry : output
     auto output = getColumn<arrow::LargeStringArray>(read_table, 2);
@@ -204,13 +205,14 @@ BOOST_FIXTURE_TEST_CASE(write_table_with_many_empty_entries_then_read_it_back___
 BOOST_FIXTURE_TEST_CASE(write_3_lines_table_then_read_it_back___read_fits, LocalFixture)
 {
     // Arrange
-    SimulationTableEntry line_0{1, "c1", "var-1", 5, 5, 1, none, FREE};
-    SimulationTableEntry line_1{2, none, "var-2", 250, none, 4, 20., AT_LOWER_BOUND};
+    // Rows are written keys sorted; a missing component is the key "None", which sorts first.
+    SimulationTableEntry line_0{2, none, "var-2", 250, none, 4, 20., AT_LOWER_BOUND};
+    SimulationTableEntry line_1{1, "c1", "var-1", 5, 5, 1, none, FREE};
     SimulationTableEntry line_2{3, "c3", "var-3", none, 101, 7, 30., none};
 
-    table.addEntry(line_0);
     table.addEntry(line_1);
     table.addEntry(line_2);
+    table.addEntry(line_0);
 
     // Act
     Antares::Writer::SimulationTableWriter writer(file_path, Antares::Writer::TableFormat::Parquet);
@@ -233,8 +235,8 @@ BOOST_FIXTURE_TEST_CASE(write_3_lines_table_then_read_it_back___read_fits, Local
 
     // column 1 (component):
     auto col_1 = getColumn<arrow::LargeStringArray>(read_table, 1);
-    BOOST_CHECK_EQUAL(col_1->Value(0), line_0.component.value());
-    BOOST_CHECK(!col_1->IsValid(1));
+    BOOST_CHECK_EQUAL(col_1->Value(0), "None");
+    BOOST_CHECK_EQUAL(col_1->Value(1), line_1.component.value());
     BOOST_CHECK_EQUAL(col_1->Value(2), line_2.component.value());
 
     // column 2 (output) :
@@ -251,8 +253,8 @@ BOOST_FIXTURE_TEST_CASE(write_3_lines_table_then_read_it_back___read_fits, Local
 
     // column 4 (block_time_index):
     auto col_4 = getColumn<arrow::UInt32Array>(read_table, 4);
-    BOOST_CHECK_EQUAL(col_4->Value(0), line_0.block_time_index.value());
-    BOOST_CHECK(!col_4->IsValid(1));
+    BOOST_CHECK(!col_4->IsValid(0));
+    BOOST_CHECK_EQUAL(col_4->Value(1), line_1.block_time_index.value());
     BOOST_CHECK_EQUAL(col_4->Value(2), line_2.block_time_index.value());
 
     // column 5 (scenario_index):
@@ -263,8 +265,8 @@ BOOST_FIXTURE_TEST_CASE(write_3_lines_table_then_read_it_back___read_fits, Local
 
     // column 6 (value):
     auto col_6 = getColumn<arrow::DoubleArray>(read_table, 6);
-    BOOST_CHECK(!col_6->IsValid(0));
-    BOOST_CHECK_EQUAL(col_6->Value(1), line_1.value.value());
+    BOOST_CHECK_EQUAL(col_6->Value(0), line_0.value.value());
+    BOOST_CHECK(!col_6->IsValid(1));
     BOOST_CHECK_EQUAL(col_6->Value(2), line_2.value.value());
 
     // column 7 (status):

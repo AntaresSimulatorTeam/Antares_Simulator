@@ -4,6 +4,7 @@
 #include "antares/writer/simulation_table_writer.h"
 
 #include <filesystem>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -17,7 +18,6 @@
 #include <arrow/ipc/writer.h>
 #include <parquet/arrow/writer.h>
 
-#include "columnToArrowAdapter.h"
 #include "private/parquet_arrow_utils.h"
 
 namespace fs = std::filesystem;
@@ -28,20 +28,55 @@ namespace Antares::Writer
 namespace
 {
 
+template<typename Builder, typename T>
+void appendOptional(Builder& builder, const std::optional<T>& value)
+{
+    throwOnStatusKO(value ? builder.Append(*value) : builder.AppendNull());
+}
+
+/// Rows are written key by key, keys sorted, each key's rows in insertion order.
 std::shared_ptr<arrow::Table> makeArrowTable(const IO::Outputs::SimulationTable& simuTable)
 {
-    const auto& columns = simuTable.columns();
+    arrow::UInt32Builder block, absoluteTimeIndex, blockTimeIndex, scenarioIndex;
+    arrow::LargeStringBuilder component, output, basisStatus;
+    arrow::DoubleBuilder value;
 
-    arrow::FieldVector fields;
-    std::vector<std::shared_ptr<arrow::Array>> arrow_columns;
-    for (const auto& column: columns)
+    for (const auto* entry: simuTable.sortedEntries())
     {
-        auto columnAdapter = makeColumnAdapter(*column);
-        fields.push_back(columnAdapter->makeField());
-        arrow_columns.push_back(columnAdapter->makeArray());
+        const auto& [key, rows] = *entry;
+        for (const auto& row: rows)
+        {
+            throwOnStatusKO(block.Append(row.block));
+            throwOnStatusKO(component.Append(key.component));
+            throwOnStatusKO(output.Append(key.output));
+            appendOptional(absoluteTimeIndex, row.absolute_time_index);
+            appendOptional(blockTimeIndex, row.block_time_index);
+            throwOnStatusKO(scenarioIndex.Append(row.scenario_index));
+            appendOptional(value, row.value);
+            appendOptional(basisStatus,
+                           row.status
+                             ? std::make_optional(LinearProblem::Api::StatusToString(row.status))
+                             : std::nullopt);
+        }
     }
-    auto schema = arrow::schema(std::move(fields));
-    return arrow::Table::Make(schema, std::move(arrow_columns));
+
+    auto schema = arrow::schema({arrow::field("block", arrow::uint32()),
+                                 arrow::field("component", arrow::large_utf8()),
+                                 arrow::field("output", arrow::large_utf8()),
+                                 arrow::field("absolute_time_index", arrow::uint32()),
+                                 arrow::field("block_time_index", arrow::uint32()),
+                                 arrow::field("scenario_index", arrow::uint32()),
+                                 arrow::field("value", arrow::float64()),
+                                 arrow::field("basis_status", arrow::large_utf8())});
+    return arrow::Table::Make(schema,
+                              {throwOnResultKO(block.Finish()),
+                               throwOnResultKO(component.Finish()),
+                               throwOnResultKO(output.Finish()),
+                               throwOnResultKO(absoluteTimeIndex.Finish()),
+                               throwOnResultKO(blockTimeIndex.Finish()),
+                               throwOnResultKO(scenarioIndex.Finish()),
+                               throwOnResultKO(value.Finish()),
+                               throwOnResultKO(basisStatus.Finish())});
 }
 
 [[nodiscard]] std::filesystem::path replaceExtension(const std::filesystem::path& filePath,
@@ -133,11 +168,6 @@ void SimulationTableWriter::writeCsv(const fs::path& file_path,
 
 void SimulationTableWriter::writeTable(const IO::Outputs::SimulationTable& simuTable) const
 {
-    if (simuTable.columns().empty())
-    {
-        throw std::invalid_argument("SimulationTableWriter: simulation table is empty");
-    }
-
     switch (table_format_)
     {
     case TableFormat::Parquet:
@@ -310,10 +340,6 @@ void StreamingSimulationTableWriter::append(const IO::Outputs::SimulationTable& 
     if (!impl_)
     {
         throw std::logic_error("StreamingSimulationTableWriter: cannot append after move");
-    }
-    if (simuTable.columns().empty())
-    {
-        throw std::invalid_argument("StreamingSimulationTableWriter: simulation table is empty");
     }
     if (simuTable.rowCount() == 0)
     {

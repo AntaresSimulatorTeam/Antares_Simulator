@@ -3,6 +3,8 @@
 
 #define WIN32_LEAN_AND_MEAN
 
+#include <cmath>
+#include <fmt/format.h>
 #include <memory>
 
 #include <boost/test/unit_test.hpp>
@@ -21,19 +23,23 @@ using Antares::Optimization::LegacyWeeklyBlock;
 
 namespace
 {
-// Column order: block, component, output, absolute_time_index,
-// block_time_index, scenario_index, value, basis_status.
+std::string FormatOptional(const auto& value)
+{
+    return value ? fmt::format("{}", *value) : "None";
+}
+
 struct Row
 {
-    explicit Row(const SimulationTable& table, size_t rowIndex):
-        block(table.columns()[0]->toString(rowIndex)),
-        component(table.columns()[1]->toString(rowIndex)),
-        output(table.columns()[2]->toString(rowIndex)),
-        absoluteTimeIndex(table.columns()[3]->toString(rowIndex)),
-        blockTimeIndex(table.columns()[4]->toString(rowIndex)),
-        scenarioIndex(table.columns()[5]->toString(rowIndex)),
-        value(std::stod(table.columns()[6]->toString(rowIndex))),
-        basisStatus(table.columns()[7]->toString(rowIndex))
+    explicit Row(const Antares::IO::Outputs::SimulationTableKey& key,
+                 const Antares::IO::Outputs::SimulationTableRow& row):
+        block(std::to_string(row.block)),
+        component(key.component),
+        output(key.output),
+        absoluteTimeIndex(FormatOptional(row.absolute_time_index)),
+        blockTimeIndex(FormatOptional(row.block_time_index)),
+        scenarioIndex(std::to_string(row.scenario_index)),
+        value(row.value.value_or(std::nan(""))),
+        basisStatus(row.status ? Antares::LinearProblem::Api::StatusToString(row.status) : "None")
     {
     }
 
@@ -47,15 +53,27 @@ struct Row
     std::string basisStatus;
 };
 
+std::vector<Row> AllRows(const SimulationTable& table)
+{
+    std::vector<Row> rows;
+    for (const auto* entry: table.sortedEntries())
+    {
+        for (const auto& row: entry->second)
+        {
+            rows.emplace_back(entry->first, row);
+        }
+    }
+    return rows;
+}
+
 std::vector<Row> RowsForOutput(const SimulationTable& table, const std::string& output)
 {
     std::vector<Row> rows;
-    const auto& cols = table.columns();
-    for (size_t i = 0; i < table.rowCount(); ++i)
+    for (auto& row: AllRows(table))
     {
-        if (cols[2]->toString(i) == output)
+        if (row.output == output)
         {
-            rows.emplace_back(table, i);
+            rows.push_back(std::move(row));
         }
     }
     return rows;
@@ -1036,10 +1054,9 @@ BOOST_AUTO_TEST_CASE(emissions_emit_one_row_per_pollutant)
     // One row per pollutant in Pollutant::PollutantEnum, all on "cluster1".
     BOOST_CHECK_EQUAL(RowsForOutput(table, "co2_emissions").size(), 1);
     std::size_t emissionRows = 0;
-    const auto& cols = table.columns();
-    for (size_t i = 0; i < table.rowCount(); ++i)
+    for (const auto& row: AllRows(table))
     {
-        const auto out = cols[2]->toString(i);
+        const auto& out = row.output;
         if (out.size() > 10 && out.substr(out.size() - 10) == "_emissions")
         {
             ++emissionRows;

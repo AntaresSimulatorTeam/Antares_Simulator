@@ -215,7 +215,7 @@ struct Solution
 BOOST_AUTO_TEST_CASE(Minimal_system_minimize_to_0)
 {
     InMemoryLoader inMemoryLoader;
-    Modeler modeler(inMemoryLoader, {}, TableFormat::CSV);
+    Modeler modeler(inMemoryLoader, {}, Antares::Writer::TableFormat::CSV);
     modeler.run();
     auto* solution = modeler.subProbSolution();
     BOOST_CHECK_EQUAL(solution->getObjectiveValue(), 0);
@@ -230,7 +230,7 @@ BOOST_AUTO_TEST_CASE(system_with_one_constant_serie_value_10)
 
     inMemoryLoader.data = std::make_unique<ConstantDataSeries>(5);
 
-    Modeler modeler(inMemoryLoader, {}, TableFormat::CSV);
+    Modeler modeler(inMemoryLoader, {}, Antares::Writer::TableFormat::CSV);
     modeler.run();
     auto* solution = modeler.subProbSolution();
     BOOST_CHECK_EQUAL(solution->getObjectiveValue(), 5);
@@ -282,7 +282,7 @@ BOOST_AUTO_TEST_CASE(system_with_two_time_series_use_default_first_all_2)
     inMemoryLoader.data = std::make_unique<DataImpl::LinearProblemData>(
       std::move(data_series_repository));
 
-    Modeler modeler(inMemoryLoader, {}, TableFormat::CSV);
+    Modeler modeler(inMemoryLoader, {}, Antares::Writer::TableFormat::CSV);
     modeler.run();
     auto* solution = modeler.subProbSolution();
     BOOST_CHECK_EQUAL(solution->getObjectiveValue(), 2);
@@ -305,7 +305,7 @@ BOOST_AUTO_TEST_CASE(system_with_three_time_series_use_second_one_all_3)
     inMemoryLoader.addScenario("GROUPA", 0, 2); // Year 0, timeseriesNumber 1
     inMemoryLoader.groupes["some_component"] = "GROUPA";
 
-    Modeler modeler(inMemoryLoader, {}, TableFormat::CSV);
+    Modeler modeler(inMemoryLoader, {}, Antares::Writer::TableFormat::CSV);
     modeler.run();
     auto* solution = modeler.subProbSolution();
     BOOST_CHECK_EQUAL(solution->getObjectiveValue(), 3);
@@ -382,7 +382,7 @@ BOOST_DATA_TEST_CASE(modeler_scaling_by_time_steps,
     ScalingLoader loader(nTimeSteps);
 
     auto start_total = std::chrono::high_resolution_clock::now();
-    Modeler modeler(loader, {}, TableFormat::CSV);
+    Modeler modeler(loader, {}, Antares::Writer::TableFormat::CSV);
     modeler.run();
     auto end_total = std::chrono::high_resolution_clock::now();
 
@@ -461,7 +461,7 @@ BOOST_AUTO_TEST_CASE(multi_scenario_produces_one_table_per_scenario)
     fs::remove_all(outputDir, ec);
     fs::create_directories(outputDir, ec);
 
-    Modeler modeler(inMemoryLoader, outputDir, TableFormat::CSV);
+    Modeler modeler(inMemoryLoader, outputDir, Antares::Writer::TableFormat::CSV);
     modeler.run();
 
     // The solution is owned by the last retained subproblem and must stay usable after run().
@@ -500,7 +500,7 @@ BOOST_AUTO_TEST_CASE(benders_decomposition_does_not_create_simulation_tables_dir
     fs::remove_all(outputDir, ec);
     fs::create_directories(outputDir, ec);
 
-    Modeler modeler(inMemoryLoader, outputDir, TableFormat::CSV);
+    Modeler modeler(inMemoryLoader, outputDir, Antares::Writer::TableFormat::CSV);
     modeler.run();
 
     BOOST_CHECK(!fs::exists(outputDir / "simulation-tables"));
@@ -515,7 +515,7 @@ BOOST_AUTO_TEST_CASE(build_problems_with_all_null_subproblems_does_not_crash)
     InMemoryLoader inMemoryLoader;
     inMemoryLoader.masterOnly = true;
 
-    Modeler modeler(inMemoryLoader, {}, TableFormat::CSV);
+    Modeler modeler(inMemoryLoader, {}, Antares::Writer::TableFormat::CSV);
     modeler.buildProblems();
 
     const auto& subproblems = modeler.subproblems();
@@ -535,7 +535,7 @@ BOOST_AUTO_TEST_CASE(validation_reports_component_group_missing_selected_year)
 
     try
     {
-        Modeler modeler(inMemoryLoader, {}, TableFormat::CSV);
+        Modeler modeler(inMemoryLoader, {}, Antares::Writer::TableFormat::CSV);
         BOOST_FAIL("expected a ModelerError");
     }
     catch (const Modeler::ModelerError& e)
@@ -554,7 +554,7 @@ BOOST_AUTO_TEST_CASE(validation_passes_when_component_group_covers_selected_year
     inMemoryLoader.addScenario("GROUPA", 1, 1);
     inMemoryLoader.groupes["some_component"] = "GROUPA";
 
-    Modeler modeler(inMemoryLoader, {}, TableFormat::CSV);
+    Modeler modeler(inMemoryLoader, {}, Antares::Writer::TableFormat::CSV);
     modeler.run();
     BOOST_CHECK(modeler.subProbSolution() != nullptr);
 }

@@ -235,7 +235,7 @@ BOOST_AUTO_TEST_CASE(Clear_RemovesAllEntries)
                                .status = MipBasisStatus::BASIC};
 
     table.addEntry(entry);
-    BOOST_CHECK(!table.columns().empty());
+    BOOST_CHECK_EQUAL(table.rowCount(), 1u);
 
     table.clear();
 
@@ -345,12 +345,14 @@ BOOST_AUTO_TEST_CASE(WriteTo_CreatesCorrectFiles)
     std::filesystem::remove_all(tempDir);
 }
 
+// Components are added out of key order, and "comp1" gets two rows, so that the files show
+// the keys sorted and the rows of a key kept in insertion order.
 static void addWeekEntries(SimulationTable& table, unsigned week)
 {
-    for (unsigned h = 0; h < 3; ++h)
+    for (unsigned h: {2u, 0u, 1u, 3u})
     {
         table.addEntry({.block = week + 1,
-                        .component = "comp" + std::to_string(h),
+                        .component = "comp" + std::to_string(h == 3 ? 1 : h),
                         .output = "var",
                         .absolute_time_index = week * 168 + h,
                         .block_time_index = h,
@@ -360,23 +362,42 @@ static void addWeekEntries(SimulationTable& table, unsigned week)
     }
 }
 
-BOOST_AUTO_TEST_CASE(Streaming_CsvFlushPerWeek_IsIdenticalToOneShotWrite)
+BOOST_AUTO_TEST_CASE(SortedEntries_KeysAscendingRowsInInsertionOrder)
+{
+    SimulationTable table;
+    addWeekEntries(table, 0);
+    table.addEntry({.block = 1,
+                    .component = std::nullopt,
+                    .output = "objective",
+                    .absolute_time_index = std::nullopt,
+                    .block_time_index = std::nullopt,
+                    .scenario_index = 0,
+                    .value = 7.0,
+                    .status = std::nullopt});
+
+    std::vector<std::string> keys;
+    for (const auto* entry: table.sortedEntries())
+    {
+        keys.push_back(entry->first.component + "/" + entry->first.output);
+    }
+    const std::vector<std::string> expected{"None/objective",
+                                            "comp0/var",
+                                            "comp1/var",
+                                            "comp2/var"};
+    BOOST_CHECK_EQUAL_COLLECTIONS(keys.begin(), keys.end(), expected.begin(), expected.end());
+
+    const auto& comp1Rows = table.sortedEntries()[2]->second;
+    BOOST_REQUIRE_EQUAL(comp1Rows.size(), 2u);
+    BOOST_CHECK_EQUAL(*comp1Rows[0].block_time_index, 1u);
+    BOOST_CHECK_EQUAL(*comp1Rows[1].block_time_index, 3u);
+    BOOST_CHECK_EQUAL(table.rowCount(), 5u);
+}
+
+BOOST_AUTO_TEST_CASE(Streaming_CsvFlushPerWeek_SortsKeysWithinEachWeek)
 {
     auto tempDir = makeTemporaryOutputDirectory();
     const auto tablesDir = simulationTableOutputDirectory(tempDir);
-    constexpr unsigned nbWeeks = 4;
-
-    // One-shot reference (year 20)
-    {
-        OptimisationsSimulationTable tables{nullptr};
-        for (unsigned w = 0; w < nbWeeks; ++w)
-        {
-            addWeekEntries(*tables.firstOptimSimulationTable(), w);
-        }
-        LegacySimulationTablesWriter(tempDir, 20, TableFormat::CSV).write(tables);
-    }
-
-    // Streamed: flush after each week, tables are cleared in between (year 21)
+    constexpr unsigned nbWeeks = 2;
     {
         OptimisationsSimulationTable tables{nullptr};
         LegacySimulationTablesWriter writer(tempDir, 21, TableFormat::CSV);
@@ -391,11 +412,21 @@ BOOST_AUTO_TEST_CASE(Streaming_CsvFlushPerWeek_IsIdenticalToOneShotWrite)
         BOOST_CHECK(!std::filesystem::exists(tablesDir / "simulation-table-21-optim-nb-2.csv"));
     }
 
-    auto ref = tablesDir / "simulation-table-20-optim-nb-1.csv";
-    auto streamed = tablesDir / "simulation-table-21-optim-nb-1.csv";
-    BOOST_REQUIRE(std::filesystem::exists(ref));
-    BOOST_REQUIRE(std::filesystem::exists(streamed));
-    BOOST_CHECK_EQUAL(readFileContent(streamed), readFileContent(ref));
+    // One file for the year; within each week, keys sorted and the two comp1 rows in
+    // insertion order
+    auto path = tablesDir / "simulation-table-21-optim-nb-1.csv";
+    BOOST_REQUIRE(std::filesystem::exists(path));
+    BOOST_CHECK_EQUAL(readFileContent(path),
+                      "block,component,output,absolute_time_index,block_time_index,"
+                      "scenario_index,value,basis_status\n"
+                      "1,comp0,var,0,0,0,0,Basic\n"
+                      "1,comp1,var,1,1,0,1.5,Basic\n"
+                      "1,comp1,var,3,3,0,4.5,Basic\n"
+                      "1,comp2,var,2,2,0,3,Basic\n"
+                      "2,comp0,var,168,0,0,1.5,Basic\n"
+                      "2,comp1,var,169,1,0,3,Basic\n"
+                      "2,comp1,var,171,3,0,6,Basic\n"
+                      "2,comp2,var,170,2,0,4.5,Basic\n");
     std::filesystem::remove_all(tempDir);
 }
 
@@ -403,7 +434,7 @@ BOOST_AUTO_TEST_CASE(Streaming_ParquetFlushPerWeek_WritesOneRowGroupPerFlush)
 {
     auto tempDir = makeTemporaryOutputDirectory();
     const auto tablesDir = simulationTableOutputDirectory(tempDir);
-    constexpr unsigned nbWeeks = 4;
+    constexpr unsigned nbWeeks = 3;
     {
         OptimisationsSimulationTable tables{nullptr};
         LegacySimulationTablesWriter writer(tempDir, 22, TableFormat::Parquet);
@@ -424,7 +455,7 @@ BOOST_AUTO_TEST_CASE(Streaming_ParquetFlushPerWeek_WritesOneRowGroupPerFlush)
     BOOST_CHECK_EQUAL(reader->num_row_groups(), static_cast<int>(nbWeeks));
     std::shared_ptr<arrow::Table> table;
     PARQUET_ASSIGN_OR_THROW(table, reader->ReadTable());
-    BOOST_CHECK_EQUAL(table->num_rows(), static_cast<int64_t>(nbWeeks * 3));
+    BOOST_CHECK_EQUAL(table->num_rows(), static_cast<int64_t>(nbWeeks * 4));
     reader.reset();
     PARQUET_THROW_NOT_OK(infile->Close());
     std::filesystem::remove_all(tempDir);
