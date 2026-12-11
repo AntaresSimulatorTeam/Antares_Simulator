@@ -2363,7 +2363,6 @@ var namespaces_dup =
       [ "_initialize_multi_study_context", "solver__steps_8py.html#a24ae997f8f5f3e1933d2d4916c35f27e", null ],
       [ "_run_study_at_index", "solver__steps_8py.html#a8eaaa67598e3a7d8c4480cc34216c443", null ],
       [ "_store_simulation_result", "solver__steps_8py.html#ac896fc791a0e4c8ab6685d87ebfbf4d7", null ],
-      [ "add_gems_area_injection", "solver__steps_8py.html#ae965b9b43db66ee1151496b60e845ba6", null ],
       [ "all_simulations_succeed", "solver__steps_8py.html#ac78edc63b9a143ed2ae14b6d2dc3d1d3", null ],
       [ "build_antares_solver_command", "solver__steps_8py.html#ad707cea5ae8d267e0301152bb060626b", null ],
       [ "change_transmission_capacities", "solver__steps_8py.html#a75aefd730b0e676f29cf59b3916d7548", null ],
