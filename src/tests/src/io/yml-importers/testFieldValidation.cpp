@@ -427,6 +427,29 @@ unexpected-root-key: ignored
     BOOST_CHECK(logs.getWarnings().empty());
 }
 
+BOOST_AUTO_TEST_CASE(library_metadata_fields_are_ignored)
+{
+    const auto content = R"(
+library:
+  id: lib
+  description: description
+  version: 1.0.0
+  taxonomy: taxonomy
+  models:
+    - id: model
+      properties:
+        - id: carrier
+      taxonomy-category: production
+)";
+    CaptureAntaresLogs logs;
+    const auto library = YmlModel::Parser{}.parse(content);
+
+    BOOST_REQUIRE_EQUAL(library.id, "lib");
+    BOOST_REQUIRE_EQUAL(library.models.size(), 1);
+    BOOST_CHECK_EQUAL(library.models.front().id, "model");
+    BOOST_CHECK(logs.getWarnings().empty());
+}
+
 BOOST_AUTO_TEST_CASE(misplaced_scenario_group_is_rejected)
 {
     const auto content = R"(
