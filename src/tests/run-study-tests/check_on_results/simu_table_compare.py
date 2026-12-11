@@ -1,5 +1,4 @@
 import csv
-from _csv import Reader
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -18,6 +17,28 @@ TABLE_COLUMN_COUNT = len(TABLE_COLUMNS)
 RELATIVE_TOLERANCE = Decimal("1e-4")
 
 
+def check_row_size(row: list[str]):
+    if len(row) != TABLE_COLUMN_COUNT:
+        raise ValueError(f"Invalid simulation table row: expected {TABLE_COLUMN_COUNT} fields, "
+                         f"got {len(row)}")
+
+
+def retrieve_value(row: list[str]):
+    try:
+        value = Decimal(row[6])
+    except InvalidOperation as exc:
+        raise ValueError(f"Invalid value: {row[6]!r}") from exc
+    if not value.is_finite():
+        raise ValueError(f"Non-finite value: {row[6]!r}")
+    return value
+
+
+def check_header_conformity(header: list[str] | None, path):
+    if header != list(TABLE_COLUMNS):
+        raise ValueError(f"Invalid simulation table header in {path}: {header!r}; "
+                         f"expected {list(TABLE_COLUMNS)!r}")
+
+
 def read_table_rows(path):
     with path.open(newline="", encoding="utf-8") as file:
         reader = csv.reader(file, strict=True)
@@ -26,34 +47,17 @@ def read_table_rows(path):
             check_header_conformity(header, path)
 
             for row in reader:
-                check_row_size(path, reader, row)
                 try:
-                    value = Decimal(row[6])
-                except InvalidOperation as exc:
-                    raise ValueError(f"Invalid value in {path} at line {reader.line_num}: "
-                                     f"{row[6]!r}") from exc
-                if not value.is_finite():
-                    raise ValueError(f"Non-finite value in {path} at line {reader.line_num}: "
-                                     f"{row[6]!r}")
+                    check_row_size(row)
+                    value = retrieve_value(row)
+                except ValueError as exc:
+                    raise ValueError(f"{exc} in {path} at line {reader.line_num}") from exc
                 yield tuple(row[:6] + row[7:]), value, reader.line_num
 
         except csv.Error as exc:
             raise ValueError(f"Invalid CSV in {path} at line {reader.line_num}: {exc}") from exc
         except UnicodeError as exc:
             raise ValueError(f"Invalid UTF-8 in {path}: {exc}") from exc
-
-
-def check_row_size(path, reader: Reader, row: list[str]):
-    if len(row) != TABLE_COLUMN_COUNT:
-        raise ValueError(f"Invalid simulation table row in {path} at line "
-                         f"{reader.line_num}: expected {TABLE_COLUMN_COUNT} fields, "
-                         f"got {len(row)}")
-
-
-def check_header_conformity(header: list[str] | None, path):
-    if header != list(TABLE_COLUMNS):
-        raise ValueError(f"Invalid simulation table header in {path}: {header!r}; "
-                         f"expected {list(TABLE_COLUMNS)!r}")
 
 
 def compare_table_files(reference_file, simulation_file):

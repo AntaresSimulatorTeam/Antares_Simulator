@@ -123,15 +123,15 @@ def test_invalid_headers_are_rejected(table_files, file_index, header):
 
 
 @pytest.mark.parametrize("file_index", [0, 1])
-@pytest.mark.parametrize("invalid_row", [
-    row()[:-1],
-    row() + ["extra"],
-    row("not-a-number"),
-    row("nan"),
-    row("inf"),
-    row("-inf"),
+@pytest.mark.parametrize(("invalid_row", "reason"), [
+    (row()[:-1], "expected 8 fields, got 7"),
+    (row() + ["extra"], "expected 8 fields, got 9"),
+    (row("not-a-number"), "Invalid value: 'not-a-number'"),
+    (row("nan"), "Non-finite value: 'nan'"),
+    (row("inf"), "Non-finite value: 'inf'"),
+    (row("-inf"), "Non-finite value: '-inf'"),
 ])
-def test_invalid_rows_are_rejected(table_files, file_index, invalid_row):
+def test_invalid_rows_are_rejected(table_files, file_index, invalid_row, reason):
     reference, simulation = table_files
     for path in table_files:
         write_table(path, [row()])
@@ -140,6 +140,9 @@ def test_invalid_rows_are_rejected(table_files, file_index, invalid_row):
         compare_table_files(reference, simulation)
     assert str(table_files[file_index]) in str(error.value)
     assert "line 2" in str(error.value)
+    assert reason in str(error.value)
+    assert isinstance(error.value.__cause__, ValueError)
+    assert reason in str(error.value.__cause__)
 
 
 @pytest.mark.parametrize("file_index", [0, 1])
