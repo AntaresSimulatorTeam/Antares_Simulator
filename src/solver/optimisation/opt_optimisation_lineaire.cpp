@@ -125,7 +125,7 @@ void notifyProblemHebdo(const PROBLEME_HEBDO* problemeHebdo,
 }
 } // namespace
 
-bool runWeeklyOptimization(const SingleOptimOptions& options,
+bool runWeeklyOptimization(const LinearOptimOptions& options,
                            PROBLEME_HEBDO* problemeHebdo,
                            IResultWriter& writer,
                            int optimizationNumber,

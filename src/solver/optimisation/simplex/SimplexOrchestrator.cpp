@@ -33,7 +33,7 @@ using Antares::Optimization::HebdoAreaPriceProvider;
 using Antares::Optimization::LegacyNameMapper;
 using Antares::Optimization::LegacyOrtoolsLinearProblem;
 
-using Antares::Optimization::SingleOptimOptions;
+using Antares::Optimization::LinearOptimOptions;
 using Antares::Solver::IResultWriter;
 using MPSolver = operations_research::MPSolver;
 using SimulationTable = IO::Outputs::SimulationTable;
@@ -57,7 +57,7 @@ namespace Antares::Solver::Optimization::Simplex
 {
 
 SimplexOrchestrator::SimplexOrchestrator(
-  SingleOptimOptions options,
+  LinearOptimOptions options,
   PROBLEME_HEBDO& problemeHebdo,
   int NumIntervalle,
   int optimizationNumber,

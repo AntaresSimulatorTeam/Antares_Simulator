@@ -2,21 +2,31 @@
 // SPDX-License-Identifier: MPL-2.0
 
 #pragma once
+#include <ortools/math_opt/cpp/parameters.h>
 #include <string>
 
 namespace Antares::Optimization
 {
-struct SingleOptimOptions
+struct SolverOptimOptions
 {
     std::string solverName = "sirius";
-    std::string solverParameters;
+    bool solverLogs = false;
+};
 
+struct LinearOptimOptions: SolverOptimOptions
+{
+    std::string solverParameters;
     // Reusing basis of first optimization (in case we have 2 weekly
     // linear optimizations [not MILP])
     bool solverUsesBasis = false;
     bool solverExportsBasis = false;
+};
 
-    bool solverLogs = false;
+struct QuadraticOptimOptions: SolverOptimOptions
+{
+    operations_research::math_opt::SolveParameters solverParameters;
+
+    bool hasSolverParameters() const;
 };
 
 struct CmdLineOptimOptions
@@ -47,9 +57,9 @@ class OptimizationOptions final
 public:
     void initializeWith(const CmdLineOptimOptions& cmdLineOptimOptions);
 
-    SingleOptimOptions firstOptimOptions;
-    SingleOptimOptions secondOptimOptions;
-    SingleOptimOptions quadraticOptimOptions;
+    LinearOptimOptions firstOptimOptions;
+    LinearOptimOptions secondOptimOptions;
+    QuadraticOptimOptions quadraticOptimOptions;
     bool solverLogs = false;
     ExportBehavior exportBehavior = ExportBehavior::Never;
 };

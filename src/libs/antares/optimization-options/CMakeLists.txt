@@ -2,10 +2,19 @@ set(PROJ optimization-options)
 
 set(SRC
     include/antares/optimization-options/options.h
+    include/antares/optimization-options/extract_QP_params.h
+    extract_QP_params.cpp
     options.cpp
 )
 
 add_library(${PROJ} ${SRC})
+
+target_link_libraries(${PROJ}
+        PUBLIC
+        ortools::ortools
+        PRIVATE
+        Boost::headers
+)
 
 target_include_directories(${PROJ}
         PUBLIC

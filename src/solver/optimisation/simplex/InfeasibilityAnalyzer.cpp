@@ -23,7 +23,7 @@ namespace Antares::Solver::Optimization::Simplex
 bool InfeasibilityAnalyzer::analyze(
   PROBLEME_HEBDO& problemeHebdo,
   const std::shared_ptr<Antares::Optimization::LegacyOrtoolsLinearProblem>& originalProblem,
-  const Antares::Optimization::SingleOptimOptions& options,
+  const Antares::Optimization::LinearOptimOptions& options,
   int NumIntervalle,
   const OptPeriodStringGenerator& periodString,
   IResultWriter& writer,

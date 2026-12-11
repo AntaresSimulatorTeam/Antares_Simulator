@@ -24,7 +24,8 @@ class OptimEntityContainer;
 
 using AdqPatchParams = AdequacyPatch::AdqPatchParams;
 using OptimizationOptions = Antares::Optimization::OptimizationOptions;
-using SingleOptimOptions = Antares::Optimization::SingleOptimOptions;
+using LinearOptimOptions = Antares::Optimization::LinearOptimOptions;
+using QuadraticOptimOptions = Antares::Optimization::QuadraticOptimOptions;
 
 namespace Antares::IO::Outputs
 {
@@ -74,7 +75,7 @@ namespace Antares::Solver::Optimization
 ** \return True si l'operation s'est bien deroulee, false si le probleme n'a pas de solution
 */
 bool OPT_AppelDuSimplexe(
-  const SingleOptimOptions& options,
+  const LinearOptimOptions& options,
   PROBLEME_HEBDO&,
   int,
   int,
