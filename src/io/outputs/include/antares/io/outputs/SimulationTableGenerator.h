@@ -49,13 +49,16 @@ struct TimeBlock
     std::optional<int> absoluteTimeIndex;
 };
 
+using BlockIndex = unsigned;       // 0-based index of an optimised block
+using AbsoluteTimeStep = unsigned; // time step counted from the start of the year
+
 /// Position of an optimised block in time: its index, and the absolute time step of
 /// its block time index 0. In the solver, block = the week counter from the start of
 /// the simulation and firstTimeStep = PROBLEME_HEBDO::HeureDansLAnnee.
 struct BlockOrigin
 {
-    unsigned block;
-    unsigned firstTimeStep;
+    BlockIndex block;
+    AbsoluteTimeStep firstTimeStep;
 };
 
 /// Time indices of a simulation table row for a local time step of fillContext:
