@@ -70,16 +70,16 @@ def compare_table_files(reference_file, simulation_file):
                              f"{line_nb}: fields={all_but_value!r}")
         map_rows_to_values[all_but_value] = value
 
-    for all_but_value, value, line_nb in read_table_rows(reference_file):
-        check(all_but_value in map_rows_to_values,
+    for ref_all_but_value, ref_value, line_nb in read_table_rows(reference_file):
+        check(ref_all_but_value in map_rows_to_values,
             f"No matching row for {reference_file} at line {line_nb} in {simulation_file}: "
-            f"fields={all_but_value!r}, value={value!r}")
+            f"fields={ref_all_but_value!r}, value={ref_value!r}")
 
-        simulation_value = map_rows_to_values[all_but_value]
+        simulation_value = map_rows_to_values[ref_all_but_value]
 
-        check(abs(simulation_value - value) <= RELATIVE_TOLERANCE * abs(value),
+        check(abs(simulation_value - ref_value) <= RELATIVE_TOLERANCE * abs(ref_value),
             f"No matching row for {reference_file} at line {line_nb} in {simulation_file}: "
-            f"fields={all_but_value!r}, reference value={value!r}, "
+            f"fields={ref_all_but_value!r}, reference value={ref_value!r}, "
             f"simulation value={simulation_value!r}")
 
 
