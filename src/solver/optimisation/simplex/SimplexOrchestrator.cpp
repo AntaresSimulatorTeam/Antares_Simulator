@@ -203,8 +203,8 @@ void SimplexOrchestrator::exportMps()
 void SimplexOrchestrator::fillSimulationTable()
 {
     measure_.reset();
-    // Daily optimisations of a week share its block: block time indices count
-    // from the start of the week.
+    // Weekly or daily optimisation alike: block = week counter, and block time
+    // indices count from the start of that week.
     const auto blockOrigin = Antares::Optimization::LegacyBlockOrigin(problemeHebdo_);
 
     if (problemeHebdo_.modelerData)
