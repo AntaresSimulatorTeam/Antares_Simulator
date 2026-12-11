@@ -42,10 +42,6 @@ class Component;
 
 namespace Antares::IO::Outputs
 {
-using BlockIndex = unsigned;       // 0-based index of an optimised block
-using AbsoluteTimeStep = unsigned; // time step counted from the start of the year
-using LocalTimeStep = unsigned;    // time step within the block being filled
-
 struct TimeBlock
 {
     BlockIndex block;
