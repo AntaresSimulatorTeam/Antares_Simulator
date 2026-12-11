@@ -52,6 +52,8 @@ def read_table_rows(path):
                     value = retrieve_value(row)
                 except ValueError as exc:
                     raise ValueError(f"{exc} in {path} at line {reader.line_num}") from exc
+
+                # Return tuple of (all but value, value, line number)
                 yield tuple(row[:6] + row[7:]), value, reader.line_num
 
         except csv.Error as exc:
@@ -61,27 +63,24 @@ def read_table_rows(path):
 
 
 def compare_table_files(reference_file, simulation_file):
-    simulation_values = {}
-    for key, value, line in read_table_rows(simulation_file):
-        if key in simulation_values:
+    map_rows_to_values = {}
+    for all_but_value, value, line_nb in read_table_rows(simulation_file):
+        if all_but_value in map_rows_to_values:
             raise ValueError(f"Duplicate simulation table key in {simulation_file} at line "
-                             f"{line}: fields={key!r}")
-        simulation_values[key] = value
+                             f"{line_nb}: fields={all_but_value!r}")
+        map_rows_to_values[all_but_value] = value
 
-    for key, reference_value, line in read_table_rows(reference_file):
-        check(
-            key in simulation_values,
-            f"No matching row for {reference_file} at line {line} in {simulation_file}: "
-            f"fields={key!r}, value={reference_value!r}",
-        )
-        simulation_value = simulation_values[key]
-        check(
-            abs(simulation_value - reference_value)
-            <= RELATIVE_TOLERANCE * abs(reference_value),
-            f"No matching row for {reference_file} at line {line} in {simulation_file}: "
-            f"fields={key!r}, reference value={reference_value!r}, "
-            f"simulation value={simulation_value!r}",
-        )
+    for all_but_value, value, line_nb in read_table_rows(reference_file):
+        check(all_but_value in map_rows_to_values,
+            f"No matching row for {reference_file} at line {line_nb} in {simulation_file}: "
+            f"fields={all_but_value!r}, value={value!r}")
+
+        simulation_value = map_rows_to_values[all_but_value]
+
+        check(abs(simulation_value - value) <= RELATIVE_TOLERANCE * abs(value),
+            f"No matching row for {reference_file} at line {line_nb} in {simulation_file}: "
+            f"fields={all_but_value!r}, reference value={value!r}, "
+            f"simulation value={simulation_value!r}")
 
 
 @printNameDecorator
