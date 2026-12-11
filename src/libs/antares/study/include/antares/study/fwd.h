@@ -367,6 +367,7 @@ enum SheddingPolicy
 {
     shpNone = 0,
     shpShavePeaks,
+    shpSmoothUnsuppliedEnergy,
     shpUnknown,
 };
 
