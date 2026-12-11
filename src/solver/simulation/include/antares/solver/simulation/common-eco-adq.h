@@ -71,7 +71,6 @@ void ComputeFlowQuad(Data::Study& study,
 void RemixHydroForAllAreas(const Data::AreaList& areas,
                            PROBLEME_HEBDO& problem,
                            const Data::Parameters& params,
-                           uint numSpace,
                            uint hourInYear,
                            IResultWriter& resultWriter);
 
