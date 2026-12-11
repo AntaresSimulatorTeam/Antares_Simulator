@@ -1514,6 +1514,26 @@ BOOST_AUTO_TEST_CASE(rows_use_the_real_hour_when_the_simulation_does_not_start_o
     }
 }
 
+BOOST_AUTO_TEST_CASE(raw_rows_recover_the_step_of_a_later_week)
+{
+    // Week w = 3 of a simulation starting on day 1: hour 504 is its first hour, and the
+    // variable name carries 168 w + pdt, here pdt = 5.
+    wireResultAddresses(problem);
+    problem.weekInTheYear = 3;
+    problem.HeureDansLAnnee = 3 * 168;
+    problem.ProblemeAResoudre->LegacyVariablesInfo[unsuppliedArea1]->timeIndex = 3 * 168 + 5;
+    fillContext = FillContext{0, 167, 3 * 168, 4 * 168 - 1, 2};
+    blockOrigin = LegacyBlockOrigin(problem);
+
+    DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
+
+    const auto row = FindRow(table, "unsupplied_energy", "area1");
+    BOOST_REQUIRE(row.has_value());
+    BOOST_CHECK_EQUAL(row->block, "3");
+    BOOST_CHECK_EQUAL(row->blockTimeIndex, "5");
+    BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "509");
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 // Two-hour problem: the second hour exercises the cross-hour startup term of
