@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['basetype_4620',['BaseType',['../structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardTimeSeriesBase.html#af80b4409d947fcae2fdd48f15ed194b9',1,'Antares::Solver::Variable::Economy::VCardTimeSeriesBase']]]
+  ['basetype_4627',['BaseType',['../structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardTimeSeriesBase.html#af80b4409d947fcae2fdd48f15ed194b9',1,'Antares::Solver::Variable::Economy::VCardTimeSeriesBase']]]
 ];

@@ -132,6 +132,7 @@ var hierarchy =
       [ "OneProblemWithReservesOneAreaWithLogger", "classOneProblemWithReservesOneAreaWithLogger.html", null ],
       [ "OneProblemWithoutReservesOneAreaWithLogger", "classOneProblemWithoutReservesOneAreaWithLogger.html", null ]
     ] ],
+    [ "CaptureStdout", "classCaptureStdout.html", null ],
     [ "CellColumnData", "classCellColumnData.html", null ],
     [ "fixtures.check_handler", "classfixtures_1_1check__handler.html", null ],
     [ "check_on_results.check_general.check_list", "classcheck__on__results_1_1check__general_1_1check__list.html", null ],
@@ -1356,7 +1357,6 @@ var hierarchy =
     ] ],
     [ "Antares::Data::ShortTermStorage::SingleAdditionalConstraint", "classAntares_1_1Data_1_1ShortTermStorage_1_1SingleAdditionalConstraint.html", null ],
     [ "SingleMixedVariable", "structSingleMixedVariable.html", null ],
-    [ "Antares::Optimization::SingleOptimOptions", "structAntares_1_1Optimization_1_1SingleOptimOptions.html", null ],
     [ "TestingSimulationObserver::SingleProblem", "structTestingSimulationObserver_1_1SingleProblem.html", null ],
     [ "Antares::Solver::Implementation::SingleProblemGetter", "classAntares_1_1Solver_1_1Implementation_1_1SingleProblemGetter.html", null ],
     [ "Antares::Solver::SingleProblemGetter", "classAntares_1_1Solver_1_1SingleProblemGetter.html", null ],
@@ -1367,6 +1367,10 @@ var hierarchy =
     [ "solver_input_handler.solver_input_handler", "classsolver__input__handler_1_1solver__input__handler.html", null ],
     [ "solver_output_handler.solver_output_handler", "classsolver__output__handler_1_1solver__output__handler.html", null ],
     [ "OrtoolsUtils::SolverNames", "structOrtoolsUtils_1_1SolverNames.html", null ],
+    [ "Antares::Optimization::SolverOptimOptions", "structAntares_1_1Optimization_1_1SolverOptimOptions.html", [
+      [ "Antares::Optimization::LinearOptimOptions", "structAntares_1_1Optimization_1_1LinearOptimOptions.html", null ],
+      [ "Antares::Optimization::QuadraticOptimOptions", "structAntares_1_1Optimization_1_1QuadraticOptimOptions.html", null ]
+    ] ],
     [ "SolverTestData", "structSolverTestData.html", null ],
     [ "SortingStorageFixture", "structSortingStorageFixture.html", null ],
     [ "Antares::Solver::Variable::Common::SpatialAggregateAll< Vs >", "structAntares_1_1Solver_1_1Variable_1_1Common_1_1SpatialAggregateAll.html", null ],

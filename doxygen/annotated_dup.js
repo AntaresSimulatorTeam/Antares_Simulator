@@ -448,7 +448,9 @@ var annotated_dup =
         ] ]
       ] ],
       [ "Optimization", null, [
-        [ "SingleOptimOptions", "structAntares_1_1Optimization_1_1SingleOptimOptions.html", "structAntares_1_1Optimization_1_1SingleOptimOptions" ],
+        [ "SolverOptimOptions", "structAntares_1_1Optimization_1_1SolverOptimOptions.html", "structAntares_1_1Optimization_1_1SolverOptimOptions" ],
+        [ "LinearOptimOptions", "structAntares_1_1Optimization_1_1LinearOptimOptions.html", "structAntares_1_1Optimization_1_1LinearOptimOptions" ],
+        [ "QuadraticOptimOptions", "structAntares_1_1Optimization_1_1QuadraticOptimOptions.html", "structAntares_1_1Optimization_1_1QuadraticOptimOptions" ],
         [ "CmdLineOptimOptions", "structAntares_1_1Optimization_1_1CmdLineOptimOptions.html", "structAntares_1_1Optimization_1_1CmdLineOptimOptions" ],
         [ "OptimizationOptions", "classAntares_1_1Optimization_1_1OptimizationOptions.html", "classAntares_1_1Optimization_1_1OptimizationOptions" ],
         [ "ConstraintSlackAnalysis", "classAntares_1_1Optimization_1_1ConstraintSlackAnalysis.html", "classAntares_1_1Optimization_1_1ConstraintSlackAnalysis" ],
@@ -1091,6 +1093,7 @@ var annotated_dup =
     [ "build_AST_fixture", "structbuild__AST__fixture.html", "structbuild__AST__fixture" ],
     [ "build_eval_visitor_fixture", "structbuild__eval__visitor__fixture.html", "structbuild__eval__visitor__fixture" ],
     [ "CAPACITY_RESERVATION", "structCAPACITY__RESERVATION.html", "structCAPACITY__RESERVATION" ],
+    [ "CaptureStdout", "classCaptureStdout.html", "classCaptureStdout" ],
     [ "CellColumnData", "classCellColumnData.html", "classCellColumnData" ],
     [ "CmdLineOptionsFixture", "structCmdLineOptionsFixture.html", "structCmdLineOptionsFixture" ],
     [ "ComparisonFixture", "structComparisonFixture.html", "structComparisonFixture" ],

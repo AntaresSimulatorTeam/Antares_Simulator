@@ -1050,7 +1050,9 @@ var namespaces_dup =
         ] ]
       ] ],
       [ "Optimization", null, [
-        [ "SingleOptimOptions", "structAntares_1_1Optimization_1_1SingleOptimOptions.html", "structAntares_1_1Optimization_1_1SingleOptimOptions" ],
+        [ "SolverOptimOptions", "structAntares_1_1Optimization_1_1SolverOptimOptions.html", "structAntares_1_1Optimization_1_1SolverOptimOptions" ],
+        [ "LinearOptimOptions", "structAntares_1_1Optimization_1_1LinearOptimOptions.html", "structAntares_1_1Optimization_1_1LinearOptimOptions" ],
+        [ "QuadraticOptimOptions", "structAntares_1_1Optimization_1_1QuadraticOptimOptions.html", "structAntares_1_1Optimization_1_1QuadraticOptimOptions" ],
         [ "CmdLineOptimOptions", "structAntares_1_1Optimization_1_1CmdLineOptimOptions.html", "structAntares_1_1Optimization_1_1CmdLineOptimOptions" ],
         [ "OptimizationOptions", "classAntares_1_1Optimization_1_1OptimizationOptions.html", "classAntares_1_1Optimization_1_1OptimizationOptions" ],
         [ "ConstraintSlackAnalysis", "classAntares_1_1Optimization_1_1ConstraintSlackAnalysis.html", "classAntares_1_1Optimization_1_1ConstraintSlackAnalysis" ],
@@ -1101,6 +1103,7 @@ var namespaces_dup =
         [ "balanceConstraintIndices", "ComponentToAreaConnectionFiller_8cpp.html#a70b02987bc0443abb2f9fba61f119869", null ],
         [ "DumpSimulationTableAfterPostProcess", "LegacySimulationTableSnapshot_8h.html#a8fafacb31d5107ee4907f4caecb2e367", null ],
         [ "DumpSimulationTableStage", "LegacySimulationTableSnapshot_8h.html#a41f158f1a4578891d2f80cb14c728dbf", null ],
+        [ "extractQPparams", "extract__QP__params_8cpp.html#a5c8f269df251cd00f459290a6ac5163c", null ],
         [ "fictitiousLoadConstraintIndices", "ComponentToAreaConnectionFiller_8cpp.html#a46b71a6ea25755421399d5a0ec661061", null ],
         [ "FillLegacySimulationTable", "LegacySimulationTableSnapshot_8h.html#a2cba08875b2348965392cca756cd6ae5", null ],
         [ "format_as", "MCYearAndTime_8h.html#a42bbf89c2f89bc518949ad86f6818be4", null ],
@@ -1250,7 +1253,7 @@ var namespaces_dup =
             [ "SimplexResult", "structAntares_1_1Solver_1_1Optimization_1_1Simplex_1_1SimplexResult.html", "structAntares_1_1Solver_1_1Optimization_1_1Simplex_1_1SimplexResult" ],
             [ "applyResults", "SimplexResult_8h.html#a003ebd3c1fe23226d8cca5e01cdb02de", null ]
           ] ],
-          [ "OPT_AppelDuSimplexe", "opt__fonctions_8h.html#a9eacf379055ec4d0ab838fc826429347", null ]
+          [ "OPT_AppelDuSimplexe", "opt__fonctions_8h.html#aeaa181ac65c6a2e1df6c8116ac1ebf66", null ]
         ] ],
         [ "Simulation", null, [
           [ "AdqPatchPostProcessList", "classAntares_1_1Solver_1_1Simulation_1_1AdqPatchPostProcessList.html", "classAntares_1_1Solver_1_1Simulation_1_1AdqPatchPostProcessList" ],

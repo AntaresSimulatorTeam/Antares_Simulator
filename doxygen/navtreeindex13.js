@@ -249,5 +249,5 @@ var NAVTREEINDEX13 =
 "classAntares_1_1ModelerStudy_1_1SystemModel_1_1Variable.html#abee167f8a6a0a73f461ca7f4ec22a13b":[9,0,0,12,0,27,4],
 "classAntares_1_1ModelerStudy_1_1SystemModel_1_1Variable.html#adc1cbd449c8b7e8baee1fb7aca1a8a90":[9,0,0,12,0,27,0],
 "classAntares_1_1ModelerStudy_1_1SystemModel_1_1Variable.html#afc648bcb48c6699fba1d8e60abe4beb9":[9,0,0,12,0,27,7],
-"classAntares_1_1Optimization_1_1BasisStatus.html":[9,0,0,13,34]
+"classAntares_1_1Optimization_1_1BasisStatus.html":[9,0,0,13,36]
 };
