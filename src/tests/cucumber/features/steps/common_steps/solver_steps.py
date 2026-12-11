@@ -61,6 +61,14 @@ def set_unit_commitment_mode(context, mode):
                                     file_nick_name="general")
 
 
+@given('the simulation runs one week from day {start:d}')
+def set_simulation_week(context, start):
+    """Set simulation.start / simulation.end in generaldata.ini. Use it on a *copy* of a study."""
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("simulation.start", str(start), "general")
+    context.sih.set_parameter_value("simulation.end", str(start + 6), "general")
+
+
 @given('the adequacy patch price-taking order is "{order}"')
 def set_price_taking_order(context, order):
     context.sih.set_parameter_value(variable="price-taking-order", value=order,
