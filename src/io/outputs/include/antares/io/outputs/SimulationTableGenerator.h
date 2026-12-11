@@ -44,20 +44,25 @@ namespace Antares::IO::Outputs
 {
 struct TimeBlock
 {
-    unsigned int block;
+    BlockIndex block;
     std::optional<int> blockTimeIndex;
     std::optional<int> absoluteTimeIndex;
 };
-enum class TimeConversionMode
+
+/// Position of an optimised block in time: its index, and the absolute time step of
+/// its block time index 0. In the solver, block = the week counter from the start of
+/// the simulation and firstTimeStep = PROBLEME_HEBDO::HeureDansLAnnee.
+struct BlockOrigin
 {
-    SingleBlock, // for Modeler
-    DailyBlocks,
-    WeeklyBlocks
+    BlockIndex block;
+    AbsoluteTimeStep firstTimeStep;
 };
 
-TimeBlock convertBlockTimeStepToAbsoluteTimeStep(unsigned int timeStep,
-                                                 const TimeConversionMode& mode,
-                                                 unsigned currentBlock);
+/// Time indices of a simulation table row for a local time step of fillContext:
+/// absolute = global time step, block time index = absolute - blockOrigin.firstTimeStep.
+TimeBlock toTimeBlock(const LinearProblem::Api::FillContext& fillContext,
+                      const BlockOrigin& blockOrigin,
+                      LocalTimeStep localTimeStep);
 
 LinearProblem::VariabilityType updateVariabilityIfShouldForceScenario(
   LinearProblem::VariabilityType variability,
@@ -72,8 +77,7 @@ void addVariableEntries(SimulationTable& simulationTable,
                         const LinearProblem::Api::FillContext& fillContext,
                         const ModelerStudy::SystemModel::Component& component,
                         const LinearProblem::OptimEntityContainer& optimEntityContainer,
-                        unsigned currentBlock,
-                        const TimeConversionMode& timeConversionMode,
+                        const BlockOrigin& blockOrigin,
                         unsigned year);
 
 /**
@@ -86,8 +90,7 @@ void addVariableEntries(SimulationTable& simulationTable,
  * @param components list of modeler components
  * @param dataSeries the input data series
  * @param fillContext the fill context used to fill the linear problem
- * @param currentBlock the current block that was optimized
- * @param timeConversionMode the block to absolute time conversion mode
+ * @param blockOrigin the block that was optimized and its first absolute time step
  * @param forceExportForScenarioIndex set to true if you want to force the scenario index to be
  * exported for scenario-independent outputs (useful for hybrid mode)
  * @param areaPriceProvider dual value of legacy areas' balance equations, used to evaluate
@@ -100,8 +103,7 @@ void FillSimulationTable(SimulationTable& simulationTable,
                          const Solver::ModelerData& modelerData,
                          const LinearProblem::OptimEntityContainer& optimEntityContainer,
                          const LinearProblem::Api::FillContext& fillContext,
-                         unsigned currentBlock,
-                         const TimeConversionMode& timeConversionMode,
+                         const BlockOrigin& blockOrigin,
                          bool forceExportForScenarioIndex = false,
                          const LinearProblem::Api::IAreaPriceProvider* areaPriceProvider = nullptr);
 } // namespace Antares::IO::Outputs

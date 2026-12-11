@@ -964,8 +964,7 @@ BOOST_AUTO_TEST_CASE(TemplateFunction_VariableEntries_AllCombinations)
                        fillContext,
                        component,
                        *optimEntityContainer,
-                       1,
-                       TimeConversionMode::SingleBlock,
+                       BlockOrigin{.block = 0, .firstTimeStep = 0},
                        0);
 
     simulation_table_writer.writeTable(table);
@@ -1009,8 +1008,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_ModelerIntegration)
                                              getModelerData(),
                                              *optimEntityContainer,
                                              fillContext,
-                                             1,
-                                             TimeConversionMode::SingleBlock););
+                                             BlockOrigin{.block = 0, .firstTimeStep = 0}););
 }
 
 BOOST_AUTO_TEST_CASE(FillSimulationTable_WeeklyBlockTimeIndexUsesLocalStep)
@@ -1026,8 +1024,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_WeeklyBlockTimeIndexUsesLocalStep)
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        1,
-                        TimeConversionMode::WeeklyBlocks);
+                        BlockOrigin{.block = 1, .firstTimeStep = 168});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
@@ -1036,7 +1033,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_WeeklyBlockTimeIndexUsesLocalStep)
     BOOST_CHECK(content.find("1,comp1,var4,169,1") != std::string::npos);
 }
 
-BOOST_AUTO_TEST_CASE(FillSimulationTable_DailyBlockTimeIndexUsesLocalStep)
+BOOST_AUTO_TEST_CASE(FillSimulationTable_DailyBlockTimeIndexCountsFromWeekStart)
 {
     SimulationTable table;
     FillContext fillContext(0, 1, 24, 25, 0); // 1 local time steps, day 2 globally
@@ -1049,20 +1046,21 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_DailyBlockTimeIndexUsesLocalStep)
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        1,
-                        TimeConversionMode::DailyBlocks);
+                        BlockOrigin{.block = 0, .firstTimeStep = 0});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
 
-    BOOST_CHECK(content.find("1,comp1,var4,24,0") != std::string::npos);
-    BOOST_CHECK(content.find("1,comp1,var4,25,1") != std::string::npos);
+    // Daily optimisation: the block is still the week, block time counts from its start.
+    BOOST_CHECK(content.find("0,comp1,var4,24,24") != std::string::npos);
+    BOOST_CHECK(content.find("0,comp1,var4,25,25") != std::string::npos);
 }
 
-BOOST_AUTO_TEST_CASE(FillSimulationTable_SingleBlockTimeIndexUsesLocalStep)
+BOOST_AUTO_TEST_CASE(FillSimulationTable_BlockTimeIndexCountsFromBlockOrigin)
 {
     SimulationTable table;
-    FillContext fillContext(0, 1, 24, 25, 0); // 2 local time steps, single block
+    // simulation.start = 8: first simulated week (block 0) starts at hour 168.
+    FillContext fillContext(0, 1, 168, 169, 0);
     MockLinearProblem linearProblem(true);
 
     build(fillContext, &linearProblem);
@@ -1072,14 +1070,13 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_SingleBlockTimeIndexUsesLocalStep)
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        0,
-                        TimeConversionMode::SingleBlock);
+                        BlockOrigin{.block = 0, .firstTimeStep = 168});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
 
-    BOOST_CHECK(content.find("0,comp1,var4,0,0") != std::string::npos);
-    BOOST_CHECK(content.find("0,comp1,var4,1,1") != std::string::npos);
+    BOOST_CHECK(content.find("0,comp1,var4,168,0") != std::string::npos);
+    BOOST_CHECK(content.find("0,comp1,var4,169,1") != std::string::npos);
 }
 
 BOOST_AUTO_TEST_CASE(FillSimulationTable_WeeklyBlockConstraintTimeIndexUsesLocalStep)
@@ -1095,8 +1092,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_WeeklyBlockConstraintTimeIndexUsesLocal
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        1,
-                        TimeConversionMode::WeeklyBlocks);
+                        BlockOrigin{.block = 1, .firstTimeStep = 168});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
@@ -1118,8 +1114,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_ForceScenarioIndexForTimeOnlyVariables)
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        0,
-                        TimeConversionMode::SingleBlock,
+                        BlockOrigin{.block = 0, .firstTimeStep = 0},
                         true);
 
     simulation_table_writer.writeTable(table);
@@ -1141,8 +1136,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_BlockTimeIndexAbsentForScenarioOnlyOutp
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        0,
-                        TimeConversionMode::SingleBlock);
+                        BlockOrigin{.block = 0, .firstTimeStep = 0});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
@@ -1163,8 +1157,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_VariabilityCombinations)
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        0,
-                        TimeConversionMode::SingleBlock);
+                        BlockOrigin{.block = 0, .firstTimeStep = 0});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
@@ -1218,8 +1211,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_SkipsDroppedDualExtraOutputTimesteps)
                         modelerData,
                         *optimEntityContainer,
                         fillContext,
-                        0,
-                        TimeConversionMode::SingleBlock);
+                        BlockOrigin{.block = 0, .firstTimeStep = 0});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
@@ -1384,43 +1376,29 @@ BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE(TimeConversionTests)
 
-BOOST_AUTO_TEST_CASE(ConvertTimeStep)
+BOOST_AUTO_TEST_CASE(ToTimeBlock)
 {
-    auto result = convertBlockTimeStepToAbsoluteTimeStep(42, TimeConversionMode::SingleBlock, 45);
-    BOOST_CHECK_EQUAL(result.block, 0);
-    BOOST_CHECK_EQUAL(*result.blockTimeIndex, 42);
-    BOOST_CHECK_EQUAL(*result.absoluteTimeIndex, 42);
-    auto result0 = convertBlockTimeStepToAbsoluteTimeStep(0, TimeConversionMode::SingleBlock, 99);
-    BOOST_CHECK_EQUAL(result0.block, 0);
-    BOOST_CHECK_EQUAL(*result0.blockTimeIndex, 0);
-    BOOST_CHECK_EQUAL(*result0.absoluteTimeIndex, 0);
+    // Modeler: single block, global = local.
+    auto modeler = toTimeBlock(FillContext(0, 9, 0, 9, 0), BlockOrigin{0, 0}, 4);
+    BOOST_CHECK_EQUAL(modeler.block, 0);
+    BOOST_CHECK_EQUAL(*modeler.blockTimeIndex, 4);
+    BOOST_CHECK_EQUAL(*modeler.absoluteTimeIndex, 4);
 
-    // Daily blocks - exactly at day boundary
-    auto result1 = convertBlockTimeStepToAbsoluteTimeStep(23, TimeConversionMode::DailyBlocks, 0);
-    BOOST_CHECK_EQUAL(result1.block, 0);
-    BOOST_CHECK_EQUAL(*result1.blockTimeIndex, 23);
-    BOOST_CHECK_EQUAL(*result1.absoluteTimeIndex, 23);
+    // Weekly, simulation.start = 8: week w = 1 starts at hour 24 * 7 + 168 = 336.
+    auto weekly = toTimeBlock(FillContext(0, 167, 336, 503, 0), BlockOrigin{1, 336}, 10);
+    BOOST_CHECK_EQUAL(weekly.block, 1);
+    BOOST_CHECK_EQUAL(*weekly.blockTimeIndex, 10);
+    BOOST_CHECK_EQUAL(*weekly.absoluteTimeIndex, 346);
 
-    auto result2 = convertBlockTimeStepToAbsoluteTimeStep(10, TimeConversionMode::DailyBlocks, 2);
-    BOOST_CHECK_EQUAL(result2.block, 2);
-    BOOST_CHECK_EQUAL(*result2.blockTimeIndex, 10);
-    BOOST_CHECK_EQUAL(*result2.absoluteTimeIndex, 58);
+    // Daily, third day (d = 2) of the first week: block time counts from the week start.
+    auto daily = toTimeBlock(FillContext(0, 23, 48, 71, 0), BlockOrigin{0, 0}, 10);
+    BOOST_CHECK_EQUAL(daily.block, 0);
+    BOOST_CHECK_EQUAL(*daily.blockTimeIndex, 58);
+    BOOST_CHECK_EQUAL(*daily.absoluteTimeIndex, 58);
 
-    // Weekly blocks - exactly at week boundary
-    auto result3 = convertBlockTimeStepToAbsoluteTimeStep(10, TimeConversionMode::WeeklyBlocks, 0);
-    BOOST_CHECK_EQUAL(result3.block, 0);
-    BOOST_CHECK_EQUAL(*result3.blockTimeIndex, 10);
-    BOOST_CHECK_EQUAL(*result3.absoluteTimeIndex, 10);
-
-    auto result4 = convertBlockTimeStepToAbsoluteTimeStep(0, TimeConversionMode::WeeklyBlocks, 1);
-    BOOST_CHECK_EQUAL(result4.block, 1);
-    BOOST_CHECK_EQUAL(*result4.blockTimeIndex, 0);
-    BOOST_CHECK_EQUAL(*result4.absoluteTimeIndex, 168);
-
-    auto result5 = convertBlockTimeStepToAbsoluteTimeStep(167, TimeConversionMode::WeeklyBlocks, 1);
-    BOOST_CHECK_EQUAL(result5.block, 1);
-    BOOST_CHECK_EQUAL(*result5.blockTimeIndex, 167);
-    BOOST_CHECK_EQUAL(*result5.absoluteTimeIndex, 335);
+    // A time step before the block origin would wrap around: refuse it.
+    BOOST_CHECK_THROW(toTimeBlock(FillContext(0, 9, 0, 9, 0), BlockOrigin{0, 100}, 4),
+                      std::out_of_range);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

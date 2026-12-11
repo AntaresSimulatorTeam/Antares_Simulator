@@ -276,6 +276,34 @@ Feature: hybrid (simulator+modeler) studies
       |       | load1     | consumption.flow_field | 168-335 | 0        | -100  |
     And the objective value is 5040
 
+  @short
+  Scenario Outline: Simulation table time indices count from the first simulated hour
+    # simulation.start = <start>: the first simulated hour is the real hour <hour>.
+    # It is block 0 and block time index 0, for GEMS rows (gen1 variable and port)
+    # as for legacy rows (raw variables and extra outputs), in every stage.
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    And the simulation runs one week from day <start>
+    When I run antares simulator with --output=simulation-tables
+    Then the simulation succeeds
+    And the modeler outputs contain rows at the following time indices
+      | component            | output                | absolute_time_index | block | block_time_index |
+      | gen1                 | p                     | <hour>              | 0     | 0                |
+      | gen1                 | generation.flow_field | <hour>              | 0     | 0                |
+      | node                 | unsupplied_energy     | <hour>              | 0     | 0                |
+      | node_thermal_default | generation_power      | <hour>              | 0     | 0                |
+      | node                 | imbalance_cost        | <hour>              | 0     | 0                |
+    And the modeler outputs are read from stage "peak-shaving"
+    And the modeler outputs contain rows at the following time indices
+      | component | output            | absolute_time_index | block | block_time_index |
+      | gen1      | p                 | <hour>              | 0     | 0                |
+      | node      | unsupplied_energy | <hour>              | 0     | 0                |
+      | node      | imbalance_cost    | <hour>              | 0     | 0                |
+
+    Examples:
+      | start | hour |
+      | 4     | 72   |
+      | 8     | 168  |
+
   @fast @short
   Scenario: MILP with thermal heuristic - two MILP iterations with heuristic in between
     Given the solver study path is "Antares_Simulator_Tests_NR/thermal_milp_gems_and_thermal_legacy"

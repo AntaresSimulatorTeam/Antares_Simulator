@@ -8,6 +8,7 @@
 
 #include "antares/io/outputs/OptimisationsSimulationTable.h"
 #include "antares/io/outputs/SimulationTable.h"
+#include "antares/io/outputs/SimulationTableGenerator.h"
 #include "antares/optimisation/linear-problem-api/ILinearProblemData.h"
 
 #include "LegacyExtraOutputs.h"
@@ -47,13 +48,13 @@ void FillLegacySimulationTable(
   const LegacySolution& solution,
   const LinearProblem::Api::FillContext& fillContext,
   const LegacyNameMapper& nameMapper,
-  unsigned currentBlock,
+  const IO::Outputs::BlockOrigin& blockOrigin,
   const Data::InactiveComponentsAnalyzer* inactiveComponents = nullptr);
 
-/// \brief Block index of the week problemeHebdo currently holds. Same expression
-/// as the weekly branch of OPT_TryToCallSimplex, for callers that run once per
-/// week rather than once per optimisation interval.
-unsigned LegacyWeeklyBlock(const PROBLEME_HEBDO& problemeHebdo);
+/// \brief Block of the week problemeHebdo currently holds: the week counter from
+/// the start of the simulation, starting at its first hour (HeureDansLAnnee).
+/// Also the block of each day when the optimisation range is daily.
+IO::Outputs::BlockOrigin LegacyBlockOrigin(const PROBLEME_HEBDO& problemeHebdo);
 
 /**
  * \brief Publish the results as they stand *after* post-processing.
@@ -76,7 +77,7 @@ void DumpSimulationTableAfterPostProcess(
 
   PROBLEME_HEBDO& problemeHebdo,
   const LinearProblem::Api::FillContext& fillContext,
-  unsigned currentBlock,
+  const IO::Outputs::BlockOrigin& blockOrigin,
   const Data::InactiveComponentsAnalyzer* inactiveComponents = nullptr);
 
 /**

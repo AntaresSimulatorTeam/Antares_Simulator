@@ -62,7 +62,7 @@ Code
     block:
         This is an integer representing the time block solved within the year.
         If the resolution is weekly, the value is "1" for all lines of the first week, "2" for all lines of the second week, etc.
-        If the resolution is daily, the value is "1" for all lines of the first day, "2" for the second day, etc.
+        If the resolution is daily, the block is still the week: all lines of the days of the first week have the value "1", etc.
         In pure Modeler mode, the resolution is currently annual, so the value is always "1".
 
     component:
@@ -78,7 +78,7 @@ Code
     block_time_index:
         The time step, relative to the solved block (starting from 1).
             - If the resolution is weekly, values range from 1 to 168.
-            - If the resolution is daily, values range from 1 to 24.
+            - If the resolution is daily, the time step is still counted from the start of the week: values range from 1 to 168, each day covering 24 of them.
             - In pure Modeler mode, this value is equal to absolute_time_index.
 
     scenario_index:

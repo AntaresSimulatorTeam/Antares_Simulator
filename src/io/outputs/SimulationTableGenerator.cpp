@@ -4,6 +4,7 @@
 #include "antares/io/outputs/SimulationTableGenerator.h"
 
 #include <optional>
+#include <stdexcept>
 
 #include <boost/test/tools/assertion.hpp>
 
@@ -23,24 +24,20 @@ using namespace Antares::Expressions;
 
 namespace Antares::IO::Outputs
 {
-TimeBlock convertBlockTimeStepToAbsoluteTimeStep(unsigned int timeStep,
-                                                 const TimeConversionMode& mode,
-                                                 const unsigned currentBlock)
+TimeBlock toTimeBlock(const FillContext& fillContext,
+                      const BlockOrigin& blockOrigin,
+                      LocalTimeStep localTimeStep)
 {
-    switch (mode)
+    const AbsoluteTimeStep absolute = fillContext.getGlobalFirstTimeStep() + localTimeStep
+                                      - fillContext.getLocalFirstTimeStep();
+    if (absolute < blockOrigin.firstTimeStep)
     {
-    case TimeConversionMode::WeeklyBlocks:
-        return {.block = currentBlock,
-                .blockTimeIndex = timeStep,
-                .absoluteTimeIndex = currentBlock * 168 + timeStep};
-    case TimeConversionMode::DailyBlocks:
-        return {.block = currentBlock,
-                .blockTimeIndex = timeStep,
-                .absoluteTimeIndex = currentBlock * 24 + timeStep};
-    case TimeConversionMode::SingleBlock:
-    default:
-        return {.block = 0, .blockTimeIndex = timeStep, .absoluteTimeIndex = timeStep};
+        throw std::out_of_range("Simulation table: time step precedes the first time step of its "
+                                "block");
     }
+    return {.block = blockOrigin.block,
+            .blockTimeIndex = static_cast<int>(absolute - blockOrigin.firstTimeStep),
+            .absoluteTimeIndex = static_cast<int>(absolute)};
 }
 
 VariabilityType updateVariabilityIfShouldForceScenario(VariabilityType variability,
@@ -70,8 +67,7 @@ void addVariableEntries(SimulationTable& simulationTable,
                         const FillContext& fillContext,
                         const ModelerStudy::SystemModel::Component& component,
                         const OptimEntityContainer& optimEntityContainer,
-                        unsigned currentBlock,
-                        const TimeConversionMode& timeConversionMode,
+                        const BlockOrigin& blockOrigin,
                         unsigned year)
 {
     const auto& componentId = component.Id();
@@ -93,10 +89,8 @@ void addVariableEntries(SimulationTable& simulationTable,
 
         auto handle = [&](std::optional<unsigned> timeStep, unsigned scenIdx)
         {
-            TimeBlock tb = timeStep ? convertBlockTimeStepToAbsoluteTimeStep(*timeStep,
-                                                                             timeConversionMode,
-                                                                             currentBlock)
-                                    : TimeBlock{.block = currentBlock,
+            TimeBlock tb = timeStep ? toTimeBlock(fillContext, blockOrigin, *timeStep)
+                                    : TimeBlock{.block = blockOrigin.block,
                                                 .blockTimeIndex = std::nullopt,
                                                 .absoluteTimeIndex = std::nullopt};
             const auto& var = componentVariables[timeStep.value_or(0)];
@@ -168,8 +162,7 @@ void addConstraintEntries(SimulationTable& simulationTable,
                           const OptimEntityContainer& optimEntityContainer,
                           const Api::ILinearProblemData* data,
                           const Api::IScenario& scenario,
-                          unsigned currentBlock,
-                          const TimeConversionMode& timeConversionMode,
+                          const BlockOrigin& blockOrigin,
                           unsigned year,
                           bool forceExportForScenarioIndex)
 {
@@ -233,10 +226,8 @@ void addConstraintEntries(SimulationTable& simulationTable,
                 return;
             }
 
-            TimeBlock tb = ts ? convertBlockTimeStepToAbsoluteTimeStep(*ts,
-                                                                       timeConversionMode,
-                                                                       currentBlock)
-                              : TimeBlock{.block = currentBlock,
+            TimeBlock tb = ts ? toTimeBlock(fillContext, blockOrigin, *ts)
+                              : TimeBlock{.block = blockOrigin.block,
                                           .blockTimeIndex = std::nullopt,
                                           .absoluteTimeIndex = std::nullopt};
             simulationTable.addEntry(
@@ -258,7 +249,7 @@ void addConstraintEntries(SimulationTable& simulationTable,
 
 void addObjectiveValue(SimulationTable& simulation,
                        double objectiveValue,
-                       unsigned currentBlock,
+                       BlockIndex currentBlock,
                        unsigned year)
 {
     // TODO : handle scenario-independent objectives in full-modeler mode
@@ -277,8 +268,7 @@ void addEntriesForNode(SimulationTable& simulationTable,
                        Visitors::EvalVisitor& evalVisitor,
                        Visitors::VariabilityVisitor& variabilityVisitor,
                        const ModelerStudy::SystemModel::Component& component,
-                       unsigned currentBlock,
-                       const TimeConversionMode& timeConversionMode,
+                       const BlockOrigin& blockOrigin,
                        unsigned year,
                        bool forceExportForScenarioIndex,
                        const std::string& componentId,
@@ -313,10 +303,8 @@ void addEntriesForNode(SimulationTable& simulationTable,
             }
         }
 
-        TimeBlock tb = ts ? convertBlockTimeStepToAbsoluteTimeStep(*ts,
-                                                                   timeConversionMode,
-                                                                   currentBlock)
-                          : TimeBlock{.block = currentBlock,
+        TimeBlock tb = ts ? toTimeBlock(fillContext, blockOrigin, *ts)
+                          : TimeBlock{.block = blockOrigin.block,
                                       .blockTimeIndex = std::nullopt,
                                       .absoluteTimeIndex = std::nullopt};
         auto val = ts ? value.getValueInVector(ts.value()) : value.valueAsDouble();
@@ -337,8 +325,7 @@ void addPortEntries(const SimulationTable& simulationTable,
                     const ModelerStudy::SystemModel::Component& component,
                     Visitors::EvalVisitor& evalVisitor,
                     Visitors::VariabilityVisitor& variabilityVisitor,
-                    unsigned currentBlock,
-                    const TimeConversionMode& timeConversionMode,
+                    const BlockOrigin& blockOrigin,
                     unsigned year,
                     bool forceExportForScenarioIndex)
 {
@@ -358,10 +345,8 @@ void addPortEntries(const SimulationTable& simulationTable,
 
         auto handle = [&](std::optional<unsigned> ts, unsigned scenIdx)
         {
-            TimeBlock tb = ts ? convertBlockTimeStepToAbsoluteTimeStep(*ts,
-                                                                       timeConversionMode,
-                                                                       currentBlock)
-                              : TimeBlock{.block = currentBlock,
+            TimeBlock tb = ts ? toTimeBlock(fillContext, blockOrigin, *ts)
+                              : TimeBlock{.block = blockOrigin.block,
                                           .blockTimeIndex = std::nullopt,
                                           .absoluteTimeIndex = std::nullopt};
 
@@ -386,8 +371,7 @@ void addExtraOutputEntries(SimulationTable& simulationTable,
                            const ModelerStudy::SystemModel::Component& component,
                            Visitors::EvalVisitor& evalVisitor,
                            Visitors::VariabilityVisitor& variabilityVisitor,
-                           unsigned currentBlock,
-                           const TimeConversionMode& timeConversionMode,
+                           const BlockOrigin& blockOrigin,
                            unsigned year,
                            bool forceExportForScenarioIndex)
 {
@@ -401,8 +385,7 @@ void addExtraOutputEntries(SimulationTable& simulationTable,
                           evalVisitor,
                           variabilityVisitor,
                           component,
-                          currentBlock,
-                          timeConversionMode,
+                          blockOrigin,
                           year,
                           forceExportForScenarioIndex,
                           componentId,
@@ -417,8 +400,7 @@ void FillSimulationTable(SimulationTable& simulationTable,
                          const Solver::ModelerData& modelerData,
                          const OptimEntityContainer& optimContainer,
                          const FillContext& fillContext,
-                         unsigned currentBlock,
-                         const TimeConversionMode& timeConversionMode,
+                         const BlockOrigin& blockOrigin,
                          bool forceExportForScenarioIndex,
                          const Api::IAreaPriceProvider* areaPriceProvider)
 {
@@ -446,8 +428,7 @@ void FillSimulationTable(SimulationTable& simulationTable,
                            fillContext,
                            component,
                            optimContainer,
-                           currentBlock,
-                           timeConversionMode,
+                           blockOrigin,
                            year);
 
         addConstraintEntries(simulationTable,
@@ -457,8 +438,7 @@ void FillSimulationTable(SimulationTable& simulationTable,
                              optimContainer,
                              data,
                              scenario,
-                             currentBlock,
-                             timeConversionMode,
+                             blockOrigin,
                              year,
                              forceExportForScenarioIndex);
 
@@ -467,8 +447,7 @@ void FillSimulationTable(SimulationTable& simulationTable,
                        component,
                        evalVisitor,
                        variabilityVisitor,
-                       currentBlock,
-                       timeConversionMode,
+                       blockOrigin,
                        year,
                        forceExportForScenarioIndex);
 
@@ -477,12 +456,11 @@ void FillSimulationTable(SimulationTable& simulationTable,
                               component,
                               evalVisitor,
                               variabilityVisitor,
-                              currentBlock,
-                              timeConversionMode,
+                              blockOrigin,
                               year,
                               forceExportForScenarioIndex);
     }
-    addObjectiveValue(simulationTable, objectiveValue, currentBlock, year);
+    addObjectiveValue(simulationTable, objectiveValue, blockOrigin.block, year);
 
     measure.tick();
     logs.info() << "Simulation Table is generated in " << measure.toString();

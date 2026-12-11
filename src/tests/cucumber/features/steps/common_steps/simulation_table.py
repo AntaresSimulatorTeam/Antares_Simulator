@@ -113,6 +113,24 @@ class SimulationTable:
         df = self._dataframe
         return df[(df["component"] == component) & (df["output"] == output)].empty
 
+    def has_row_at(
+        self,
+        component: str,
+        output: str,
+        absolute_time_index: int,
+        block: int,
+        block_time_index: int,
+    ) -> bool:
+        """True if a row of `component`/`output` carries exactly these time indices."""
+        df = self._dataframe
+        return not df[
+            (df["component"] == component)
+            & (df["output"] == output)
+            & (df["absolute_time_index"] == absolute_time_index)
+            & (df["block"] == block)
+            & (df["block_time_index"] == block_time_index)
+        ].empty
+
     def get_objective_value(self) -> float:
         """Returns the objective value from the simulation table (scenario_index == 0)."""
         df = self._dataframe[

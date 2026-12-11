@@ -12,12 +12,13 @@
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
 #include "antares/study/InactiveComponentsAnalyzer.h"
 
+using Antares::IO::Outputs::BlockOrigin;
 using Antares::IO::Outputs::SimulationTable;
 using Antares::LinearProblem::Api::FillContext;
 using Antares::Optimization::AddLegacyExtraOutputs;
 using Antares::Optimization::DumpSimulationTableAfterPostProcess;
+using Antares::Optimization::LegacyBlockOrigin;
 using Antares::Optimization::LegacyVariableInfo;
-using Antares::Optimization::LegacyWeeklyBlock;
 
 namespace
 {
@@ -390,20 +391,34 @@ struct Fixture
                               problem,
                               {solved.X, solved.CoutsMarginauxDesContraintes},
                               fillContext,
-                              currentBlock,
+                              blockOrigin,
                               inactiveComponents.get());
     }
 
     PROBLEME_HEBDO problem;
     // Block covering timesteps [168, 335], year 2.
     FillContext fillContext{0, 167, 168, 335, 2};
-    unsigned currentBlock = 1;
+    BlockOrigin blockOrigin{.block = 1, .firstTimeStep = 168};
     SimulationTable table;
     std::shared_ptr<const Antares::Data::InactiveComponentsAnalyzer> inactiveComponents;
 };
 } // namespace
 
 BOOST_FIXTURE_TEST_SUITE(test_legacy_extra_outputs, Fixture)
+
+BOOST_AUTO_TEST_CASE(daily_optimisation_rows_count_block_time_from_the_week_start)
+{
+    // Third day (interval 2) of week 1: pdt is local to the day, the week keeps its block.
+    fillContext = FillContext{0, 23, 168 + 48, 168 + 71, 2};
+    blockOrigin = {.block = 1, .firstTimeStep = 168};
+    fill();
+
+    const auto row = FindRow(table, "prop_cost", "area1_thermal_cluster1");
+    BOOST_REQUIRE(row.has_value());
+    BOOST_CHECK_EQUAL(row->block, "1");
+    BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "216");
+    BOOST_CHECK_EQUAL(row->blockTimeIndex, "48");
+}
 
 BOOST_AUTO_TEST_CASE(thermal_prop_cost_is_market_bid_cost_times_generation_power)
 {
@@ -420,8 +435,8 @@ BOOST_AUTO_TEST_CASE(extra_output_entries_carry_block_time_and_scenario)
 
     const auto row = FindRow(table, "prop_cost", "area1_thermal_cluster1");
     BOOST_REQUIRE(row.has_value());
-    BOOST_CHECK_EQUAL(row->block, "1");               // currentBlock (0-indexed, same as raw rows)
-    BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "168"); // weekInTheYear * 168 + pdt
+    BOOST_CHECK_EQUAL(row->block, "1");               // blockOrigin.block, same as raw rows
+    BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "168"); // HeureDansLAnnee + pdt
     BOOST_CHECK_EQUAL(row->blockTimeIndex, "0");      // first timestep of the block
     BOOST_CHECK_EQUAL(row->scenarioIndex, "2");
     BOOST_CHECK_EQUAL(row->basisStatus, "None");
@@ -1346,7 +1361,7 @@ BOOST_AUTO_TEST_CASE(post_process_dump_reads_results_mutated_after_the_solve)
     // The adequacy patch reprices the hour at the area's unsupplied energy cost.
     problem.ResultatsHoraires[0].CoutsMarginauxHoraires[0] = -9500.;
 
-    DumpSimulationTableAfterPostProcess(table, problem, fillContext, currentBlock);
+    DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
 
     // Raw row: the recorded variable now carries the post-processed value, not X.
     const auto raw = FindRow(table, "unsupplied_energy", "area1");
@@ -1370,7 +1385,7 @@ BOOST_AUTO_TEST_CASE(post_process_dump_reflects_threshold_zeroed_ens_and_restore
     wireResultAddresses(problem);
     problem.ResultatsHoraires[0].ValeursHorairesDeDefaillancePositive[0] = 0.;
     problem.ResultatsHoraires[0].CoutsMarginauxHoraires[0] = -40.;
-    DumpSimulationTableAfterPostProcess(table, problem, fillContext, currentBlock);
+    DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
     BOOST_CHECK_EQUAL(FindRow(table, "unsupplied_energy", "area1")->value, 0.);
     BOOST_CHECK_EQUAL(FindRow(table, "is_loss_of_load", "area1")->value, 0.);
     BOOST_CHECK_EQUAL(FindRow(table, "is_significant_loss_of_load", "area1")->value, 0.);
@@ -1389,7 +1404,7 @@ BOOST_AUTO_TEST_CASE(post_process_dump_uses_published_reserve_participation)
       0)
       = 13.;
 
-    DumpSimulationTableAfterPostProcess(table, problem, fillContext, currentBlock);
+    DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
 
     const auto hydro = FindRow(table, "reserve_participation_cost_Res_1", "area1_hydro_storage");
     BOOST_REQUIRE(hydro.has_value());
@@ -1458,7 +1473,7 @@ BOOST_AUTO_TEST_CASE(post_process_dump_leaves_the_solver_state_untouched)
     problem.ResultatsHoraires[0].ValeursHorairesDeDefaillancePositive[0] = 20.;
     problem.ResultatsHoraires[0].CoutsMarginauxHoraires[0] = -9500.;
 
-    DumpSimulationTableAfterPostProcess(table, problem, fillContext, currentBlock);
+    DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
 
     BOOST_CHECK(solved.X == xBefore);
     BOOST_CHECK(solved.CoutsMarginauxDesContraintes == dualsBefore);
@@ -1473,21 +1488,64 @@ BOOST_AUTO_TEST_CASE(post_process_dump_is_skipped_when_the_optimization_range_is
     problem.OptimisationAuPasHebdomadaire = false;
     problem.ResultatsHoraires[0].ValeursHorairesDeDefaillancePositive[0] = 20.;
 
-    DumpSimulationTableAfterPostProcess(table, problem, fillContext, currentBlock);
+    DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
 
     BOOST_CHECK_EQUAL(table.rowCount(), 0u);
 }
 
-BOOST_AUTO_TEST_CASE(weekly_block_is_derived_from_the_hour_in_the_year)
+BOOST_AUTO_TEST_CASE(block_origin_is_the_week_counter_and_its_first_hour)
 {
+    // simulation.start = 8: the first simulated week starts at hour 168.
+    problem.weekInTheYear = 0;
     problem.HeureDansLAnnee = 168;
-    BOOST_CHECK_EQUAL(LegacyWeeklyBlock(problem), 1u);
+    const auto origin = LegacyBlockOrigin(problem);
+    BOOST_CHECK_EQUAL(origin.block, 0u);
+    BOOST_CHECK_EQUAL(origin.firstTimeStep, 168u);
 
-    problem.HeureDansLAnnee = 0;
-    BOOST_CHECK_EQUAL(LegacyWeeklyBlock(problem), 0u);
+    problem.weekInTheYear = 3;
+    problem.HeureDansLAnnee = 3 * 168 + 24;
+    BOOST_CHECK_EQUAL(LegacyBlockOrigin(problem).block, 3u);
+    BOOST_CHECK_EQUAL(LegacyBlockOrigin(problem).firstTimeStep, 3u * 168 + 24);
+}
 
-    problem.HeureDansLAnnee = 3 * 168 + 5;
-    BOOST_CHECK_EQUAL(LegacyWeeklyBlock(problem), 3u);
+BOOST_AUTO_TEST_CASE(rows_use_the_real_hour_when_the_simulation_does_not_start_on_day_one)
+{
+    // simulation.start = 8: first simulated week (w = 0) starts at real hour 168.
+    wireResultAddresses(problem);
+    problem.weekInTheYear = 0;
+    problem.ProblemeAResoudre->LegacyVariablesInfo[unsuppliedArea1]->timeIndex = 0; // 168 w + pdt
+    blockOrigin = LegacyBlockOrigin(problem);
+
+    DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
+
+    for (const auto* output: {"unsupplied_energy", "imbalance_cost"})
+    {
+        const auto row = FindRow(table, output, "area1");
+        BOOST_REQUIRE(row.has_value());
+        BOOST_CHECK_EQUAL(row->block, "0");
+        BOOST_CHECK_EQUAL(row->blockTimeIndex, "0");
+        BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "168");
+    }
+}
+
+BOOST_AUTO_TEST_CASE(raw_rows_recover_the_step_of_a_later_week)
+{
+    // Week w = 3 of a simulation starting on day 1: hour 504 is its first hour, and the
+    // variable name carries 168 w + pdt, here pdt = 5.
+    wireResultAddresses(problem);
+    problem.weekInTheYear = 3;
+    problem.HeureDansLAnnee = 3 * 168;
+    problem.ProblemeAResoudre->LegacyVariablesInfo[unsuppliedArea1]->timeIndex = 3 * 168 + 5;
+    fillContext = FillContext{0, 167, 3 * 168, 4 * 168 - 1, 2};
+    blockOrigin = LegacyBlockOrigin(problem);
+
+    DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
+
+    const auto row = FindRow(table, "unsupplied_energy", "area1");
+    BOOST_REQUIRE(row.has_value());
+    BOOST_CHECK_EQUAL(row->block, "3");
+    BOOST_CHECK_EQUAL(row->blockTimeIndex, "5");
+    BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "509");
 }
 
 BOOST_AUTO_TEST_SUITE_END()
