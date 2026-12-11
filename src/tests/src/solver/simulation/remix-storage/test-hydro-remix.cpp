@@ -31,8 +31,8 @@ struct InputFixture
         inflows.assign(size, 0.);
         ovf.assign(size, 0.);
         pump.assign(size, 0.);
+        pumpMax.assign(size, std::numeric_limits<double>::max());
         Spillage.assign(size, 0.);
-        DTG_MRG.assign(size, 0.);
     }
 
     std::shared_ptr<IStorageForRemix> createHydroForRemix()
@@ -45,6 +45,7 @@ struct InputFixture
                                  inflows,
                                  ovf,
                                  pump,
+                                 pumpMax,
                                  init_level,
                                  capacity,
                                  pumpEff,
@@ -57,11 +58,11 @@ struct InputFixture
         Load = TotalGenNoHydro + UnsupE + HydroGen;
         storagesForRemix.clear();
         storagesForRemix.push_back(createHydroForRemix());
-        shavePeaksByRemixingStorageGen(Load, UnsupE, Spillage, DTG_MRG, storagesForRemix);
+        shavePeaksByRemixingStorageGen(Load, UnsupE, Spillage, storagesForRemix);
     }
 
     std::vector<double> TotalGenNoHydro, Load, HydroGen, UnsupE, levels, pmax, pmin, inflows, ovf,
-      pump, Spillage, DTG_MRG;
+      pump, pumpMax, Spillage;
     ListStorageForRemix storagesForRemix;
     double init_level = 0.;
     double capacity = std::numeric_limits<double>::max();
@@ -121,8 +122,7 @@ BOOST_FIXTURE_TEST_CASE(input_is_acceptable__no_exception_raised, InputFixture<1
     Load = TotalGenNoHydro + UnsupE + HydroGen;
 
     BOOST_CHECK_NO_THROW(storagesForRemix.push_back(createHydroForRemix()));
-    BOOST_CHECK_NO_THROW(
-      shavePeaksByRemixingStorageGen(Load, UnsupE, Spillage, DTG_MRG, storagesForRemix));
+    BOOST_CHECK_NO_THROW(shavePeaksByRemixingStorageGen(Load, UnsupE, Spillage, storagesForRemix));
 }
 
 BOOST_FIXTURE_TEST_CASE(
@@ -446,32 +446,13 @@ BOOST_FIXTURE_TEST_CASE(spillage_positive_at_hour_0___no_change_at_this_hour, In
     UnsupE = {0., 20., 40., 60., 80.};
     init_level = 500.;
     capacity = 1000.;
-    // At this stage, DTG_MRG is filled with zeros. Running the algorithm would flatten
-    // HydroGen to 20 everywhere : HydroGen = {20, 20, 20, 20, 20}
+    // Without spillage, the algorithm would flatten HydroGen to 20 everywhere
     // But :
     Spillage[0] = 1.;
     // Now, we expect no change for HydroGen at hour 0
     callRemixStorageAlgorithm();
 
     std::vector<double> expected_HydroGen = {40., 15., 15., 15., 15.};
-    BOOST_CHECK(HydroGen == expected_HydroGen);
-}
-
-BOOST_FIXTURE_TEST_CASE(DTG_MRG_positive_on_hour_4___no_change_at_this_hour, InputFixture<5>)
-{
-    std::ranges::fill(TotalGenNoHydro, 100.);
-    HydroGen = {40., 30., 20., 10., 0.};
-    UnsupE = {0., 20., 40., 60., 80.};
-    init_level = 500.;
-    capacity = 1000.;
-    // At this stage, DTG_MRG is filled with zeros. Running the algorithm would flatten
-    // HydroGen to 20 everywhere : HydroGen = {20, 20, 20, 20, 20}
-    // But :
-    DTG_MRG[4] = 1.;
-    // Now, we expect no change for HydroGen at hour 4
-    callRemixStorageAlgorithm();
-
-    std::vector<double> expected_HydroGen = {25., 25., 25., 25., 0.};
     BOOST_CHECK(HydroGen == expected_HydroGen);
 }
 
