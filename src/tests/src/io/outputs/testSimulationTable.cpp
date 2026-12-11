@@ -1395,6 +1395,10 @@ BOOST_AUTO_TEST_CASE(ToTimeBlock)
     BOOST_CHECK_EQUAL(daily.block, 0);
     BOOST_CHECK_EQUAL(*daily.blockTimeIndex, 58);
     BOOST_CHECK_EQUAL(*daily.absoluteTimeIndex, 58);
+
+    // A time step before the block origin would wrap around: refuse it.
+    BOOST_CHECK_THROW(toTimeBlock(FillContext(0, 9, 0, 9, 0), BlockOrigin{0, 100}, 4),
+                      std::out_of_range);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -4,6 +4,7 @@
 #include "antares/io/outputs/SimulationTableGenerator.h"
 
 #include <optional>
+#include <stdexcept>
 
 #include <boost/test/tools/assertion.hpp>
 
@@ -29,6 +30,11 @@ TimeBlock toTimeBlock(const FillContext& fillContext,
 {
     const unsigned absolute = fillContext.getGlobalFirstTimeStep() + localTimeStep
                               - fillContext.getLocalFirstTimeStep();
+    if (absolute < blockOrigin.firstTimeStep)
+    {
+        throw std::out_of_range("Simulation table: time step precedes the first time step of its "
+                                "block");
+    }
     return {.block = blockOrigin.block,
             .blockTimeIndex = static_cast<int>(absolute - blockOrigin.firstTimeStep),
             .absoluteTimeIndex = static_cast<int>(absolute)};
