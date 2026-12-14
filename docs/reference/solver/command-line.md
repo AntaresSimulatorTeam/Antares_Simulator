@@ -43,7 +43,7 @@ This applies jemalloc to that invocation. If the library is not in the dynamic l
 | --use-optim-1-basis-next-week       | Use basis of first optimization in next week's first optimization                                                                                                                                   |
 | --use-optim-1-basis-optim-2         | Use basis of first optimization in second optimization                                                                                                                                              |
 | --quadratic-solver=VALUE            | The optimization solver to use for quadratic problems. Possible values are: `sirius` (default), `pdlp`, `xpress`, `gurobi`                                                                          |
-| --quadratic-solver-param=VALUE      | Quadratic solver-specific parameters. Syntax is solver-dependent.                                                                                                                                   |
+| --quadratic-solver-param=VALUE      | MathOpt parameters in text-proto format for adequacy-patch quadratic solves, e.g. `"threads: 2 presolve: EMPHASIS_HIGH"`. See [parameters](parameters.md#quadratic-solver-param). |
 
 ## Parameters
 
@@ -72,7 +72,7 @@ This applies jemalloc to that invocation. If the library is not in the dynamic l
 | -s, --named-mps-problems | Export named MPS, weekly or daily optimal UC+dispatch linear                                                                                                                                                                                                                              |
 | --solver-logs            | Print solver logs                                                                                                                                                                                                                                                                         |
 | --linear-solver-param    | Set solver-specific parameters for linear problems, for instance `--linear-solver-param="THREADS 1 PRESOLVE 1"` for XPRESS or `--linear-solver-parameters="parallel/maxnthreads 1, lp/presolving TRUE"` for SCIP. Syntax is solver-dependent, and only supported for SCIP, XPRESS & PDLP. |
-| --quadratic-solver-param | Set solver-specific parameters for quadratic problems.                                                                                                                                                                                                                                    |
+| --quadratic-solver-param | Set MathOpt parameters in text-proto format for adequacy-patch quadratic solves. Sirius and flow recalculation ignore them and warn when the parsed parameters differ from MathOpt defaults. |
 
 ## Misc.
 
