@@ -194,6 +194,12 @@ jobs:
       run: |
         git submodule update --init --depth 1 resources/Antares_Simulator_Tests_NR
 
+    - name: Use runner temp directory for tests
+      shell: pwsh
+      run: |
+        "TEMP=${{ runner.temp }}" >> $env:GITHUB_ENV
+        "TMP=${{ runner.temp }}" >> $env:GITHUB_ENV
+
     - name: Run named mps tests
       if: ${{ env.RUN_SIMPLE_TESTS == 'true' && ! cancelled() }}
       uses: ./.github/workflows/run-tests
