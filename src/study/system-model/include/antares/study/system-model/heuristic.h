@@ -4,8 +4,11 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace Antares::ModelerStudy::SystemModel
@@ -120,33 +123,38 @@ inline std::string toString(HeuristicType type)
     return type == HeuristicType::Fast ? "fast" : "accurate";
 }
 
+/// Name of each heuristic element in optim-config.yml
+inline constexpr std::array<std::pair<HeuristicElement, std::string_view>, 10>
+  heuristicElementNames{{{HeuristicElement::NumUnitsOnOpt, "num_units_on_opt"},
+                         {HeuristicElement::NumUnitsMax, "num_units_max"},
+                         {HeuristicElement::MinimumNumUnitsOn, "minimum_num_units_on"},
+                         {HeuristicElement::GenerationPower, "generation_power"},
+                         {HeuristicElement::ClusterMaxGeneration, "cluster_max_generation"},
+                         {HeuristicElement::MinPowerPerUnit, "min_power_per_unit"},
+                         {HeuristicElement::MaxPowerPerUnit, "max_power_per_unit"},
+                         {HeuristicElement::MinimumGenerationPower, "minimum_generation_power"},
+                         {HeuristicElement::MinUpDuration, "min_up_duration"},
+                         {HeuristicElement::MinDownDuration, "min_down_duration"}}};
+
 inline std::string toString(HeuristicElement element)
 {
-    switch (element)
+    const auto it = std::ranges::find(heuristicElementNames,
+                                      element,
+                                      &std::pair<HeuristicElement, std::string_view>::first);
+    return it == heuristicElementNames.end() ? "unknown" : std::string(it->second);
+}
+
+/// Heuristic element named `name` in optim-config.yml, if any
+inline std::optional<HeuristicElement> heuristicElementFromString(std::string_view name)
+{
+    const auto it = std::ranges::find(heuristicElementNames,
+                                      name,
+                                      &std::pair<HeuristicElement, std::string_view>::second);
+    if (it == heuristicElementNames.end())
     {
-    case HeuristicElement::NumUnitsOnOpt:
-        return "num_units_on_opt";
-    case HeuristicElement::NumUnitsMax:
-        return "num_units_max";
-    case HeuristicElement::MinimumNumUnitsOn:
-        return "minimum_num_units_on";
-    case HeuristicElement::GenerationPower:
-        return "generation_power";
-    case HeuristicElement::ClusterMaxGeneration:
-        return "cluster_max_generation";
-    case HeuristicElement::MinPowerPerUnit:
-        return "min_power_per_unit";
-    case HeuristicElement::MaxPowerPerUnit:
-        return "max_power_per_unit";
-    case HeuristicElement::MinimumGenerationPower:
-        return "minimum_generation_power";
-    case HeuristicElement::MinUpDuration:
-        return "min_up_duration";
-    case HeuristicElement::MinDownDuration:
-        return "min_down_duration";
-    default:
-        return "unknown";
+        return std::nullopt;
     }
+    return it->first;
 }
 
 /// Mandatory inputs of each heuristic (fixed schema)

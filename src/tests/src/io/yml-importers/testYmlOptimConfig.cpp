@@ -598,21 +598,22 @@ models:
     const auto& heuristics = config.models[0].heuristics;
     BOOST_REQUIRE_EQUAL(heuristics.size(), 2);
 
-    BOOST_CHECK(heuristics[0].type == HeuristicType::Accurate);
+    BOOST_CHECK_EQUAL(heuristics[0].id, "accurate");
     BOOST_REQUIRE_EQUAL(heuristics[0].inputs.size(), 4);
-    BOOST_CHECK(heuristics[0].inputs[0].heuristic_element == HeuristicElement::MinUpDuration);
+    BOOST_CHECK_EQUAL(heuristics[0].inputs[0].heuristic_element, "min_up_duration");
     BOOST_CHECK_EQUAL(heuristics[0].inputs[0].id, "d_min_up");
-    BOOST_CHECK(heuristics[0].inputs[0].type == HeuristicInputType::Parameter);
+    // The default input type
+    BOOST_CHECK_EQUAL(heuristics[0].inputs[0].type, "parameter");
     BOOST_CHECK_EQUAL(heuristics[0].inputs[1].id, "d_min_down");
-    BOOST_CHECK(heuristics[0].inputs[3].heuristic_element == HeuristicElement::NumUnitsOnOpt);
-    BOOST_CHECK(heuristics[0].inputs[3].type == HeuristicInputType::VariableSolution);
+    BOOST_CHECK_EQUAL(heuristics[0].inputs[3].heuristic_element, "num_units_on_opt");
+    BOOST_CHECK_EQUAL(heuristics[0].inputs[3].type, "variable-solution");
     BOOST_REQUIRE_EQUAL(heuristics[0].outputs.size(), 1);
-    BOOST_CHECK(heuristics[0].outputs[0].heuristic_element == HeuristicElement::MinimumNumUnitsOn);
+    BOOST_CHECK_EQUAL(heuristics[0].outputs[0].heuristic_element, "minimum_num_units_on");
     BOOST_CHECK_EQUAL(heuristics[0].outputs[0].id, "nb_units_on");
-    BOOST_CHECK(heuristics[0].outputs[0].type == HeuristicOutputType::VariableLowerBound);
+    BOOST_CHECK_EQUAL(heuristics[0].outputs[0].type, "variable-lower-bound");
 
-    BOOST_CHECK(heuristics[1].type == HeuristicType::Fast);
-    BOOST_CHECK(heuristics[1].outputs[0].type == HeuristicOutputType::VariableUpperBound);
+    BOOST_CHECK_EQUAL(heuristics[1].id, "fast");
+    BOOST_CHECK_EQUAL(heuristics[1].outputs[0].type, "variable-upper-bound");
 
     // No model-decomposition: nothing else is defined
     BOOST_CHECK(config.models[0].variables.empty());
@@ -641,38 +642,9 @@ models:
 
 BOOST_AUTO_TEST_CASE(parse_heuristic_errors)
 {
+    // The values (heuristic, elements, types) are checked when the libraries are loaded (see
+    // test-load-heuristics.cpp)
     Parser parser;
-    // Unknown heuristic
-    BOOST_CHECK_THROW(parser.parse(R"(
-models:
-  - id: lib.model
-    heuristics:
-      - id: medium
-)"),
-                      std::runtime_error);
-    // Unknown heuristic element
-    BOOST_CHECK_THROW(parser.parse(R"(
-models:
-  - id: lib.model
-    heuristics:
-      - id: fast
-        inputs:
-          - heuristic-element: unknown
-            id: p
-)"),
-                      std::runtime_error);
-    // Output type must be a variable bound
-    BOOST_CHECK_THROW(parser.parse(R"(
-models:
-  - id: lib.model
-    heuristics:
-      - id: fast
-        outputs:
-          - heuristic-element: minimum_generation_power
-            id: generation
-            type: parameter
-)"),
-                      std::runtime_error);
     // Input without id
     BOOST_CHECK_THROW(parser.parse(R"(
 models:

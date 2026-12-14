@@ -35,59 +35,23 @@ struct Objective
     std::string location;
 };
 
-enum class HeuristicType
-{
-    Accurate,
-    Fast
-};
-
-enum class HeuristicElement
-{
-    NumUnitsOnOpt,
-    NumUnitsMax,
-    MinUpDuration,
-    MinDownDuration,
-
-    GenerationPower,
-    ClusterMaxGeneration,
-    MinPowerPerUnit,
-    MaxPowerPerUnit,
-
-    MinimumNumUnitsOn,
-    MinimumGenerationPower
-};
-
-enum class HeuristicInputType
-{
-    VariableSolution,
-    VariableUpperBound,
-    VariableLowerBound,
-    Parameter
-};
-
-enum class HeuristicOutputType
-{
-    VariableUpperBound,
-    VariableLowerBound
-};
-
 struct HeuristicInput
 {
-    HeuristicElement heuristic_element;
+    std::string heuristic_element;
     std::string id;
-    HeuristicInputType type = HeuristicInputType::Parameter;
+    std::string type = "parameter";
 };
 
 struct HeuristicOutput
 {
-    HeuristicElement heuristic_element;
+    std::string heuristic_element;
     std::string id;
-    HeuristicOutputType type;
+    std::string type;
 };
 
 struct Heuristic
 {
-    HeuristicType type;
+    /// "fast" or "accurate": the heuristic type
     std::string id;
 
     std::vector<HeuristicInput> inputs;

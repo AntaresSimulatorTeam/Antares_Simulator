@@ -200,6 +200,34 @@ BOOST_FIXTURE_TEST_CASE(unknown_model, HeuristicsFixture)
                           containsMessage("No model 'lib.unknown' found"));
 }
 
+BOOST_FIXTURE_TEST_CASE(unknown_heuristic, HeuristicsFixture)
+{
+    checkLoadingFails(*this,
+                      replace(fastHeuristic, "- id: fast", "- id: medium"),
+                      "heuristic 'medium': unknown heuristic (expected 'fast' or 'accurate')");
+}
+
+BOOST_FIXTURE_TEST_CASE(unknown_heuristic_element, HeuristicsFixture)
+{
+    checkLoadingFails(*this,
+                      replace(fastHeuristic, "cluster_max_generation", "unknown"),
+                      "unknown heuristic element 'unknown'");
+}
+
+BOOST_FIXTURE_TEST_CASE(unknown_input_type, HeuristicsFixture)
+{
+    checkLoadingFails(*this,
+                      replace(fastHeuristic, "type: variable-solution", "type: variable"),
+                      "unknown heuristic input type 'variable'");
+}
+
+BOOST_FIXTURE_TEST_CASE(output_type_must_be_a_variable_bound, HeuristicsFixture)
+{
+    checkLoadingFails(*this,
+                      replace(fastHeuristic, "type: variable-lower-bound", "type: parameter"),
+                      "unknown heuristic output type 'parameter'");
+}
+
 BOOST_FIXTURE_TEST_CASE(heuristic_defined_twice, HeuristicsFixture)
 {
     checkLoadingFails(*this,

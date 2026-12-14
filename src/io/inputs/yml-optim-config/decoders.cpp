@@ -11,120 +11,6 @@ namespace YAML
 
 // Keep field reads in sync with the validation schema in parser.cpp.
 
-namespace
-{
-HeuristicType parseHeuristicType(const std::string& value)
-{
-    if (value == "accurate")
-    {
-        return HeuristicType::Accurate;
-    }
-
-    if (value == "fast")
-    {
-        return HeuristicType::Fast;
-    }
-
-    throw Antares::IO::Inputs::InputError("Unknown heuristic type: " + value);
-}
-
-HeuristicOutputType parseHeuristicOutputType(const std::string& value)
-{
-    if (value == "variable-upper-bound")
-    {
-        return HeuristicOutputType::VariableUpperBound;
-    }
-
-    if (value == "variable-lower-bound")
-    {
-        return HeuristicOutputType::VariableLowerBound;
-    }
-
-    throw Antares::IO::Inputs::InputError("Unknown heuristic output type: " + value);
-}
-
-HeuristicInputType parseHeuristicInputType(const std::string& value)
-{
-    if (value == "variable-solution")
-    {
-        return HeuristicInputType::VariableSolution;
-    }
-
-    if (value == "variable-upper-bound")
-    {
-        return HeuristicInputType::VariableUpperBound;
-    }
-
-    if (value == "variable-lower-bound")
-    {
-        return HeuristicInputType::VariableLowerBound;
-    }
-
-    if (value == "parameter")
-    {
-        return HeuristicInputType::Parameter;
-    }
-
-    throw Antares::IO::Inputs::InputError("Unknown heuristic input type: " + value);
-}
-
-HeuristicElement parseHeuristicElement(const std::string& value)
-{
-    if (value == "num_units_on_opt")
-    {
-        return HeuristicElement::NumUnitsOnOpt;
-    }
-
-    if (value == "num_units_max")
-    {
-        return HeuristicElement::NumUnitsMax;
-    }
-
-    if (value == "min_up_duration")
-    {
-        return HeuristicElement::MinUpDuration;
-    }
-
-    if (value == "min_down_duration")
-    {
-        return HeuristicElement::MinDownDuration;
-    }
-
-    if (value == "generation_power")
-    {
-        return HeuristicElement::GenerationPower;
-    }
-
-    if (value == "cluster_max_generation")
-    {
-        return HeuristicElement::ClusterMaxGeneration;
-    }
-
-    if (value == "min_power_per_unit")
-    {
-        return HeuristicElement::MinPowerPerUnit;
-    }
-
-    if (value == "max_power_per_unit")
-    {
-        return HeuristicElement::MaxPowerPerUnit;
-    }
-
-    if (value == "minimum_num_units_on")
-    {
-        return HeuristicElement::MinimumNumUnitsOn;
-    }
-
-    if (value == "minimum_generation_power")
-    {
-        return HeuristicElement::MinimumGenerationPower;
-    }
-
-    throw Antares::IO::Inputs::InputError("Unknown heuristic element: " + value);
-}
-
-} // namespace
-
 bool convert<Antares::IO::Inputs::YmlOptimConfig::Variable>::decode(
   const Node& node,
   Antares::IO::Inputs::YmlOptimConfig::Variable& rhs)
@@ -166,7 +52,7 @@ bool convert<Antares::IO::Inputs::YmlOptimConfig::HeuristicInput>::decode(
   const Node& node,
   Antares::IO::Inputs::YmlOptimConfig::HeuristicInput& rhs)
 {
-    rhs.heuristic_element = parseHeuristicElement(node["heuristic-element"].as<std::string>());
+    rhs.heuristic_element = node["heuristic-element"].as<std::string>();
 
     // The specification uses both "id" and "value" to name the model parameter/variable
     if (node["id"])
@@ -185,7 +71,7 @@ bool convert<Antares::IO::Inputs::YmlOptimConfig::HeuristicInput>::decode(
 
     if (node["type"])
     {
-        rhs.type = parseHeuristicInputType(node["type"].as<std::string>());
+        rhs.type = node["type"].as<std::string>();
     }
 
     return true;
@@ -195,11 +81,11 @@ bool convert<Antares::IO::Inputs::YmlOptimConfig::HeuristicOutput>::decode(
   const Node& node,
   Antares::IO::Inputs::YmlOptimConfig::HeuristicOutput& rhs)
 {
-    rhs.heuristic_element = parseHeuristicElement(node["heuristic-element"].as<std::string>());
+    rhs.heuristic_element = node["heuristic-element"].as<std::string>();
 
     rhs.id = node["id"].as<std::string>();
 
-    rhs.type = parseHeuristicOutputType(node["type"].as<std::string>());
+    rhs.type = node["type"].as<std::string>();
 
     return true;
 }
@@ -209,7 +95,6 @@ bool convert<Antares::IO::Inputs::YmlOptimConfig::Heuristic>::decode(
   Antares::IO::Inputs::YmlOptimConfig::Heuristic& rhs)
 {
     rhs.id = node["id"].as<std::string>();
-    rhs.type = parseHeuristicType(rhs.id);
     for (const auto* element: {"inputs", "outputs"})
     {
         if (node[element] && !node[element].IsSequence())
