@@ -10,4 +10,4 @@ using namespace operations_research;
 
 void ORTOOLS_Simplexe(PROBLEME_ANTARES_A_RESOUDRE* problemeHebdo,
                       MPSolver* ProbSpx,
-                      const Antares::Optimization::SingleOptimOptions& options);
+                      const Antares::Optimization::LinearOptimOptions& options);

@@ -1,6 +1,7 @@
 // Copyright 2007-2026, RTE (https://www.rte-france.com)
 // SPDX-License-Identifier: MPL-2.0
 
+#include <memory>
 #include <ortools/math_opt/cpp/math_opt.h>
 #include <pi_constantes_externes.h>
 #include <vector>
@@ -9,7 +10,7 @@
 #include <antares/solver/optimisation/ortools_quadratic_wrapper.h>
 #include <antares/solver/utils/ortools_utils.h>
 
-using Antares::Optimization::SingleOptimOptions;
+using Antares::Optimization::QuadraticOptimOptions;
 using namespace operations_research::math_opt;
 
 constexpr double infinity = std::numeric_limits<double>::infinity();
@@ -22,45 +23,49 @@ void BuildConstraints(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre, Model& mod
 //     Probleme->UtiliserLaToleranceDeStationnariteParDefaut = OUI_PI;
 //     Probleme->UtiliserLaToleranceDeComplementariteParDefaut = OUI_PI;
 
-void checkOptions(const SingleOptimOptions& options)
-{
-    auto availableSolversList = availableQuadraticSolversList();
-    bool solverFound = std::ranges::find(availableSolversList, options.solverName)
-                       != availableSolversList.end();
-    if (!solverFound || options.solverName.compare("sirius") == 0)
-    {
-        throw std::invalid_argument(
-          "Solver " + options.solverName
-          + " is not supported for quadratic problems optimization through MathOpt.");
-    }
-    if (!options.solverParameters.empty())
-    {
-        // TODO: handle these by mapping them to generic or solver-specific params in mathopt
-        // TODO: or remove this for now?
-        Antares::logs.warning()
-          << "Quadratic solver parameters are not supported yet; they will be ignored.";
-    }
-}
-
 void ProcessSolveResult(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
                         Model& model,
                         absl::StatusOr<SolveResult> resultStatus);
 
-void SolveQuadraticProblemWithOrtools(const SingleOptimOptions& options,
-                                      PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre)
+std::unique_ptr<Model> makeQuadraticProblem(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre)
 {
-    checkOptions(options);
-    Model model("Quadratic problem");
-    BuildVariablesAndObjective(ProblemeAResoudre, model);
-    BuildConstraints(ProblemeAResoudre, model);
-    SolveArguments args;
-    if (options.solverLogs)
+    auto model = std::make_unique<Model>("Quadratic problem");
+    BuildVariablesAndObjective(ProblemeAResoudre, *model);
+    BuildConstraints(ProblemeAResoudre, *model);
+    return model;
+}
+
+SolveArguments makeArgsForFlowsRecalculation(const QuadraticOptimOptions& options)
+{
+    if (options.hasSolverParameters())
     {
-        args.parameters.enable_output = true;
+        Antares::logs.warning() << "Flows recalculation Quadratic : solver parameters are not "
+                                   "supported yet; they will be ignored.";
     }
+
+    SolveArguments args;
+    args.parameters.enable_output = options.solverLogs;
+    return args;
+}
+
+SolveArguments makeArgsForAdequacyPatch(const QuadraticOptimOptions& options)
+{
+    SolveArguments args;
+    args.parameters = options.solverParameters;
+    args.parameters.enable_output = args.parameters.enable_output || options.solverLogs;
+    return args;
+}
+
+void SolveQuadraticProblemWithOrtools(const QuadraticOptimOptions& options,
+                                      PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
+                                      const SolveArguments& args)
+{
+    auto model = makeQuadraticProblem(ProblemeAResoudre);
     auto solverType = OrtoolsUtils::mathoptSolverMap.at(options.solverName);
-    auto resultStatus = Solve(model, solverType, args);
-    ProcessSolveResult(ProblemeAResoudre, model, resultStatus);
+
+    auto resultStatus = Solve(*model, solverType, args);
+
+    ProcessSolveResult(ProblemeAResoudre, *model, resultStatus);
 }
 
 void BuildVariablesAndObjective(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre, Model& model)

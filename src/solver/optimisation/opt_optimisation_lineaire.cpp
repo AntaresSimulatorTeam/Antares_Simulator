@@ -127,7 +127,7 @@ void notifyProblemHebdo(const PROBLEME_HEBDO* problemeHebdo,
 }
 } // namespace
 
-bool runWeeklyOptimization(const SingleOptimOptions& options,
+bool runWeeklyOptimization(const LinearOptimOptions& options,
                            PROBLEME_HEBDO* problemeHebdo,
                            IResultWriter& writer,
                            int optimizationNumber,
@@ -307,16 +307,6 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
 
     callIfExport(options.exportBehavior, [&] { OPT_ExportStructures(problemeHebdo, writer); });
 
-    // Only a post-process dump reads the solved modeler problem back, and only
-    // to re-emit modeler component rows, so retaining it is pointless unless
-    // such a stage is selected and the study has a modeler side at all. A daily
-    // optimisation range is excluded for the same reason: the dump no-ops there
-    // (see DumpSimulationTableAfterPostProcess), so nothing would read it. This
-    // is the lowest level that still sees the whole stage selection.
-    problemeHebdo->retainSolvedModelerProblem = simulationTables && problemeHebdo->modelerData
-                                                && problemeHebdo->OptimisationAuPasHebdomadaire
-                                                && simulationTables->anyPostProcessStageSelected();
-
     // GEMS components with integer strategy "heuristic": clear the values of the previous week
     const bool useGemsThermalHeuristics = problemeHebdo->useGemsThermalHeuristics
                                           && problemeHebdo->modelerData;
@@ -332,7 +322,6 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
           static_cast<unsigned>(problemeHebdo->HeureDansLAnnee),
           static_cast<unsigned>(problemeHebdo->NombreDePasDeTemps));
     }
-
     auto* firstOptimSimulationTable = simulationTables
                                         ? simulationTables->firstOptimSimulationTable()
                                         : nullptr;

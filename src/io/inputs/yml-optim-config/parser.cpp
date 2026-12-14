@@ -9,36 +9,41 @@
 #include "antares/io/inputs/yml-optim-config/decoders.h"
 #include "antares/io/inputs/yml-utils/checkFields.h"
 
+using namespace Antares::IO::Inputs::YmlUtils;
+
 namespace Antares::IO::Inputs::YmlOptimConfig
 {
 namespace
 {
 // Keep this schema in sync with field reads in decoders.cpp.
-const std::vector<YmlUtils::Field> locationFields = {{"id", true}, {"location", true}};
+const std::vector<ExpectedField> locationFields = {{"id", true}, {"location", true}};
 
-const std::vector<YmlUtils::Field> heuristicFields = {
+const std::vector<ExpectedField> heuristicFields = {
   {"id", true},
   // the model element is named "id" or "value" (both spellings are used in the specification)
   {"inputs", false, {{"heuristic-element", true}, {"id"}, {"value"}, {"type"}}},
   {"outputs", false, {{"heuristic-element", true}, {"id", true}, {"type", true}}}};
 
-const std::vector<YmlUtils::Field> optimConfigFields = {
-  {"models",
-   false,
-   {{"id", true},
-    {"model-decomposition",
+const std::vector<ExpectedField> optimConfigFields = {
+  {"optim-config",
+   true,
+   {{"models",
      false,
-     {{"variables", false, locationFields},
-      {"constraints", false, locationFields},
-      {"objective-contributions", false, locationFields}},
-     YmlUtils::Shape::Map},
-    {"out-of-bounds-processing",
-     false,
-     {{"constraints", false, {{"id", true}, {"mode"}}}},
-     YmlUtils::Shape::Map},
-    {"heuristics", false, heuristicFields}}},
-  {"resolution-mode"},
-  {"scenario-scope", false, {{"include"}, {"exclude"}}}};
+     {{"id", true},
+      {"model-decomposition",
+       false,
+       {{"variables", false, locationFields},
+        {"constraints", false, locationFields},
+        {"objective-contributions", false, locationFields}},
+       Shape::Map},
+      {"out-of-bounds-processing",
+       false,
+       {{"constraints", false, {{"id", true}, {"mode"}}}},
+       Shape::Map},
+      {"heuristics", false, heuristicFields}}},
+    {"resolution-mode"},
+    {"scenario-scope", false, {{"include"}, {"exclude"}}, Shape::Map, true}},
+   Shape::Map}};
 
 std::string checkModelSections(const YAML::Node& root)
 {
@@ -71,7 +76,7 @@ OptimConfig Parser::parse(const std::string& content)
     const auto modelSectionErrors = checkModelSections(root);
     try
     {
-        YmlUtils::checkFields(root, optimConfigFields, "optim-config");
+        checkFields(root, optimConfigFields.front());
     }
     catch (const InputError& e)
     {

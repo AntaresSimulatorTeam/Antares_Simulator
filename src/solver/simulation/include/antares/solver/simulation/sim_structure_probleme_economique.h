@@ -18,9 +18,13 @@
 using namespace Antares::Data;
 class AdequacyPatchRuntimeData;
 
+namespace Antares::LinearProblem::Api
+{
+class IMipConstraint;
+} // namespace Antares::LinearProblem::Api
+
 namespace Antares::Optimization
 {
-struct SolvedModelerProblem;
 struct GemsHeuristicsState;
 } // namespace Antares::Optimization
 
@@ -171,6 +175,11 @@ struct VALEURS_DE_NTC_ET_RESISTANCES
     std::vector<double> ValeurDeNTCExtremiteVersOrigine;
     std::vector<double> ValeurDeLoopFlowOrigineVersExtremite;
     std::vector<double> ValeurDuFlux;
+
+    // Capacities solved by LinkCapacityFiller, NaN for links it does not manage.
+    // The NTC above are study inputs and are never overwritten by the solve.
+    std::vector<double> CapaciteEffectiveOrigineVersExtremite;
+    std::vector<double> CapaciteEffectiveExtremiteVersOrigine;
 
     std::vector<double> ResistanceApparente;
 };
@@ -590,6 +599,17 @@ struct VARIABLES_DUALES_INTERCONNEXIONS
     std::vector<double> VariableDualeParInterconnexion;
 };
 
+/// \brief Capacity constraints added by LinkCapacityFiller on a legacy link for one time step.
+/// The flow variable is left unbounded, so these constraints carry the NTC and its dual.
+struct LINK_CAPACITY_CONSTRAINTS
+{
+    uint32_t interco;
+    int pdt; // Zero-based time step relative to the start of the optimization interval
+    int flowVariable;
+    const Antares::LinearProblem::Api::IMipConstraint* direct;
+    const Antares::LinearProblem::Api::IMipConstraint* indirect;
+};
+
 struct PROBLEME_HEBDO
 {
     uint32_t weekInTheYear = 0;
@@ -829,18 +849,6 @@ public:
     // TODO: 1 study but several PROBLEME_HEBDO, may cause race conditions
     Antares::Solver::ModelerData* modelerData = nullptr;
 
-    /// \brief Whether the solve must publish lastSolvedModelerProblem. Set per
-    /// week by OPT_OptimisationLineaire, the level that knows a post-process
-    /// stage will read it back. Not tied to whether *this* pass writes a table:
-    /// a run selecting only post-process stages would otherwise lose every
-    /// modeler row of the stages it asked for.
-    bool retainSolvedModelerProblem = false;
-
-    /// \brief Modeler side of the current week's last optimisation pass, kept
-    /// alive past the solve so a post-process simulation table can re-emit the
-    /// modeler component rows. Null unless retainSolvedModelerProblem is set.
-    std::shared_ptr<const Antares::Optimization::SolvedModelerProblem> lastSolvedModelerProblem;
-
     /// \brief Values exchanged between the two optimisations of a week by the heuristics of
     /// the GEMS components (integer strategy "heuristic"). Null unless useGemsThermalHeuristics.
     std::shared_ptr<Antares::Optimization::GemsHeuristicsState> gemsHeuristicsState;
@@ -850,6 +858,12 @@ public:
 
     /// \brief Keeps the LP alive so optimEntityContainer's reference remains valid
     std::shared_ptr<Antares::LinearProblem::Api::ILinearProblem> ortoolsProblem_;
+
+    /// \brief Link capacity constraints of the LP being solved, pointing into ortoolsProblem_.
+    /// Read after the solve to report the effective NTC and its dual on legacy link outputs.
+    /// Must be cleared before ortoolsProblem_ is reassigned or destroyed (SimplexOrchestrator does
+    /// it, and LpFiller::fillLinearProblem again before filling).
+    std::vector<LINK_CAPACITY_CONSTRAINTS> linkCapacityConstraints;
 };
 
 // Import functions for capacity and hydro reserves

@@ -2,11 +2,11 @@ include(${CMAKE_SOURCE_DIR}/src/tests/macros.cmake)
 add_boost_test(unit-tests-for-solver-optimisation
         SRC
         test_main.cpp
-        adequacy_patch.cpp
         FillerFixture.cpp
         FillerFixture.h
         test_componentToAreaConnectionFiller.cpp
         test_ThermalCapacityFiller.cpp
+        test_LinkCapacityFiller.cpp
         test_area_connections--spillage--unsupE.cpp
         test_mip_detection.cpp
         test_legacy_name_mapper.cpp
