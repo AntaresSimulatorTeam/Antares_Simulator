@@ -28,7 +28,6 @@ that relied on them fails with an error naming the expression:
 
 Relative bounds (`t + N`) still wrap cyclically. See the
 [expressions reference](modeler/09-expressions.md#time-operators).
-
 ## v10.2.0
 
 ### Input

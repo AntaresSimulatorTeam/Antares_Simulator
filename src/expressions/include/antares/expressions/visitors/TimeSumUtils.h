@@ -16,31 +16,40 @@ int normalizeTimeIndex(int timeIndex, int size);
 // Resolve a time-shift offset, rejecting non-integer values and values outside the int range.
 int resolveTimeShift(const Nodes::Node* offset, EvalVisitor& visitor);
 
-// Visit the indices covered by the window [from, to] (no-op if from > to). Indices wrap cyclically
-// on [0, size): a window longer than the block covers some indices several times.
-// callback(index, count) is called once per index covered, with the number of times it is covered.
-// The cost is O(size), whatever the length of the window. For a window that is not longer than the
-// block, indices are visited in window order, each with a count of 1.
-template<class Callback>
-inline void forEachTimeSumIndex(int from, int to, int size, Callback callback)
+// Decomposition of the window [from, to] over a cyclic block of `size` steps:
+// the window covers every index of the block `fullCycles` times, plus the `remainder` indices
+// starting at `first` (wrapping around the block), once each.
+// A window that is not longer than the block has fullCycles == 0, so that its indices are summed
+// in window order.
+struct TimeSumWindow
+{
+    long long fullCycles = 0;
+    long long remainder = 0;
+    int first = 0;
+};
+
+// Empty window (from > to, or size <= 0) gives fullCycles == 0 and remainder == 0.
+inline TimeSumWindow splitTimeSumWindow(int from, int to, int size)
 {
     if (from > to || size <= 0)
     {
-        return;
+        return {};
     }
     // 64-bit arithmetic: to - from + 1 can exceed INT_MAX
     const long long length = static_cast<long long>(to) - from + 1;
-    const long long fullCycles = length / size;
-    const long long remainder = length % size;
     const int first = normalizeTimeIndex(from, size);
-    for (int offset = 0; offset < size; ++offset)
+    if (length <= size)
     {
-        const long long count = fullCycles + (offset < remainder ? 1 : 0);
-        if (count > 0)
-        {
-            callback((first + offset) % size, count);
-        }
+        return {0, length, first};
     }
+    return {length / size, length % size, first};
+}
+
+// Index of the offset-th step after `first`, wrapped on [0, size). 64-bit: first + offset can
+// exceed INT_MAX.
+inline int wrapTimeSumIndex(int first, long long offset, int size)
+{
+    return static_cast<int>((static_cast<long long>(first) + offset) % size);
 }
 
 // Resolve a bound used in a time-sum when no variability check is required.

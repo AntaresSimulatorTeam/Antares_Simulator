@@ -4,14 +4,97 @@
 #define WIN32_LEAN_AND_MEAN
 
 #include <cmath>
+#include <iostream>
+#include <ortools/math_opt/cpp/math_opt.h>
 #include <pi_constantes_externes.h>
+#include <sstream>
 #include <unit_test_utils.h>
 
 #include <boost/test/unit_test.hpp>
 
 #include <antares/solver/optimisation/ortools_quadratic_wrapper.h>
+#include "antares/optimization-options/extract_QP_params.h"
 
 #include "spx_constantes_externes.h"
+
+BOOST_AUTO_TEST_SUITE(QuadraticSolveArgumentsTests)
+
+BOOST_AUTO_TEST_CASE(forwards_generic_and_solver_specific_parameters)
+{
+    using namespace operations_research::math_opt;
+    Antares::Optimization::QuadraticOptimOptions options;
+    options.solverParameters = Antares::Optimization::extractQPparams(
+      "threads: 7 presolve: EMPHASIS_HIGH time_limit { seconds: 5 } "
+      "pdlp { verbosity_level: 1 }");
+    const auto args = makeArgsForAdequacyPatch(options);
+    BOOST_CHECK_EQUAL(args.parameters.Proto().SerializeAsString(),
+                      options.solverParameters.Proto().SerializeAsString());
+    BOOST_REQUIRE(args.parameters.threads);
+    BOOST_CHECK_EQUAL(*args.parameters.threads, 7);
+    BOOST_CHECK(args.parameters.presolve == Emphasis::kHigh);
+    BOOST_CHECK_EQUAL(args.parameters.Proto().time_limit().seconds(), 5);
+    BOOST_CHECK_EQUAL(args.parameters.pdlp.verbosity_level(), 1);
+}
+
+BOOST_AUTO_TEST_CASE(either_solver_logs_or_enable_output_enables_output)
+{
+    Antares::Optimization::QuadraticOptimOptions options;
+    BOOST_CHECK(!makeArgsForAdequacyPatch(options).parameters.enable_output);
+    options.solverParameters.enable_output = true;
+    BOOST_CHECK(makeArgsForAdequacyPatch(options).parameters.enable_output);
+    options.solverLogs = true;
+    BOOST_CHECK(makeArgsForAdequacyPatch(options).parameters.enable_output);
+    options.solverParameters.enable_output = false;
+    BOOST_CHECK(makeArgsForAdequacyPatch(options).parameters.enable_output);
+}
+
+BOOST_AUTO_TEST_CASE(empty_parameters_preserve_mathopt_defaults_and_logging)
+{
+    Antares::Optimization::QuadraticOptimOptions options;
+    operations_research::math_opt::SolveParameters expected;
+    BOOST_CHECK_EQUAL(makeArgsForAdequacyPatch(options).parameters.Proto().SerializeAsString(),
+                      expected.Proto().SerializeAsString());
+    options.solverLogs = true;
+    expected.enable_output = true;
+    BOOST_CHECK_EQUAL(makeArgsForAdequacyPatch(options).parameters.Proto().SerializeAsString(),
+                      expected.Proto().SerializeAsString());
+}
+
+BOOST_AUTO_TEST_CASE(flow_recalculation_warns_and_ignores_parameters_without_solver_logging)
+{
+    Antares::UnitTests::CaptureAntaresLogs logs;
+    Antares::Optimization::QuadraticOptimOptions options;
+    options.solverParameters = Antares::Optimization::extractQPparams("threads: 2");
+    const auto args = makeArgsForFlowsRecalculation(options);
+    operations_research::math_opt::SolveParameters expected;
+    BOOST_CHECK_EQUAL(args.parameters.Proto().SerializeAsString(),
+                      expected.Proto().SerializeAsString());
+    BOOST_CHECK_EQUAL(logs.getWarnings().size(), 1);
+}
+
+BOOST_AUTO_TEST_CASE(flow_recalculation_does_not_warn_for_default_parameters)
+{
+    Antares::UnitTests::CaptureAntaresLogs logs;
+    Antares::Optimization::CmdLineOptimOptions cmdLineOptions;
+    cmdLineOptions.quadraticSolverParameters = "enable_output: false";
+    Antares::Optimization::OptimizationOptions options;
+    options.initializeWith(cmdLineOptions);
+    makeArgsForFlowsRecalculation(options.quadraticOptimOptions);
+    BOOST_CHECK(logs.getWarnings().empty());
+}
+
+BOOST_AUTO_TEST_CASE(flow_recalculation_logging_alone_does_not_warn)
+{
+    Antares::UnitTests::CaptureAntaresLogs logs;
+    Antares::Optimization::QuadraticOptimOptions options;
+    options.solverLogs = true;
+    const auto args = makeArgsForFlowsRecalculation(options);
+    BOOST_CHECK(args.parameters.enable_output);
+    BOOST_CHECK(logs.getWarnings().empty());
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 static double tolerance = 1e-5;
 
 struct QpFixture
@@ -32,9 +115,9 @@ struct QpFixture
     std::vector<double> primals;
     std::vector<double> duals;
     std::vector<double> reducedCosts;
-    Antares::Optimization::SingleOptimOptions options;
+    Antares::Optimization::QuadraticOptimOptions options;
 
-    void solve()
+    void prepareProblem()
     {
         problemeAResoudre.X.resize(problemeAResoudre.NombreDeVariables);
         primals.resize(problemeAResoudre.NombreDeVariables);
@@ -53,7 +136,14 @@ struct QpFixture
         {
             problemeAResoudre.AdresseOuPlacerLaValeurDesCoutsMarginaux.emplace_back(&duals[i]);
         }
-        SolveQuadraticProblemWithOrtools(options, &problemeAResoudre);
+    }
+
+    void solve()
+    {
+        prepareProblem();
+        SolveQuadraticProblemWithOrtools(options,
+                                         &problemeAResoudre,
+                                         makeArgsForAdequacyPatch(options));
     }
 
     void addVar(const std::string& name, double lb, double ub, double linObj, double quadObj)
@@ -164,16 +254,6 @@ struct QpFixture
 
 BOOST_FIXTURE_TEST_SUITE(tests_on_ortools_quadratic_wrapper, QpFixture)
 
-BOOST_AUTO_TEST_CASE(solver_not_supported)
-{
-    options.solverName = "sirius";
-    BOOST_CHECK_EXCEPTION(
-      solve(),
-      std::invalid_argument,
-      containsMessage(
-        "Solver sirius is not supported for quadratic problems optimization through MathOpt."));
-}
-
 BOOST_AUTO_TEST_CASE(simple_qp_one_var)
 {
     // minimize(x * x - 0.5 * x)
@@ -185,6 +265,71 @@ BOOST_AUTO_TEST_CASE(simple_qp_one_var)
     checkPrimalSolution({0.25});
     checkDualSolution({});
     checkReducedCosts({0});
+}
+
+BOOST_AUTO_TEST_CASE(simple_qp_with_text_proto_parameters)
+{
+    options.solverParameters = Antares::Optimization::extractQPparams("threads: 1");
+    addVar("x", 0, 1, -0.5, 1);
+    solve();
+    BOOST_CHECK_EQUAL(OUI_PI, problemeAResoudre.ExistenceDUneSolution);
+    checkPrimalSolution({0.25});
+}
+
+class CaptureStdout
+{
+public:
+    CaptureStdout(std::ostringstream& output):
+        previous_(std::cout.rdbuf(output.rdbuf()))
+    {
+    }
+
+    ~CaptureStdout()
+    {
+        std::cout.rdbuf(previous_);
+    }
+
+private:
+    std::streambuf* previous_;
+};
+
+BOOST_AUTO_TEST_CASE(input_params_are_applied_while_solving_a_QP_with_mathopt)
+{
+    // Test strategy : capture the solvers logs, and find trace proving that parameters were
+    // applied.
+    // -------------
+
+    std::string solverParameters = "threads: 2 enable_output: true";
+    options.solverParameters = Antares::Optimization::extractQPparams(solverParameters);
+    addVar("x", 0, 1, -0.5, 1);
+    addVar("y", 0, 1, -0.5, 1);
+
+    std::ostringstream out;
+    CaptureStdout capture(out); // Will redirect std::cout into out until end of this scope
+    solve();
+    std::string output = out.str();
+
+    // We're not interested in the correct resolution of the QP, we want to check
+    // that the solver parameters were applied.
+    BOOST_REQUIRE_EQUAL(OUI_PI, problemeAResoudre.ExistenceDUneSolution);
+    BOOST_CHECK(output.find("\nnum_threads: 2\n") != std::string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(wrapper_uses_explicit_arguments)
+{
+    options.solverParameters = Antares::Optimization::extractQPparams("threads: 2");
+    auto args = makeArgsForAdequacyPatch(options);
+    args.parameters.threads = 1;
+    args.parameters.enable_output = true;
+    addVar("x", 0, 1, -0.5, 1);
+    prepareProblem();
+
+    std::ostringstream out;
+    CaptureStdout capture(out);
+    SolveQuadraticProblemWithOrtools(options, &problemeAResoudre, args);
+
+    BOOST_REQUIRE_EQUAL(OUI_PI, problemeAResoudre.ExistenceDUneSolution);
+    BOOST_CHECK(out.str().find("\nnum_threads: 1\n") != std::string::npos);
 }
 
 BOOST_AUTO_TEST_CASE(simple_qp_one_var_fixed)
