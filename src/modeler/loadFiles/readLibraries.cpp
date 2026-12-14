@@ -328,6 +328,11 @@ void checkHeuristicElementBinding(const SystemModel::Model& model,
         {
             throw Error::InvalidArgumentError(prefix + "no variable '" + id + "' in the model");
         }
+        if (it->location() != Solver::Config::Location::SUBPROBLEMS)
+        {
+            throw Error::InvalidArgumentError(prefix + "'" + id
+                                              + "' must be located in the subproblems");
+        }
         timeDependent = it->isTimeDependent();
     }
 
@@ -350,6 +355,29 @@ void checkHeuristicElementBinding(const SystemModel::Model& model,
     case SystemModel::HeuristicElementTimeDependency::Any:
     default:
         break;
+    }
+}
+
+/// Checks that a variable bound used as heuristic input is defined in the model (an undefined
+/// bound is infinite)
+void checkInputBoundIsDefined(const SystemModel::Model& model,
+                              const std::string& errorPrefix,
+                              SystemModel::HeuristicElement element,
+                              const std::string& id,
+                              SystemModel::HeuristicInputSource source)
+{
+    const bool isLower = source == SystemModel::HeuristicInputSource::VariableLowerBound;
+    if (!isLower && source != SystemModel::HeuristicInputSource::VariableUpperBound)
+    {
+        return;
+    }
+    const auto it = std::ranges::find(model.Variables(), id, &SystemModel::Variable::Id);
+    const auto& bound = isLower ? it->LowerBound() : it->UpperBound();
+    if (bound.Empty())
+    {
+        throw Error::InvalidArgumentError(errorPrefix + "'" + SystemModel::toString(element)
+                                          + "': '" + id + "' has no "
+                                          + (isLower ? "lower" : "upper") + " bound");
     }
 }
 
@@ -385,6 +413,7 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
                                      element,
                                      ymlInput.id,
                                      source == SystemModel::HeuristicInputSource::Parameter);
+        checkInputBoundIsDefined(model, errorPrefix, element, ymlInput.id, source);
         heuristic.inputs.push_back({.element = element, .id = ymlInput.id, .source = source});
     }
 

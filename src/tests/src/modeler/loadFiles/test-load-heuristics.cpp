@@ -42,6 +42,7 @@ const std::string thermalLibrary = R"(library:
           lower-bound: 0
         - id: nb_units_on
           lower-bound: 0
+          upper-bound: nb_units_max
           variable-type: integer
         - id: invested
           time-dependent: false
@@ -312,6 +313,40 @@ BOOST_FIXTURE_TEST_CASE(free_element_accepts_a_constant_variable, HeuristicsFixt
     const auto loaded = load(optimConfig(heuristic));
     const auto& fast = loaded.heuristicsByModel.at("lib.thermal")[0];
     BOOST_CHECK_EQUAL(heuristicInput(fast, HeuristicElement::ClusterMaxGeneration)->id, "invested");
+}
+
+BOOST_FIXTURE_TEST_CASE(upper_bound_input_bound_to_an_unbounded_variable, HeuristicsFixture)
+{
+    // 'generation' has a lower bound but no upper bound: num_units_max would be infinite
+    checkLoadingFails(*this,
+                      replace(accurateHeuristic,
+                              "id: nb_units_on\n            type: variable-upper-bound",
+                              "id: generation\n            type: variable-upper-bound"),
+                      "'generation' has no upper bound");
+}
+
+BOOST_FIXTURE_TEST_CASE(lower_bound_input_bound_to_an_unbounded_variable, HeuristicsFixture)
+{
+    // 'invested' has no lower bound
+    checkLoadingFails(*this,
+                      replace(fastHeuristic,
+                              "id: p_max_cluster",
+                              "id: invested\n            type: variable-lower-bound"),
+                      "'invested' has no lower bound");
+}
+
+BOOST_FIXTURE_TEST_CASE(heuristic_element_bound_to_a_master_variable, HeuristicsFixture)
+{
+    BOOST_CHECK_EXCEPTION(load(R"(models:
+  - id: lib.thermal
+    model-decomposition:
+      variables:
+        - id: generation
+          location: master
+    heuristics:)" + fastHeuristic
+                               + "\n"),
+                          std::exception,
+                          containsMessage("'generation' must be located in the subproblems"));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -14,8 +14,8 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
   # The expected values are the GemsPy ones; the "num_units_on" and non-proportional costs are not
   # checked in fast, as the thermal_fast model has no such variables.
   #
-  # Both optimisations are always run (unit-commitment-mode = fast in the legacy part), so the
-  # results are read from the second one.
+  # Both optimisations are run (except in expansion mode, see the "Simulation modes" scenarios), so
+  # the results are read from the second one.
 
   Background:
     Given the linear solver is coin
@@ -262,6 +262,48 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
       | 0     | G4        | num_units_on      | 17       | 0        | 0     |
       | 0     | node      | spilled_energy    | 0-167    | 0        | 0     |
       | 0     | node      | unsupplied_energy | 0-167    | 0        | 0     |
+
+  # ---------------------------------------------------------------------------------------------
+  # Simulation modes: one_cluster with unit-commitment-mode = milp, and in expansion mode
+  # ---------------------------------------------------------------------------------------------
+
+  @short
+  Scenario: one_cluster_uc_milp_heuristic_accurate
+    # The legacy part is solved with integer variables, so the legacy heuristic is not run, but the
+    # second optimisation is still run for the GEMS heuristic: same solution as in
+    # one_cluster_heuristic_accurate
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster_uc_milp"
+    And in system.yml, component "G" has integer strategy "heuristic accurate"
+    When I run antares simulator with --output=all
+    Then the simulation succeeds
+    And the simulation tables cover exactly the stages "optim-nb-1, optim-nb-2, peak-shaving"
+    And the modeler outputs from stage "optim-nb-1" contain the following entries with relative tolerance 1e-6
+      | block | component | output       | timestep | scenario | value |
+      | 0     | G         | num_units_on | 12       | 0        | 2.05  |
+    And the modeler outputs are read from stage "optim-nb-2"
+    And the objective value is 16805387
+    And the modeler outputs contain the following entries
+      | block | component | output           | timestep | scenario | value |
+      | 0     | G         | generation_power | 12       | 0        | 2100  |
+      | 0     | G         | num_units_on     | 0-11     | 0        | 2     |
+      | 0     | G         | num_units_on     | 12       | 0        | 3     |
+      | 0     | G         | num_units_on     | 13-167   | 0        | 2     |
+      | 0     | node      | spilled_energy   | 12       | 0        | 50    |
+
+  @short
+  Scenario: one_cluster_expansion_heuristic_accurate
+    # As for legacy clusters, the second optimisation, and therefore the heuristic, is skipped in
+    # expansion mode: the component keeps the relaxed solution of the first optimisation
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster_expansion"
+    And in system.yml, component "G" has integer strategy "heuristic accurate"
+    When I run antares simulator with --output=all
+    Then the simulation succeeds
+    And the simulation tables cover exactly the stages "optim-nb-1, peak-shaving"
+    And the modeler outputs from stage "optim-nb-1" contain the following entries with relative tolerance 1e-6
+      | block | component | output           | timestep | scenario | value |
+      | 0     | G         | generation_power | 12       | 0        | 2050  |
+      | 0     | G         | num_units_on     | 12       | 0        | 2.05  |
+      | 0     | node      | spilled_energy   | 0-167    | 0        | 0     |
 
   # ---------------------------------------------------------------------------------------------
   # Configuration errors

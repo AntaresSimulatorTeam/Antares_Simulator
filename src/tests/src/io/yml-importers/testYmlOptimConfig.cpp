@@ -685,6 +685,22 @@ models:
                       std::runtime_error);
 }
 
+BOOST_AUTO_TEST_CASE(heuristics_written_as_a_mapping_is_rejected)
+{
+    const auto yaml_content = R"(
+models:
+  - id: lib.model
+    heuristics:
+      id: fast
+      inputs: []
+      outputs: []
+)"s;
+    Parser parser;
+    BOOST_CHECK_EXCEPTION(parser.parse(yaml_content),
+                          Antares::IO::Inputs::InputError,
+                          containsMessage("expected a YAML sequence"));
+}
+
 BOOST_AUTO_TEST_CASE(misspelled_model_field_is_rejected)
 {
     const auto yaml_content = R"(
