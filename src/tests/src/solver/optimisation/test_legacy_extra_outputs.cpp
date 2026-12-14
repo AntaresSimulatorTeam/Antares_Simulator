@@ -406,18 +406,21 @@ struct Fixture
 
 BOOST_FIXTURE_TEST_SUITE(test_legacy_extra_outputs, Fixture)
 
-BOOST_AUTO_TEST_CASE(daily_optimisation_rows_count_block_time_from_the_week_start)
+BOOST_AUTO_TEST_CASE(daily_optimisation_rows_are_one_block_per_day)
 {
-    // Third day (interval 2) of week 1: pdt is local to the day, the week keeps its block.
+    // Third day (interval 2) of week 1: pdt is local to the day, the day is the block.
+    problem.OptimisationAuPasHebdomadaire = false;
+    problem.weekInTheYear = 1;
+    problem.HeureDansLAnnee = 168;
     fillContext = FillContext{0, 23, 168 + 48, 168 + 71, 2};
-    blockOrigin = {.block = 1, .firstTimeStep = 168};
+    blockOrigin = LegacyBlockOrigin(problem, 2);
     fill();
 
     const auto row = FindRow(table, "prop_cost", "area1_thermal_cluster1");
     BOOST_REQUIRE(row.has_value());
-    BOOST_CHECK_EQUAL(row->block, "1");
+    BOOST_CHECK_EQUAL(row->block, "9"); // 7 * 1 + 2
     BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "216");
-    BOOST_CHECK_EQUAL(row->blockTimeIndex, "48");
+    BOOST_CHECK_EQUAL(row->blockTimeIndex, "0");
 }
 
 BOOST_AUTO_TEST_CASE(thermal_prop_cost_is_market_bid_cost_times_generation_power)
@@ -1493,19 +1496,33 @@ BOOST_AUTO_TEST_CASE(post_process_dump_is_skipped_when_the_optimization_range_is
     BOOST_CHECK_EQUAL(table.rowCount(), 0u);
 }
 
-BOOST_AUTO_TEST_CASE(block_origin_is_the_week_counter_and_its_first_hour)
+BOOST_AUTO_TEST_CASE(weekly_block_origin_is_the_week_counter_and_its_first_hour)
 {
     // simulation.start = 8: the first simulated week starts at hour 168.
+    problem.OptimisationAuPasHebdomadaire = true;
     problem.weekInTheYear = 0;
     problem.HeureDansLAnnee = 168;
-    const auto origin = LegacyBlockOrigin(problem);
+    const auto origin = LegacyBlockOrigin(problem, 0);
     BOOST_CHECK_EQUAL(origin.block, 0u);
     BOOST_CHECK_EQUAL(origin.firstTimeStep, 168u);
 
     problem.weekInTheYear = 3;
     problem.HeureDansLAnnee = 3 * 168 + 24;
-    BOOST_CHECK_EQUAL(LegacyBlockOrigin(problem).block, 3u);
-    BOOST_CHECK_EQUAL(LegacyBlockOrigin(problem).firstTimeStep, 3u * 168 + 24);
+    BOOST_CHECK_EQUAL(LegacyBlockOrigin(problem, 0).block, 3u);
+    BOOST_CHECK_EQUAL(LegacyBlockOrigin(problem, 0).firstTimeStep, 3u * 168 + 24);
+}
+
+BOOST_AUTO_TEST_CASE(daily_block_origin_is_a_distinct_block_for_each_day)
+{
+    problem.OptimisationAuPasHebdomadaire = false;
+    problem.weekInTheYear = 2;
+    problem.HeureDansLAnnee = 2 * 168;
+    for (int day = 0; day < 7; ++day)
+    {
+        const auto origin = LegacyBlockOrigin(problem, day);
+        BOOST_CHECK_EQUAL(origin.block, 14u + static_cast<unsigned>(day));
+        BOOST_CHECK_EQUAL(origin.firstTimeStep, 2u * 168 + 24u * static_cast<unsigned>(day));
+    }
 }
 
 BOOST_AUTO_TEST_CASE(rows_use_the_real_hour_when_the_simulation_does_not_start_on_day_one)
@@ -1514,7 +1531,7 @@ BOOST_AUTO_TEST_CASE(rows_use_the_real_hour_when_the_simulation_does_not_start_o
     wireResultAddresses(problem);
     problem.weekInTheYear = 0;
     problem.ProblemeAResoudre->LegacyVariablesInfo[unsuppliedArea1]->timeIndex = 0; // 168 w + pdt
-    blockOrigin = LegacyBlockOrigin(problem);
+    blockOrigin = LegacyBlockOrigin(problem, 0);
 
     DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
 
@@ -1537,7 +1554,7 @@ BOOST_AUTO_TEST_CASE(raw_rows_recover_the_step_of_a_later_week)
     problem.HeureDansLAnnee = 3 * 168;
     problem.ProblemeAResoudre->LegacyVariablesInfo[unsuppliedArea1]->timeIndex = 3 * 168 + 5;
     fillContext = FillContext{0, 167, 3 * 168, 4 * 168 - 1, 2};
-    blockOrigin = LegacyBlockOrigin(problem);
+    blockOrigin = LegacyBlockOrigin(problem, 0);
 
     DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
 

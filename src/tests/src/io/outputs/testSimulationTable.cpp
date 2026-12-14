@@ -1033,7 +1033,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_WeeklyBlockTimeIndexUsesLocalStep)
     BOOST_CHECK(content.find("1,comp1,var4,169,1") != std::string::npos);
 }
 
-BOOST_AUTO_TEST_CASE(FillSimulationTable_DailyBlockTimeIndexCountsFromWeekStart)
+BOOST_AUTO_TEST_CASE(FillSimulationTable_DailyBlockTimeIndexCountsFromDayStart)
 {
     SimulationTable table;
     FillContext fillContext(0, 1, 24, 25, 0); // 1 local time steps, day 2 globally
@@ -1046,14 +1046,40 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_DailyBlockTimeIndexCountsFromWeekStart)
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        BlockOrigin{.block = 0, .firstTimeStep = 0});
+                        BlockOrigin{.block = 1, .firstTimeStep = 24});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
 
-    // Daily optimisation: the block is still the week, block time counts from its start.
-    BOOST_CHECK(content.find("0,comp1,var4,24,24") != std::string::npos);
-    BOOST_CHECK(content.find("0,comp1,var4,25,25") != std::string::npos);
+    // Daily optimisation: each day is its own block, block time counts from the day start.
+    BOOST_CHECK(content.find("1,comp1,var4,24,0") != std::string::npos);
+    BOOST_CHECK(content.find("1,comp1,var4,25,1") != std::string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(FillSimulationTable_DailySolvesKeepDistinctObjectiveValues)
+{
+    SimulationTable table;
+    // Three daily solves of the same week, each its own block.
+    for (unsigned day = 0; day < 3; ++day)
+    {
+        FillContext fillContext(0, 23, day * 24, day * 24 + 23, 0);
+        MockLinearProblem linearProblem(true);
+        build(fillContext, &linearProblem);
+        FillSimulationTable(table,
+                            linearProblem,
+                            100.0 * (day + 1),
+                            getModelerData(),
+                            *optimEntityContainer,
+                            fillContext,
+                            BlockOrigin{.block = day, .firstTimeStep = day * 24});
+    }
+
+    simulation_table_writer.writeTable(table);
+    const std::string content = readFileContent(out_file_path);
+
+    BOOST_CHECK(content.find("0,None,OBJECTIVE_VALUE,None,None,0,100") != std::string::npos);
+    BOOST_CHECK(content.find("1,None,OBJECTIVE_VALUE,None,None,0,200") != std::string::npos);
+    BOOST_CHECK(content.find("2,None,OBJECTIVE_VALUE,None,None,0,300") != std::string::npos);
 }
 
 BOOST_AUTO_TEST_CASE(FillSimulationTable_BlockTimeIndexCountsFromBlockOrigin)
@@ -1390,10 +1416,10 @@ BOOST_AUTO_TEST_CASE(ToTimeBlock)
     BOOST_CHECK_EQUAL(*weekly.blockTimeIndex, 10);
     BOOST_CHECK_EQUAL(*weekly.absoluteTimeIndex, 346);
 
-    // Daily, third day (d = 2) of the first week: block time counts from the week start.
-    auto daily = toTimeBlock(FillContext(0, 23, 48, 71, 0), BlockOrigin{0, 0}, 10);
-    BOOST_CHECK_EQUAL(daily.block, 0);
-    BOOST_CHECK_EQUAL(*daily.blockTimeIndex, 58);
+    // Daily, third day (d = 2) of the first week: block time counts from the day start.
+    auto daily = toTimeBlock(FillContext(0, 23, 48, 71, 0), BlockOrigin{2, 48}, 10);
+    BOOST_CHECK_EQUAL(daily.block, 2);
+    BOOST_CHECK_EQUAL(*daily.blockTimeIndex, 10);
     BOOST_CHECK_EQUAL(*daily.absoluteTimeIndex, 58);
 
     // A time step before the block origin would wrap around: refuse it.

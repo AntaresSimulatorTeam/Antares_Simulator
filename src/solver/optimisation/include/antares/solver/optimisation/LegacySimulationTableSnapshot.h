@@ -51,10 +51,11 @@ void FillLegacySimulationTable(
   const IO::Outputs::BlockOrigin& blockOrigin,
   const Data::InactiveComponentsAnalyzer* inactiveComponents = nullptr);
 
-/// \brief Block of the week problemeHebdo currently holds: the week counter from
-/// the start of the simulation, starting at its first hour (HeureDansLAnnee).
-/// Also the block of each day when the optimisation range is daily.
-IO::Outputs::BlockOrigin LegacyBlockOrigin(const PROBLEME_HEBDO& problemeHebdo);
+/// \brief Block solved by optimisation `interval` of the week problemeHebdo holds, and
+/// its first hour. Weekly range: the week counter from the simulation start, from
+/// HeureDansLAnnee (`interval` is ignored). Daily range: the day counter from the
+/// simulation start, from the first hour of that day.
+IO::Outputs::BlockOrigin LegacyBlockOrigin(const PROBLEME_HEBDO& problemeHebdo, int interval);
 
 /**
  * \brief Publish the results as they stand *after* post-processing.

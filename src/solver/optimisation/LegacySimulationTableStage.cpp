@@ -34,7 +34,7 @@ void DumpSimulationTableStage(IO::Outputs::OptimisationsSimulationTable* tables,
     DumpSimulationTableAfterPostProcess(*table,
                                         problemeHebdo,
                                         fillContext,
-                                        LegacyBlockOrigin(problemeHebdo),
+                                        LegacyBlockOrigin(problemeHebdo, 0),
                                         tables->inactiveComponents.get());
 }
 

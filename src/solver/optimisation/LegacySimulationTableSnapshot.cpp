@@ -116,11 +116,19 @@ void FillLegacySimulationTable(SimulationTable& simulationTable,
                           inactiveComponents);
 }
 
-BlockOrigin LegacyBlockOrigin(const PROBLEME_HEBDO& problemeHebdo)
+BlockOrigin LegacyBlockOrigin(const PROBLEME_HEBDO& problemeHebdo, int interval)
 {
-    return {.block = problemeHebdo.weekInTheYear,
-            .firstTimeStep = static_cast<IO::Outputs::AbsoluteTimeStep>(
-              problemeHebdo.HeureDansLAnnee)};
+    const auto weekStart = static_cast<IO::Outputs::AbsoluteTimeStep>(
+      problemeHebdo.HeureDansLAnnee);
+    if (problemeHebdo.OptimisationAuPasHebdomadaire)
+    {
+        return {.block = problemeHebdo.weekInTheYear, .firstTimeStep = weekStart};
+    }
+    // Daily optimisation: each day is its own block, counted from the simulation start.
+    constexpr unsigned daysInAWeek = Constants::nbHoursInAWeek / HOURS_PER_DAY;
+    const auto day = static_cast<unsigned>(interval);
+    return {.block = problemeHebdo.weekInTheYear * daysInAWeek + day,
+            .firstTimeStep = weekStart + day * HOURS_PER_DAY};
 }
 
 void DumpSimulationTableAfterPostProcess(SimulationTable& simulationTable,
