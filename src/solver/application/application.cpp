@@ -61,6 +61,14 @@ void printSolvers()
     std::cout << "Available quadratic solvers: " << toString(availableQuadraticSolversList())
               << std::endl;
 }
+
+// Reference year of the horizons suggested when 'horizon' gives no year.
+int currentYear()
+{
+    const std::chrono::year_month_day today{
+      std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
+    return static_cast<int>(today.year());
+}
 } // namespace
 
 namespace Antares::Solver
@@ -363,9 +371,7 @@ void Application::postParametersChecks() const
     if (pParameters->writeSimulationTable()
         && pParameters->simplexOptimizationRange == Data::sorWeek)
     {
-        const std::chrono::year_month_day today{
-          std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
-        ViewBuilder::calendarFirstDay(*pParameters, static_cast<int>(today.year()));
+        ViewBuilder::calendarFirstDay(*pParameters, currentYear());
     }
 }
 
@@ -476,6 +482,21 @@ void Application::execute()
                            ViewBuilder::ViewType::RENEWABLE})
     {
         ViewBuilder::exportViewConfig(*pStudy, resultWriter.get(), type);
+    }
+    if (pParameters->writeSimulationTable())
+    {
+        if (pParameters->simplexOptimizationRange == Data::sorWeek)
+        {
+            // Checked at load (postParametersChecks): does not throw here.
+            ViewBuilder::exportCalendar(*pParameters,
+                                        ViewBuilder::calendarFirstDay(*pParameters, currentYear()),
+                                        *resultWriter);
+        }
+        else
+        {
+            logs.warning() << "Calendar not written: simplex-range = day is deprecated and not "
+                              "supported";
+        }
     }
 
     SystemMemoryLogger memoryReport;

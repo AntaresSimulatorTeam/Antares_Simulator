@@ -20,6 +20,14 @@ The results of the modeler's components optimization are exported as simulation 
 the [modeler outputs page](../modeler/03-outputs.md), under `simulation-tables/` in the run's output folder.
 One table is written for each selected optimization or post-process stage.
 The system definition for views is also exported to `<timestamp output>/views/input/system-for-views.yml`.
+When simulation tables are written, the calendar of the run is exported to
+`<timestamp output>/views/input/calendar.csv`, one file per run for all MC years. It is a comma-separated file with the
+header `absolute_time_index,block,granular_date`. It has one row per hour from hour 0 to the last simulated hour,
+with contiguous indices. Each row gives the block of the `absolute_time_index` in the simulation tables, and its date
+(`YYYY-MM-DD HH:MM:SS`, no UTC offset), one hour after the previous row. Dates come from the
+[horizon](parameters.md#horizon) and calendar parameters, which are checked at load. Hours before the first simulated
+week are in block 0, and no table row uses them. The calendar is not written when
+[simplex-range](parameters.md#simplex-range) = `day` (a warning is logged instead).
 
 Simulation tables are **not** written by default: run the solver with `--output=simulation-tables` to get them.
 The two families of results are independent, so a hybrid study can write the Monte-Carlo results only (default), the

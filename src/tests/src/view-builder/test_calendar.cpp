@@ -4,18 +4,23 @@
 #define BOOST_TEST_MODULE views_calendar_tests
 #define WIN32_LEAN_AND_MEAN
 
+#include <sstream>
 #include <string>
+#include <vector>
 
 #include <boost/test/unit_test.hpp>
 
 #include <antares/antares/fatal-error.h>
+#include <antares/benchmarking/DurationCollector.h>
 #include <antares/study/parameters.h>
 #include <antares/view-builder/calendar.h>
+#include <antares/writer/in_memory_writer.h>
 
 using namespace Antares;
 using namespace Antares::Data;
 using Antares::ViewBuilder::calendarDate;
 using Antares::ViewBuilder::calendarFirstDay;
+using Antares::ViewBuilder::exportCalendar;
 
 namespace
 {
@@ -51,6 +56,24 @@ std::string calendarError(const Parameters& p)
         return e.what();
     }
     return {};
+}
+
+// Lines of views/input/calendar.csv written for these parameters.
+std::vector<std::string> calendarLines(Parameters p, unsigned firstDay, unsigned endDay)
+{
+    p.simulationDays.first = firstDay;
+    p.simulationDays.end = endDay;
+    Benchmarking::DurationCollector durationCollector;
+    Antares::Solver::InMemoryWriter writer(durationCollector);
+    exportCalendar(p, calendarFirstDay(p, currentYear), writer);
+
+    std::istringstream csv(writer.getMap().at("views/input/calendar.csv"));
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(csv, line);)
+    {
+        lines.push_back(line);
+    }
+    return lines;
 }
 
 const std::string mondayNotLeapFix = " Fix: set 'horizon' to one of 2018, 2029, 2035 (no effect "
@@ -129,6 +152,31 @@ BOOST_AUTO_TEST_CASE(all_failures_are_reported_together)
     BOOST_CHECK_EQUAL(calendarError(calendarParameters("2000", january, monday, false)),
                       "Calendar: 1 January 2000 is a Saturday, but january.1st = Monday." + fix
                         + "\nCalendar: 2000 is a leap year, but leapyear = false." + fix);
+}
+
+BOOST_AUTO_TEST_CASE(calendar_file_covers_every_hour_up_to_the_last_simulated_one)
+{
+    // simulation.start = 8 (first day 7), one week: 24 * 7 + 168 hours.
+    const auto lines = calendarLines(calendarParameters("2018", january, monday, false), 7, 14);
+    BOOST_REQUIRE_EQUAL(lines.size(), 1u + 336u);
+    BOOST_CHECK_EQUAL(lines[0], "absolute_time_index,block,granular_date");
+    BOOST_CHECK_EQUAL(lines[1], "0,0,2018-01-01 00:00:00");
+    BOOST_CHECK_EQUAL(lines[1 + 168], "168,0,2018-01-08 00:00:00");
+    BOOST_CHECK_EQUAL(lines.back(), "335,0,2018-01-14 23:00:00");
+    for (unsigned i = 0; i < 336; ++i)
+    {
+        BOOST_CHECK(lines[1 + i].starts_with(std::to_string(i) + ","));
+    }
+}
+
+BOOST_AUTO_TEST_CASE(calendar_blocks_count_weeks_from_the_first_simulated_hour)
+{
+    // simulation.start = 4 (first day 3), two weeks: block 1 starts at hour 72 + 168.
+    const auto lines = calendarLines(calendarParameters("2018", january, monday, false), 3, 17);
+    BOOST_REQUIRE_EQUAL(lines.size(), 1u + 72u + 336u);
+    BOOST_CHECK_EQUAL(lines[1 + 72], "72,0,2018-01-04 00:00:00");
+    BOOST_CHECK_EQUAL(lines[1 + 239], "239,0,2018-01-10 23:00:00");
+    BOOST_CHECK_EQUAL(lines[1 + 240], "240,1,2018-01-11 00:00:00");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

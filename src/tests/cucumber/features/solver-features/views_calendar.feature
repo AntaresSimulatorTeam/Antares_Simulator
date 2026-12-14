@@ -17,3 +17,38 @@ Feature: Views calendar
     And the horizon is "2000"
     When I run antares simulator
     Then the simulation succeeds
+
+  @short
+  Scenario Outline: The views calendar dates every time step of the simulation tables
+    # hybrid_week_2: horizon 2001, 1 January 2001 is a Monday. simulation.start = <start>:
+    # the calendar runs from hour 0 to the last hour of the simulated week.
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    And the simulation runs one week from day <start>
+    When I run antares simulator with --output=simulation-tables
+    Then the simulation succeeds
+    And the views calendar has <rows> rows starting on "2001-01-01 00:00:00"
+    And every time step of the simulation tables is in the views calendar
+
+    Examples:
+      | start | rows |
+      | 1     | 168  |
+      | 4     | 240  |
+      | 8     | 336  |
+
+  @short
+  Scenario: No views calendar without simulation tables
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    When I run antares simulator
+    Then the simulation succeeds
+    And the output file "views/input/calendar.csv" does not exist
+    And the message "Calendar not written" is not reported in the logs
+
+  @short
+  Scenario: No views calendar with a daily simplex range
+    # simplex-range = day is deprecated: the study loads only with --force.
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    And the simplex range is "day"
+    When I run antares simulator with --force --output=simulation-tables
+    Then the simulation succeeds
+    And the message "Calendar not written: simplex-range = day is deprecated and not supported" is reported in the logs
+    And the output file "views/input/calendar.csv" does not exist

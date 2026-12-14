@@ -11,6 +11,11 @@ namespace Antares::Data
 class Parameters;
 }
 
+namespace Antares::Solver
+{
+class IResultWriter;
+}
+
 namespace Antares::ViewBuilder
 {
 
@@ -30,5 +35,15 @@ std::chrono::sys_days calendarFirstDay(const Data::Parameters& parameters, int c
 
 /// \brief "YYYY-MM-DD HH:MM:SS" of the time step `hour` hours after firstDay 00:00:00.
 std::string calendarDate(std::chrono::sys_days firstDay, unsigned hour);
+
+/**
+ * \brief Write views/input/calendar.csv: one row per hour from the start of the year to the
+ * last simulated hour, with the block and the date of each absolute_time_index of the
+ * simulation tables (weekly optimisation). Hours before the first simulated week are in
+ * block 0; no table row uses them.
+ */
+void exportCalendar(const Data::Parameters& parameters,
+                    std::chrono::sys_days firstDay,
+                    Solver::IResultWriter& resultWriter);
 
 } // namespace Antares::ViewBuilder
