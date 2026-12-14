@@ -383,11 +383,15 @@ BOOST_AUTO_TEST_SUITE(check_integer_strategies)
 
 namespace
 {
+IntegerStrategy heuristic(HeuristicType type)
+{
+    return {.kind = IntegerStrategyKind::HEURISTIC, .heuristic = type};
+}
+
 struct IntegerStrategiesFixture: HeuristicsFixture
 {
     /// Builds a modeler data with one thermal component
-    ModelerData modelerData(const std::string& strategy,
-                            const std::string& heuristicId,
+    ModelerData modelerData(IntegerStrategy strategy,
                             const std::string& optimConfigContent,
                             Antares::LinearProblem::VariabilityType minDownType = Antares::
                               LinearProblem::VariabilityType::CONSTANT_IN_TIME_AND_SCENARIO)
@@ -412,7 +416,7 @@ struct IntegerStrategiesFixture: HeuristicsFixture
                                .withId("G")
                                .withModel(model)
                                .withParameterValues(parameters)
-                               .withIntegerStrategy(strategy, heuristicId)
+                               .withIntegerStrategy(strategy)
                                .build());
         data.system = std::make_unique<System>(
           SystemBuilder().withId("system").withComponents(std::move(components)).build());
@@ -424,13 +428,15 @@ struct IntegerStrategiesFixture: HeuristicsFixture
 BOOST_FIXTURE_TEST_CASE(exact_and_relaxed_components_need_no_heuristic, IntegerStrategiesFixture)
 {
     const auto config = optimConfig(fastHeuristic);
-    BOOST_CHECK_NO_THROW(checkIntegerStrategies(modelerData("exact", "", config)));
-    BOOST_CHECK_NO_THROW(checkIntegerStrategies(modelerData("relaxed", "", config)));
+    BOOST_CHECK_NO_THROW(checkIntegerStrategies(
+      modelerData({.kind = IntegerStrategyKind::EXACT, .heuristic = std::nullopt}, config)));
+    BOOST_CHECK_NO_THROW(checkIntegerStrategies(
+      modelerData({.kind = IntegerStrategyKind::RELAXED, .heuristic = std::nullopt}, config)));
 }
 
 BOOST_FIXTURE_TEST_CASE(declared_heuristic_is_accepted, IntegerStrategiesFixture)
 {
-    const auto data = modelerData("heuristic", "fast", optimConfig(fastHeuristic));
+    const auto data = modelerData(heuristic(HeuristicType::Fast), optimConfig(fastHeuristic));
     BOOST_CHECK_NO_THROW(checkIntegerStrategies(data));
     BOOST_CHECK(hasHeuristicComponents(data));
     BOOST_REQUIRE(heuristicFor(data, data.system->Components()[0]) != nullptr);
@@ -439,8 +445,8 @@ BOOST_FIXTURE_TEST_CASE(declared_heuristic_is_accepted, IntegerStrategiesFixture
 
 BOOST_FIXTURE_TEST_CASE(heuristic_not_declared_for_the_model, IntegerStrategiesFixture)
 {
-    BOOST_CHECK_EXCEPTION(checkIntegerStrategies(
-                            modelerData("heuristic", "accurate", optimConfig(fastHeuristic))),
+    BOOST_CHECK_EXCEPTION(checkIntegerStrategies(modelerData(heuristic(HeuristicType::Accurate),
+                                                             optimConfig(fastHeuristic))),
                           std::exception,
                           containsMessage("Component 'G': heuristic 'accurate' is not declared in "
                                           "optim-config.yml for model 'lib.thermal'"));
@@ -448,8 +454,7 @@ BOOST_FIXTURE_TEST_CASE(heuristic_not_declared_for_the_model, IntegerStrategiesF
 
 BOOST_FIXTURE_TEST_CASE(model_without_any_heuristic, IntegerStrategiesFixture)
 {
-    const auto data = modelerData("heuristic",
-                                  "fast",
+    const auto data = modelerData(heuristic(HeuristicType::Fast),
                                   R"(models:
   - id: lib.thermal
     model-decomposition:
@@ -463,7 +468,7 @@ BOOST_FIXTURE_TEST_CASE(model_without_any_heuristic, IntegerStrategiesFixture)
 
 BOOST_FIXTURE_TEST_CASE(heuristics_are_incompatible_with_benders, IntegerStrategiesFixture)
 {
-    auto data = modelerData("heuristic", "fast", optimConfig(fastHeuristic));
+    auto data = modelerData(heuristic(HeuristicType::Fast), optimConfig(fastHeuristic));
     data.resolutionMode = ResolutionMode::BENDERS_DECOMPOSITION;
     BOOST_CHECK_EXCEPTION(checkIntegerStrategies(data),
                           std::exception,
@@ -473,8 +478,7 @@ BOOST_FIXTURE_TEST_CASE(heuristics_are_incompatible_with_benders, IntegerStrateg
 
 BOOST_FIXTURE_TEST_CASE(constant_input_given_a_time_series, IntegerStrategiesFixture)
 {
-    const auto data = modelerData("heuristic",
-                                  "fast",
+    const auto data = modelerData(heuristic(HeuristicType::Fast),
                                   optimConfig(fastHeuristic),
                                   Antares::LinearProblem::VariabilityType::VARYING_IN_TIME_ONLY);
     BOOST_CHECK_EXCEPTION(checkIntegerStrategies(data),

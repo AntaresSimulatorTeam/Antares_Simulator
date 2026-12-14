@@ -27,15 +27,23 @@ struct ParameterTypeAndValue
 
 /**
  * How the integer variables of a component are handled (system.yml, field "integer-strategy"):
- * - exact: the model is used as is (integer variables stay integer)
- * - relaxed: integer variables are linearly relaxed
- * - heuristic: integer variables are linearly relaxed, and a heuristic (heuristic_id: fast or
- *   accurate) adjusts the bounds of some variables between two optimisations
+ * - EXACT: the model is used as is (integer variables stay integer)
+ * - RELAXED: integer variables are linearly relaxed
+ * - HEURISTIC: integer variables are linearly relaxed, and a heuristic (fast or accurate) adjusts
+ *   the bounds of some variables between two optimisations
  */
+enum class IntegerStrategyKind
+{
+    EXACT,
+    RELAXED,
+    HEURISTIC
+};
+
 struct IntegerStrategy
 {
-    std::string id = "exact";
-    std::string heuristic_id;
+    IntegerStrategyKind kind = IntegerStrategyKind::EXACT;
+    /// The heuristic applied, used only when kind is HEURISTIC
+    std::optional<HeuristicType> heuristic;
 };
 
 /**
@@ -92,24 +100,19 @@ public:
         return data_.model;
     }
 
-    const IntegerStrategy& integerStrategy() const
-    {
-        return data_.integer_strategy;
-    }
-
     bool hasRelaxedIntegerVariables() const
     {
-        return data_.integer_strategy.id != "exact";
+        return data_.integer_strategy.kind != IntegerStrategyKind::EXACT;
     }
 
     /// The heuristic applied to the component, if its integer strategy is "heuristic"
     std::optional<HeuristicType> heuristicType() const
     {
-        if (data_.integer_strategy.id != "heuristic")
+        if (data_.integer_strategy.kind != IntegerStrategyKind::HEURISTIC)
         {
             return std::nullopt;
         }
-        return heuristicTypeFromString(data_.integer_strategy.heuristic_id);
+        return data_.integer_strategy.heuristic;
     }
 
     const std::map<std::string, ParameterTypeAndValue>& getParameterValues() const
@@ -183,7 +186,7 @@ class ComponentBuilder final
 public:
     ComponentBuilder& withId(std::string_view id);
     ComponentBuilder& withModel(const Model* model);
-    ComponentBuilder& withIntegerStrategy(std::string id, std::string heuristicId = "");
+    ComponentBuilder& withIntegerStrategy(IntegerStrategy integerStrategy);
     ComponentBuilder& withParameterValues(
       std::map<std::string, ParameterTypeAndValue> parameter_values);
     ComponentBuilder& withScenarioGroupId(const std::string& scenario_group_id);
