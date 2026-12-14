@@ -28,12 +28,14 @@ but `use leeway = yes` is ignored with a warning; remove the section from the st
 #### Modeler: time indices and sum bounds are validated
 
 In GEMS expressions, sum bounds, time-shift offsets and time indices used to be silently truncated to an integer, and
-absolute sum bounds and indices outside the optimization block used to wrap around. They are now checked, and a study
-that relied on them fails with an error naming the expression:
+absolute sum bounds outside the optimization block used to wrap around. They are now checked, and a study that relied
+on them fails with an error naming the expression:
 
-- An absolute sum bound or index outside the block `[0, size-1]` is rejected. For example, `sum(3 .. 6, p)` on a
-  5-step block used to cover the time steps 3, 4, 0 and 1; write the bound you mean, such as `sum(3 .. 4, p)`.
-  `x[N]` on an expression that is constant in time is now checked too, where it used to return the constant.
+- An absolute sum bound outside the block `[0, size-1]` is rejected. For example, `sum(3 .. 6, p)` on a 5-step block
+  used to cover the time steps 3, 4, 0 and 1; write the bound you mean, such as `sum(3 .. 4, p)`.
+- An absolute index `x[N]` outside the block was already an error when `x` varies in time. It is now also an error when
+  `x` is constant in time, where it used to return the constant whatever `N`. In `drop` mode, it no longer drops the
+  constraint instance: it is an error too.
 - A value that is not an integer is rejected rather than truncated. For example, `x[t - 3/2]` or `x[1.5]`.
 
 Relative bounds (`t + N`) still wrap cyclically. See the
