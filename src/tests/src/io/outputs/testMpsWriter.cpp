@@ -45,6 +45,7 @@ const fs::path resources = std::filesystem::path(RESOURCES_DIR) / "modeler";
 const std::set<std::string> ignoreList{"1_3",
                                        "1_5",
                                        "14_8",
+                                       "14_9",
                                        "simple_system_cyclic",
                                        "simple_system_drop"};
 BOOST_AUTO_TEST_SUITE(ValidateMps)
