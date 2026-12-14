@@ -38,11 +38,26 @@ These parameters are listed under the `[general]` section in the `.ini` file.
 
 
 #### horizon
-[//]: # (TODO: verify if required, remove default value)
-- **Expected value:** year (string)
-- **Required:** **yes**
+- **Expected value:** `YYYY`, or `YYYY-ZZZZ` with `ZZZZ = YYYY + 1` when [first-month-in-year](#first-month-in-year)
+  is not `january`
+- **Required:** only when simulation tables are written (`--output=simulation-tables` or `--output=all`) with
+  [simplex-range](#simplex-range) = `week`
 - **Default value:** empty string
-- **Usage:** the horizon of the study (static tag, not used in the calculations)
+- **Usage:** names the year J of the 1st of January inside the simulated period. It has no effect on the
+  results: it only dates the time steps of the simulation tables, in the Views calendar.
+  `YYYY` gives J = YYYY; `YYYY-ZZZZ` gives J = ZZZZ. The simulated year starts on the 1st of
+  [first-month-in-year](#first-month-in-year) of year J (`january`), or of year J - 1 (other months): for
+  instance, `july` and `2030` (or `2029-2030`) give a period from 2029-07-01 to 2030-06-30.
+
+> _**Note:**_
+> When simulation tables are written, the run stops at load if the calendar parameters contradict each other.
+> Every failure is reported, with the values of `horizon` that would fix it:
+> - `horizon` gives no year, or is a range while [first-month-in-year](#first-month-in-year) is `january`;
+> - the 1st of January of year J is not the day given by [january.1st](#january1st);
+> - [leapyear](#leapyear) does not match the year of the February inside the simulated period (J - 1 when
+>   [first-month-in-year](#first-month-in-year) is `february`, J otherwise).
+>
+> [first.weekday](#firstweekday) is not checked.
 
 ---
 

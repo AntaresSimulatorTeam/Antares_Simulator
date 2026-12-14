@@ -1,4 +1,6 @@
 set(SOURCES
+    calendar.cpp
+    include/antares/view-builder/calendar.h
     legacyToYaml.cpp
     generateSystemForView.cpp
     generateAreaViewConfig.cpp

@@ -19,6 +19,7 @@
 #include <antares/study/duplicates.h>
 #include <antares/study/header.h>
 #include <antares/sys/policy.h>
+#include <antares/view-builder/calendar.h>
 #include <antares/view-builder/viewBuilder.h>
 #include <antares/writer/writer_factory.h>
 #include "antares/antares/version.h"
@@ -356,6 +357,16 @@ void Application::postParametersChecks() const
     checkCO2CostColumnNumber(pStudy->areas);
 
     checkThermalRampingWithFastMode(*pParameters);
+
+    // The Views calendar dates the simulation tables: stop before any optimisation
+    // if the calendar parameters contradict each other.
+    if (pParameters->writeSimulationTable()
+        && pParameters->simplexOptimizationRange == Data::sorWeek)
+    {
+        const std::chrono::year_month_day today{
+          std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
+        ViewBuilder::calendarFirstDay(*pParameters, static_cast<int>(today.year()));
+    }
 }
 
 void Application::prepare(int argc, const char* argv[])

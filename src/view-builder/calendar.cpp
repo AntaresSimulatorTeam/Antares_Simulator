@@ -1,0 +1,164 @@
+// Copyright 2007-2026, RTE (https://www.rte-france.com)
+// SPDX-License-Identifier: MPL-2.0
+
+#include "antares/view-builder/calendar.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <optional>
+#include <vector>
+
+#include <antares/antares/fatal-error.h>
+#include <antares/date/date.h>
+#include <antares/study/parameters.h>
+#include <antares/utils/utils.h>
+
+using namespace std::chrono;
+
+namespace Antares::ViewBuilder
+{
+namespace
+{
+// Leap years and weekdays repeat every 28 years: a ±14 years window always holds a fix.
+constexpr int candidateWindow = 14;
+
+std::optional<int> parseYear(const std::string& text)
+{
+    if (text.size() != 4
+        || !std::ranges::all_of(text, [](unsigned char c) { return std::isdigit(c); })
+        || text == "0000")
+    {
+        return std::nullopt;
+    }
+    return std::stoi(text);
+}
+
+DayOfTheWeek weekdayOfFirstJanuary(int year)
+{
+    const weekday wd{sys_days{std::chrono::year{year} / January / 1}};
+    return static_cast<DayOfTheWeek>(wd.iso_encoding() - 1); // DayOfTheWeek: monday = 0
+}
+
+// Year of the February inside the simulated period.
+int februaryYear(int J, MonthName firstMonth)
+{
+    return firstMonth == february ? J - 1 : J;
+}
+
+int startYear(int J, MonthName firstMonth)
+{
+    return firstMonth == january ? J : J - 1;
+}
+
+bool weekdayMatches(int J, const Data::Parameters& p)
+{
+    return weekdayOfFirstJanuary(J) == p.dayOfThe1stJanuary;
+}
+
+bool leapYearMatches(int J, const Data::Parameters& p)
+{
+    return std::chrono::year{februaryYear(J, p.firstMonthInYear)}.is_leap() == p.leapYear;
+}
+
+std::string candidates(int referenceYear, const Data::Parameters& p)
+{
+    std::string list;
+    for (int J = referenceYear - candidateWindow; J <= referenceYear + candidateWindow; ++J)
+    {
+        if (weekdayMatches(J, p) && leapYearMatches(J, p))
+        {
+            list += (list.empty() ? "" : ", ") + std::to_string(J);
+        }
+    }
+    return list;
+}
+} // namespace
+
+sys_days calendarFirstDay(const Data::Parameters& parameters, int currentYear)
+{
+    const std::string horizon = stringTrim(parameters.horizon);
+    const MonthName firstMonth = parameters.firstMonthInYear;
+
+    std::optional<int> J;
+    int referenceYear = currentYear;
+    std::vector<std::string> failures;
+
+    const auto dash = horizon.find('-');
+    const auto first = parseYear(horizon.substr(0, dash));
+    if (dash == std::string::npos)
+    {
+        J = first;
+    }
+    else if (const auto second = parseYear(horizon.substr(dash + 1));
+             first && second && *second == *first + 1)
+    {
+        if (firstMonth == january)
+        {
+            referenceYear = *first;
+            failures.push_back("Calendar: 'horizon' = \"" + horizon
+                               + "\" is a range but first-month-in-year = january.");
+        }
+        else
+        {
+            J = second;
+        }
+    }
+
+    if (J)
+    {
+        referenceYear = *J;
+        if (!weekdayMatches(*J, parameters))
+        {
+            failures.push_back("Calendar: 1 January " + std::to_string(*J) + " is a "
+                               + Date::DayOfTheWeekToString(weekdayOfFirstJanuary(*J))
+                               + ", but january.1st = "
+                               + Date::DayOfTheWeekToString(parameters.dayOfThe1stJanuary) + ".");
+        }
+        if (!leapYearMatches(*J, parameters))
+        {
+            const int F = februaryYear(*J, firstMonth);
+            failures.push_back(
+              "Calendar: " + std::to_string(F) + " is " + (parameters.leapYear ? "not a" : "a")
+              + " leap year, but leapyear = " + (parameters.leapYear ? "true" : "false") + ".");
+        }
+    }
+    else if (failures.empty())
+    {
+        failures.push_back("Calendar: 'horizon' = \"" + horizon
+                           + "\" gives no year. Expected YYYY, or YYYY-(YYYY+1) when "
+                             "first-month-in-year is not january.");
+    }
+
+    if (!failures.empty())
+    {
+        const std::string fix = " Fix: set 'horizon' to one of "
+                                + candidates(referenceYear, parameters)
+                                + " (no effect on results), or update january.1st/leapyear.";
+        std::string message;
+        for (const auto& failure: failures)
+        {
+            message += (message.empty() ? "" : "\n") + failure + fix;
+        }
+        throw FatalError(message);
+    }
+
+    return sys_days{std::chrono::year{startYear(*J, firstMonth)}
+                    / month{static_cast<unsigned>(firstMonth) + 1} / 1};
+}
+
+std::string calendarDate(sys_days firstDay, unsigned hour)
+{
+    const year_month_day date{firstDay + days{hour / 24}};
+    char buffer[32];
+    std::snprintf(buffer,
+                  sizeof(buffer),
+                  "%04d-%02u-%02u %02u:00:00",
+                  static_cast<int>(date.year()),
+                  static_cast<unsigned>(date.month()),
+                  static_cast<unsigned>(date.day()),
+                  hour % 24);
+    return buffer;
+}
+
+} // namespace Antares::ViewBuilder
