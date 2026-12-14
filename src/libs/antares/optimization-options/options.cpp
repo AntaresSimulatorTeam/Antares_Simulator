@@ -3,8 +3,19 @@
 
 #include "antares/optimization-options/options.h"
 
+#include "antares/optimization-options/extract_QP_params.h"
+
+using namespace operations_research::math_opt;
+
 namespace Antares::Optimization
 {
+static const std::string noParameter = SolveParameters{}.Proto().SerializeAsString();
+
+bool QuadraticOptimOptions::hasSolverParameters() const
+{
+    return solverParameters.Proto().SerializeAsString() != noParameter;
+}
+
 void OptimizationOptions::initializeWith(const CmdLineOptimOptions& cmdLineOptimOptions)
 {
     // Do solvers log their own messaqes
@@ -37,6 +48,7 @@ void OptimizationOptions::initializeWith(const CmdLineOptimOptions& cmdLineOptim
     }
 
     // Quadratic solver parameters
-    quadraticOptimOptions.solverParameters = cmdLineOptimOptions.quadraticSolverParameters;
+    quadraticOptimOptions.solverParameters = extractQPparams(
+      cmdLineOptimOptions.quadraticSolverParameters);
 }
 } // namespace Antares::Optimization

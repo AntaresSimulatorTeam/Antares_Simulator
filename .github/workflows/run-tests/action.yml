@@ -22,7 +22,7 @@ runs:
     run: |
            cd resources/batches
            curl -Ls -o batch.zip https://github.com/AntaresSimulatorTeam/SimTest/releases/download/${{ inputs.simtest-tag }}/${{ inputs.batch-name }}-${{ inputs.os }}.zip
-           unzip -q batch.zip
+           pwsh -NoProfile -Command "Expand-Archive -Path batch.zip -DestinationPath . -Force"
            rm batch.zip
 
   - name: Run tests
