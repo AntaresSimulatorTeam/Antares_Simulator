@@ -276,6 +276,89 @@ BOOST_AUTO_TEST_CASE(simple_qp_with_text_proto_parameters)
     checkPrimalSolution({0.25});
 }
 
+BOOST_AUTO_TEST_CASE(oversized_constraint_result_buffers)
+{
+    addVar("x", 0, 1, -0.5, 1);
+    addConstr("c1", 0.5, std::numeric_limits<double>::infinity(), {0}, {1});
+    prepareProblem();
+
+    // CSR allocates an upper bound, then skips binding constraints outside the perimeter.
+    double unusedDual = 42;
+    problemeAResoudre.CoutsMarginauxDesContraintes.resize(3, 42);
+    problemeAResoudre.AdresseOuPlacerLaValeurDesCoutsMarginaux.push_back(&unusedDual);
+    problemeAResoudre.AdresseOuPlacerLaValeurDesCoutsMarginaux.push_back(nullptr);
+
+    SolveQuadraticProblemWithOrtools(options,
+                                     &problemeAResoudre,
+                                     makeArgsForAdequacyPatch(options));
+
+    BOOST_REQUIRE_EQUAL(OUI_PI, problemeAResoudre.ExistenceDUneSolution);
+    checkPrimalSolution({0.5});
+    checkReducedCosts({0});
+    const std::vector<double> expectedDuals{0.5, 42, 42};
+    BOOST_TEST(problemeAResoudre.CoutsMarginauxDesContraintes == expectedDuals,
+               boost::test_tools::tolerance(tolerance) << boost::test_tools::per_element());
+    BOOST_TEST(duals[0] == 0.5, boost::test_tools::tolerance(tolerance));
+    BOOST_CHECK_EQUAL(unusedDual, 42);
+}
+
+BOOST_AUTO_TEST_CASE(oversized_variable_result_buffers)
+{
+    addVar("x", 0, 1, -0.5, 1);
+    prepareProblem();
+
+    double unusedPrimal = 42;
+    double unusedReducedCost = 42;
+    problemeAResoudre.X.resize(2, 42);
+    problemeAResoudre.CoutsReduits.resize(2, 42);
+    problemeAResoudre.AdresseOuPlacerLaValeurDesVariablesOptimisees.push_back(&unusedPrimal);
+    problemeAResoudre.AdresseOuPlacerLaValeurDesCoutsReduits.push_back(&unusedReducedCost);
+
+    SolveQuadraticProblemWithOrtools(options,
+                                     &problemeAResoudre,
+                                     makeArgsForAdequacyPatch(options));
+
+    BOOST_REQUIRE_EQUAL(OUI_PI, problemeAResoudre.ExistenceDUneSolution);
+    const std::vector<double> expectedPrimals{0.25, 42};
+    const std::vector<double> expectedReducedCosts{0, 42};
+    BOOST_TEST(problemeAResoudre.X == expectedPrimals,
+               boost::test_tools::tolerance(tolerance) << boost::test_tools::per_element());
+    BOOST_TEST(problemeAResoudre.CoutsReduits == expectedReducedCosts,
+               boost::test_tools::tolerance(tolerance) << boost::test_tools::per_element());
+    BOOST_TEST(primals[0] == 0.25, boost::test_tools::tolerance(tolerance));
+    BOOST_TEST(reducedCosts[0] == 0, boost::test_tools::tolerance(tolerance));
+    BOOST_CHECK_EQUAL(unusedPrimal, 42);
+    BOOST_CHECK_EQUAL(unusedReducedCost, 42);
+}
+
+BOOST_AUTO_TEST_CASE(undersized_value_result_buffer_is_rejected)
+{
+    addVar("x", 0, 1, -0.5, 1);
+    prepareProblem();
+    problemeAResoudre.X.clear();
+
+    BOOST_CHECK_EXCEPTION(SolveQuadraticProblemWithOrtools(options,
+                                                           &problemeAResoudre,
+                                                           makeArgsForAdequacyPatch(options)),
+                          std::invalid_argument,
+                          containsMessage(
+                            "Expected destination to be at least as large as origin"));
+}
+
+BOOST_AUTO_TEST_CASE(undersized_pointer_result_buffer_is_rejected)
+{
+    addVar("x", 0, 1, -0.5, 1);
+    prepareProblem();
+    problemeAResoudre.AdresseOuPlacerLaValeurDesVariablesOptimisees.clear();
+
+    BOOST_CHECK_EXCEPTION(SolveQuadraticProblemWithOrtools(options,
+                                                           &problemeAResoudre,
+                                                           makeArgsForAdequacyPatch(options)),
+                          std::invalid_argument,
+                          containsMessage(
+                            "Expected destination to be at least as large as origin"));
+}
+
 class CaptureStdout
 {
 public:

@@ -151,11 +151,11 @@ void BuildConstraints(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre, Model& mod
 
 void FillWithValues(std::vector<double>& destination, const std::vector<double>& origin)
 {
-    if (destination.size() != origin.size())
+    if (destination.size() < origin.size())
     {
-        throw std::invalid_argument("Expected destination and origin to have the same size");
+        throw std::invalid_argument("Expected destination to be at least as large as origin");
     }
-    for (unsigned i = 0; i < destination.size(); ++i)
+    for (unsigned i = 0; i < origin.size(); ++i)
     {
         destination[i] = origin[i];
     }
@@ -163,11 +163,11 @@ void FillWithValues(std::vector<double>& destination, const std::vector<double>&
 
 void FillWithValues(std::vector<double*>& destination, const std::vector<double>& origin)
 {
-    if (destination.size() != origin.size())
+    if (destination.size() < origin.size())
     {
-        throw std::invalid_argument("Expected destination and origin to have the same size");
+        throw std::invalid_argument("Expected destination to be at least as large as origin");
     }
-    for (unsigned i = 0; i < destination.size(); ++i)
+    for (unsigned i = 0; i < origin.size(); ++i)
     {
         double* pt = destination[i];
         if (pt)
@@ -231,6 +231,7 @@ void ProcessSolveResult(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
                 duals.emplace_back(
                   resultStatus.value().dual_values().at(model.linear_constraint(i)));
             }
+            // CSR can allocate more constraints than it ultimately builds.
             FillWithValues(ProblemeAResoudre->CoutsMarginauxDesContraintes, duals);
             FillWithValues(ProblemeAResoudre->AdresseOuPlacerLaValeurDesCoutsMarginaux, duals);
         }
