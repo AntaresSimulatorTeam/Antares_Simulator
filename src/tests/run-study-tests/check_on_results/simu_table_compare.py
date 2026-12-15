@@ -23,7 +23,10 @@ def check_row_size(row: list[str]):
                          f"got {len(row)}")
 
 
-def retrieve_value(row: list[str]):
+def retrieve_value(row: list[str]) -> Decimal | None:
+    if row[6] == "None":
+        return None
+
     try:
         value = Decimal(row[6])
     except InvalidOperation as exc:
@@ -77,7 +80,12 @@ def compare_table_files(reference_file, simulation_file):
 
         simulation_value = map_rows_to_values[ref_all_but_value]
 
-        check(abs(simulation_value - ref_value) <= RELATIVE_TOLERANCE * abs(ref_value),
+        if simulation_value is None or ref_value is None:
+            values_match = simulation_value is None and ref_value is None
+        else:
+            values_match = abs(simulation_value - ref_value) <= RELATIVE_TOLERANCE * abs(ref_value)
+
+        check(values_match,
             f"Value mismatch for row {ref_all_but_value}: expected {ref_value}, got {simulation_value}")
 
 
