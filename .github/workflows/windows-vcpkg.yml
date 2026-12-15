@@ -67,7 +67,7 @@ jobs:
         ccacheVersion=4.11.3
         ccacheFile=ccache-$ccacheVersion-windows-x86_64
         curl -L -o ccache.zip https://github.com/ccache/ccache/releases/download/v$ccacheVersion/$ccacheFile.zip
-        unzip ccache.zip
+        pwsh -NoProfile -Command "Expand-Archive -Path ccache.zip -DestinationPath . -Force"
         rm ccache.zip
         mv $ccacheFile ccache
         cp ccache/ccache.exe ccache/cl.exe

@@ -9,6 +9,9 @@
 - **`src/tests/`** - Test suites (Boost.Test + pytest)
 - **`docs/`** - Documentation source
 
+For solver data flow and the state held on `PROBLEME_HEBDO`, see
+[architecture.md](architecture.md).
+
 ## Additional Resources
 
 See [developer-guide](../../docs/developer-guide/) for detailed documentation:

@@ -16,6 +16,7 @@
 #include "antares/solver/optimisation/HebdoAreaPriceProvider.h"
 #include "antares/solver/optimisation/LegacyNameMapper.h"
 #include "antares/solver/optimisation/LegacySimulationTableSnapshot.h"
+#include "antares/solver/optimisation/LinkCapacityFiller.h"
 #include "antares/solver/optimisation/opt_fonctions.h"
 #include "antares/solver/optimisation/ortools_wrapper.h"
 #include "antares/solver/optimisation/simplex/InfeasibilityAnalyzer.h"
@@ -24,7 +25,6 @@
 #include "antares/solver/utils/filename.h"
 #include "antares/solver/utils/mps_utils.h"
 
-using Antares::Constants::nbHoursInAWeek;
 using Antares::LinearProblem::BendersDecomposition;
 using Antares::LinearProblem::OptimEntityContainer;
 using Antares::LinearProblem::Api::FillContext;
@@ -32,7 +32,7 @@ using Antares::Optimization::HebdoAreaPriceProvider;
 using Antares::Optimization::LegacyNameMapper;
 using Antares::Optimization::LegacyOrtoolsLinearProblem;
 
-using Antares::Optimization::SingleOptimOptions;
+using Antares::Optimization::LinearOptimOptions;
 using Antares::Solver::IResultWriter;
 using MPSolver = operations_research::MPSolver;
 using SimulationTable = IO::Outputs::SimulationTable;
@@ -56,7 +56,7 @@ namespace Antares::Solver::Optimization::Simplex
 {
 
 SimplexOrchestrator::SimplexOrchestrator(
-  SingleOptimOptions options,
+  LinearOptimOptions options,
   PROBLEME_HEBDO& problemeHebdo,
   int NumIntervalle,
   int optimizationNumber,
@@ -86,6 +86,8 @@ SimplexResult SimplexOrchestrator::solve()
     const bool isMip = problemeHebdo_.OptimisationAvecVariablesEntieres;
 
     // Step 1: Create LP problem
+    // Its constraint pointers target the problem about to be replaced
+    problemeHebdo_.linkCapacityConstraints.clear();
     ortoolsProblem_ = std::make_shared<LegacyOrtoolsLinearProblem>(isMip, options_.solverName);
     // Heap-allocated so it can outlive this call: a post-process simulation
     // table re-emits the modeler rows through it, long after the solve.
@@ -125,6 +127,11 @@ SimplexResult SimplexOrchestrator::solve()
                 .objectiveValue = 0,
                 .success = false};
     }
+
+    // Before the simulation table and applyResults, which read the legacy link structures
+    Antares::Optimization::applyLinkCapacityResults(problemeHebdo_,
+                                                    *ortoolsProblem_,
+                                                    NumIntervalle_);
 
     // Success path: fill simulation table
     if (simulationTable_)
@@ -196,22 +203,8 @@ void SimplexOrchestrator::exportMps()
 void SimplexOrchestrator::fillSimulationTable()
 {
     measure_.reset();
-    IO::Outputs::TimeConversionMode timeConversionMode
-      = problemeHebdo_.OptimisationAuPasHebdomadaire ? IO::Outputs::TimeConversionMode::WeeklyBlocks
-                                                     : IO::Outputs::TimeConversionMode::DailyBlocks;
-
-    // Compute the current block index (weekly blocks if optimization is weekly,
-    // daily blocks otherwise).
-    unsigned currentBlock;
-    const unsigned heure = static_cast<unsigned>(problemeHebdo_.HeureDansLAnnee);
-    if (problemeHebdo_.OptimisationAuPasHebdomadaire)
-    {
-        currentBlock = heure / nbHoursInAWeek;
-    }
-    else
-    {
-        currentBlock = heure / HOURS_PER_DAY + static_cast<unsigned>(NumIntervalle_);
-    }
+    const auto blockOrigin = Antares::Optimization::LegacyBlockOrigin(problemeHebdo_,
+                                                                      NumIntervalle_);
 
     if (problemeHebdo_.modelerData)
     {
@@ -222,8 +215,7 @@ void SimplexOrchestrator::fillSimulationTable()
                                          *problemeHebdo_.modelerData,
                                          *optimEntityContainer_,
                                          *fillCtx_,
-                                         currentBlock,
-                                         timeConversionMode,
+                                         blockOrigin,
                                          true,
                                          &areaPriceProvider);
     }
@@ -236,7 +228,7 @@ void SimplexOrchestrator::fillSimulationTable()
       {ProblemeAResoudre->X, ProblemeAResoudre->CoutsMarginauxDesContraintes},
       *fillCtx_,
       legacyNameMapper,
-      currentBlock,
+      blockOrigin,
       inactiveComponents_);
 
     measure_.tick();

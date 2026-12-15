@@ -13,14 +13,14 @@ using namespace Antares::Data;
 using namespace IO::Outputs;
 
 using Optimization::OptimizationOptions;
-using Optimization::SingleOptimOptions;
+using Optimization::QuadraticOptimOptions;
 
 bool OPT_PilotageOptimisationLineaire(const OptimizationOptions&,
                                       PROBLEME_HEBDO*,
                                       Solver::IResultWriter&,
                                       Solver::Simulation::ISimulationObserver&,
                                       OptimisationsSimulationTable* simulationTables);
-bool OPT_PilotageOptimisationQuadratique(const SingleOptimOptions&, PROBLEME_HEBDO*);
+bool OPT_PilotageOptimisationQuadratique(const QuadraticOptimOptions&, PROBLEME_HEBDO*);
 
 void OPT_OptimisationHebdomadaireLineaire(
   const OptimizationOptions& options,
