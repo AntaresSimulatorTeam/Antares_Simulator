@@ -3,13 +3,14 @@
 
 #pragma once
 
-#include <algorithm>
 #include <array>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace Antares::ModelerStudy::SystemModel
@@ -83,30 +84,52 @@ struct HeuristicOutput
     HeuristicOutputTarget target;
 };
 
-struct HeuristicDefinition
+/// Model elements bound to the fixed schema of the fast heuristic
+struct FastHeuristic
 {
-    HeuristicType type;
-    std::vector<HeuristicInput> inputs;
-    std::vector<HeuristicOutput> outputs;
+    HeuristicInput generationPower;
+    HeuristicInput clusterMaxGeneration;
+    HeuristicInput minPowerPerUnit;
+    HeuristicInput maxPowerPerUnit;
+    HeuristicInput minUpDuration;
+    HeuristicInput minDownDuration;
+    HeuristicOutput minimumGenerationPower;
+
+    std::array<std::reference_wrapper<const HeuristicInput>, 6> inputs() const
+    {
+        return {generationPower,
+                clusterMaxGeneration,
+                minPowerPerUnit,
+                maxPowerPerUnit,
+                minUpDuration,
+                minDownDuration};
+    }
 };
+
+/// Model elements bound to the fixed schema of the accurate heuristic
+struct AccurateHeuristic
+{
+    HeuristicInput numUnitsOnOpt;
+    HeuristicInput numUnitsMax;
+    HeuristicInput minUpDuration;
+    HeuristicInput minDownDuration;
+    HeuristicOutput minimumNumUnitsOn;
+
+    std::array<std::reference_wrapper<const HeuristicInput>, 4> inputs() const
+    {
+        return {numUnitsOnOpt, numUnitsMax, minUpDuration, minDownDuration};
+    }
+};
+
+using HeuristicDefinition = std::variant<FastHeuristic, AccurateHeuristic>;
 
 /// Heuristics declared in optim-config.yml, by model id (format: libraryId.modelId)
 using HeuristicsByModel = std::map<std::string, std::vector<HeuristicDefinition>>;
 
-/// The input of a heuristic bound to a heuristic element, nullptr if there is none
-inline const HeuristicInput* heuristicInput(const HeuristicDefinition& heuristic,
-                                            HeuristicElement element)
+inline HeuristicType typeOf(const HeuristicDefinition& heuristic)
 {
-    auto it = std::ranges::find(heuristic.inputs, element, &HeuristicInput::element);
-    return it == heuristic.inputs.end() ? nullptr : &*it;
-}
-
-/// The output of a heuristic bound to a heuristic element, nullptr if there is none
-inline const HeuristicOutput* heuristicOutput(const HeuristicDefinition& heuristic,
-                                              HeuristicElement element)
-{
-    auto it = std::ranges::find(heuristic.outputs, element, &HeuristicOutput::element);
-    return it == heuristic.outputs.end() ? nullptr : &*it;
+    return std::holds_alternative<FastHeuristic>(heuristic) ? HeuristicType::Fast
+                                                            : HeuristicType::Accurate;
 }
 
 inline std::optional<HeuristicType> heuristicTypeFromString(const std::string& value)

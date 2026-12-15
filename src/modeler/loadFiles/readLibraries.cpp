@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <fmt/format.h>
+#include <map>
 #include <string>
 #include <yaml-cpp/yaml.h>
 
@@ -390,12 +391,10 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
     const auto errorPrefix = fmt::format("optim-config.yml: model '{}', heuristic '{}': ",
                                          fullModelId,
                                          ymlHeuristic.id);
-    SystemModel::HeuristicDefinition heuristic{.type = convertHeuristicType(ymlHeuristic.id,
-                                                                            errorPrefix),
-                                               .inputs = {},
-                                               .outputs = {}};
+    const auto type = convertHeuristicType(ymlHeuristic.id, errorPrefix);
 
-    const auto expectedInputs = SystemModel::mandatoryInputs(heuristic.type);
+    std::map<SystemModel::HeuristicElement, SystemModel::HeuristicInput> inputs;
+    const auto expectedInputs = SystemModel::mandatoryInputs(type);
     for (const auto& ymlInput: ymlHeuristic.inputs)
     {
         const auto element = convertHeuristicElement(ymlInput.heuristic_element, errorPrefix);
@@ -404,7 +403,7 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
             throw Error::InvalidArgumentError(errorPrefix + "'" + SystemModel::toString(element)
                                               + "' is not an input of this heuristic");
         }
-        if (heuristicInput(heuristic, element))
+        if (inputs.contains(element))
         {
             throw Error::InvalidArgumentError(errorPrefix + "input '"
                                               + SystemModel::toString(element)
@@ -417,10 +416,14 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
                                      ymlInput.id,
                                      source == SystemModel::HeuristicInputSource::Parameter);
         checkInputBoundIsDefined(model, errorPrefix, element, ymlInput.id, source);
-        heuristic.inputs.push_back({.element = element, .id = ymlInput.id, .source = source});
+        inputs.try_emplace(element,
+                           SystemModel::HeuristicInput{.element = element,
+                                                       .id = ymlInput.id,
+                                                       .source = source});
     }
 
-    const auto expectedOutputs = SystemModel::mandatoryOutputs(heuristic.type);
+    std::map<SystemModel::HeuristicElement, SystemModel::HeuristicOutput> outputs;
+    const auto expectedOutputs = SystemModel::mandatoryOutputs(type);
     for (const auto& ymlOutput: ymlHeuristic.outputs)
     {
         const auto element = convertHeuristicElement(ymlOutput.heuristic_element, errorPrefix);
@@ -429,22 +432,23 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
             throw Error::InvalidArgumentError(errorPrefix + "'" + SystemModel::toString(element)
                                               + "' is not an output of this heuristic");
         }
-        if (heuristicOutput(heuristic, element))
+        if (outputs.contains(element))
         {
             throw Error::InvalidArgumentError(errorPrefix + "output '"
                                               + SystemModel::toString(element)
                                               + "' is defined several times");
         }
         checkHeuristicElementBinding(model, errorPrefix, element, ymlOutput.id, false);
-        heuristic.outputs.push_back(
-          {.element = element,
-           .id = ymlOutput.id,
-           .target = convertHeuristicOutputTarget(ymlOutput.type, errorPrefix)});
+        outputs.try_emplace(element,
+                            SystemModel::HeuristicOutput{
+                              .element = element,
+                              .id = ymlOutput.id,
+                              .target = convertHeuristicOutputTarget(ymlOutput.type, errorPrefix)});
     }
 
     for (const auto element: expectedInputs)
     {
-        if (!heuristicInput(heuristic, element))
+        if (!inputs.contains(element))
         {
             throw Error::InvalidArgumentError(errorPrefix + "missing input '"
                                               + SystemModel::toString(element) + "'");
@@ -452,13 +456,30 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
     }
     for (const auto element: expectedOutputs)
     {
-        if (!heuristicOutput(heuristic, element))
+        if (!outputs.contains(element))
         {
             throw Error::InvalidArgumentError(errorPrefix + "missing output '"
                                               + SystemModel::toString(element) + "'");
         }
     }
-    return heuristic;
+
+    using enum SystemModel::HeuristicElement;
+    if (type == SystemModel::HeuristicType::Fast)
+    {
+        return SystemModel::FastHeuristic{.generationPower = inputs.at(GenerationPower),
+                                          .clusterMaxGeneration = inputs.at(ClusterMaxGeneration),
+                                          .minPowerPerUnit = inputs.at(MinPowerPerUnit),
+                                          .maxPowerPerUnit = inputs.at(MaxPowerPerUnit),
+                                          .minUpDuration = inputs.at(MinUpDuration),
+                                          .minDownDuration = inputs.at(MinDownDuration),
+                                          .minimumGenerationPower = outputs.at(
+                                            MinimumGenerationPower)};
+    }
+    return SystemModel::AccurateHeuristic{.numUnitsOnOpt = inputs.at(NumUnitsOnOpt),
+                                          .numUnitsMax = inputs.at(NumUnitsMax),
+                                          .minUpDuration = inputs.at(MinUpDuration),
+                                          .minDownDuration = inputs.at(MinDownDuration),
+                                          .minimumNumUnitsOn = outputs.at(MinimumNumUnitsOn)};
 }
 
 /// Converts the heuristics of optim-config.yml and checks them against the models they refer to
@@ -477,10 +498,9 @@ SystemModel::HeuristicsByModel convertHeuristics(const OptimConfig& ymlOptimConf
         for (const auto& ymlHeuristic: optimConfigModel.heuristics)
         {
             auto heuristic = convertHeuristic(ymlHeuristic, model, optimConfigModel.id);
-            if (std::ranges::find(heuristics,
-                                  heuristic.type,
-                                  &SystemModel::HeuristicDefinition::type)
-                != heuristics.end())
+            if (std::ranges::any_of(heuristics,
+                                    [&heuristic](const auto& other)
+                                    { return typeOf(other) == typeOf(heuristic); }))
             {
                 throw Error::InvalidArgumentError(
                   fmt::format("optim-config.yml: model '{}': heuristic '{}' is defined several "

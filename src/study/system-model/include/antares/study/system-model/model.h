@@ -102,7 +102,7 @@ public:
     {
         for (const auto& heuristic: heuristics_)
         {
-            if (heuristic.type == type)
+            if (typeOf(heuristic) == type)
             {
                 return &heuristic;
             }

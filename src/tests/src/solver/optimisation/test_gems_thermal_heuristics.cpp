@@ -106,32 +106,32 @@ std::string component(const std::string& id, const std::string& heuristicId)
 // G: heuristic fast, H: heuristic accurate. The inputs use every kind of source (variable
 // solution, lower and upper bounds of time-dependent and constant variables, constant,
 // time-dependent and scenario-dependent parameters).
-HeuristicDefinition fastHeuristic()
+FastHeuristic fastHeuristic()
 {
     using enum HeuristicElement;
     using enum HeuristicInputSource;
-    return {.type = HeuristicType::Fast,
-            .inputs = {{GenerationPower, "generation", VariableSolution},
-                       {ClusterMaxGeneration, "p_max_cluster", Parameter},
-                       {MinPowerPerUnit, "p_min_unit", Parameter},
-                       {MaxPowerPerUnit, "p_max_unit", Parameter},
-                       {MinUpDuration, "invested", VariableUpperBound},
-                       {MinDownDuration, "d_min_down", Parameter}},
-            .outputs = {
-              {MinimumGenerationPower, "generation", HeuristicOutputTarget::VariableLowerBound}}};
+    return {.generationPower = {GenerationPower, "generation", VariableSolution},
+            .clusterMaxGeneration = {ClusterMaxGeneration, "p_max_cluster", Parameter},
+            .minPowerPerUnit = {MinPowerPerUnit, "p_min_unit", Parameter},
+            .maxPowerPerUnit = {MaxPowerPerUnit, "p_max_unit", Parameter},
+            .minUpDuration = {MinUpDuration, "invested", VariableUpperBound},
+            .minDownDuration = {MinDownDuration, "d_min_down", Parameter},
+            .minimumGenerationPower = {MinimumGenerationPower,
+                                       "generation",
+                                       HeuristicOutputTarget::VariableLowerBound}};
 }
 
-HeuristicDefinition accurateHeuristic()
+AccurateHeuristic accurateHeuristic()
 {
     using enum HeuristicElement;
     using enum HeuristicInputSource;
-    return {.type = HeuristicType::Accurate,
-            .inputs = {{NumUnitsOnOpt, "nb_units_on", VariableSolution},
-                       {NumUnitsMax, "nb_units_on", VariableLowerBound},
-                       {MinUpDuration, "invested", VariableSolution},
-                       {MinDownDuration, "d_min_down_scenario", Parameter}},
-            .outputs = {
-              {MinimumNumUnitsOn, "nb_units_on", HeuristicOutputTarget::VariableUpperBound}}};
+    return {.numUnitsOnOpt = {NumUnitsOnOpt, "nb_units_on", VariableSolution},
+            .numUnitsMax = {NumUnitsMax, "nb_units_on", VariableLowerBound},
+            .minUpDuration = {MinUpDuration, "invested", VariableSolution},
+            .minDownDuration = {MinDownDuration, "d_min_down_scenario", Parameter},
+            .minimumNumUnitsOn = {MinimumNumUnitsOn,
+                                  "nb_units_on",
+                                  HeuristicOutputTarget::VariableUpperBound}};
 }
 
 /// Hybrid-like setup: a 4 time step problem holding the GEMS components G and H, solved as a
@@ -292,9 +292,9 @@ BOOST_AUTO_TEST_CASE(missing_first_optimisation_values)
 BOOST_AUTO_TEST_CASE(fast_does_nothing_without_minimum_power)
 {
     auto heuristic = fastHeuristic();
-    heuristic.inputs[2] = {HeuristicElement::MinPowerPerUnit,
-                           "invested",
-                           HeuristicInputSource::VariableLowerBound}; // = 0
+    heuristic.minPowerPerUnit = {HeuristicElement::MinPowerPerUnit,
+                                 "invested",
+                                 HeuristicInputSource::VariableLowerBound}; // = 0
     setHeuristics({heuristic, accurateHeuristic()});
 
     solveFirstOptimisation();
@@ -308,7 +308,7 @@ BOOST_AUTO_TEST_CASE(fast_does_nothing_without_minimum_power)
 BOOST_AUTO_TEST_CASE(unknown_input_variable)
 {
     auto heuristic = fastHeuristic();
-    heuristic.inputs[0].id = "unknown";
+    heuristic.generationPower.id = "unknown";
     setHeuristics({heuristic, accurateHeuristic()});
 
     solveFirstOptimisation();

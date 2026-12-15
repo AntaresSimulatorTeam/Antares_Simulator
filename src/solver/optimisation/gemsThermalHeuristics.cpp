@@ -8,6 +8,7 @@
 #include <fmt/format.h>
 #include <span>
 #include <stdexcept>
+#include <variant>
 
 #include <antares/logs/logs.h>
 #include <antares/modeler-optimisation-container/EvaluationContext.h>
@@ -138,26 +139,21 @@ void setOutput(GemsHeuristicsState& state,
 }
 
 /// Legacy OPT_CalculerLesPminThermiquesEnFonctionDeMUTetMDT, applied to a GEMS component
-void runFastHeuristic(GemsHeuristicsState& state,
-                      const Solver::ModelerData& modelerData,
-                      const Component& component,
-                      const HeuristicDefinition& heuristic,
-                      unsigned year)
+void runHeuristic(GemsHeuristicsState& state,
+                  const Solver::ModelerData& modelerData,
+                  const Component& component,
+                  const FastHeuristic& heuristic,
+                  unsigned year)
 {
-    auto input = [&state, &modelerData, &component, &heuristic, year](HeuristicElement element) {
-        return inputValues(state,
-                           modelerData,
-                           component,
-                           *heuristicInput(heuristic, element),
-                           year);
-    };
+    auto input = [&state, &modelerData, &component, year](const HeuristicInput& binding)
+    { return inputValues(state, modelerData, component, binding, year); };
 
-    const auto production = input(HeuristicElement::GenerationPower);
-    const auto clusterMaxGeneration = input(HeuristicElement::ClusterMaxGeneration);
-    const double minPowerPerUnit = input(HeuristicElement::MinPowerPerUnit).at(0);
-    const double maxPowerPerUnit = input(HeuristicElement::MaxPowerPerUnit).at(0);
-    const double minUpDownDuration = std::max(input(HeuristicElement::MinUpDuration).at(0),
-                                              input(HeuristicElement::MinDownDuration).at(0));
+    const auto production = input(heuristic.generationPower);
+    const auto clusterMaxGeneration = input(heuristic.clusterMaxGeneration);
+    const double minPowerPerUnit = input(heuristic.minPowerPerUnit).at(0);
+    const double maxPowerPerUnit = input(heuristic.maxPowerPerUnit).at(0);
+    const double minUpDownDuration = std::max(input(heuristic.minUpDuration).at(0),
+                                              input(heuristic.minDownDuration).at(0));
 
     if (std::fabs(minPowerPerUnit) < ZERO_PMIN)
     {
@@ -187,34 +183,25 @@ void runFastHeuristic(GemsHeuristicsState& state,
         minimumGeneration[t] = std::min(minPowerPerUnit * numberOfUnits[t],
                                         clusterMaxGeneration[t]);
     }
-    setOutput(state,
-              component,
-              *heuristicOutput(heuristic, HeuristicElement::MinimumGenerationPower),
-              std::move(minimumGeneration));
+    setOutput(state, component, heuristic.minimumGenerationPower, std::move(minimumGeneration));
 }
 
 /// Legacy OPT_AjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage, applied to a GEMS component.
 /// The variables of the component are always relaxed, so the auxiliary linear problem is always
 /// solved.
-void runAccurateHeuristic(GemsHeuristicsState& state,
-                          const Solver::ModelerData& modelerData,
-                          const Component& component,
-                          const HeuristicDefinition& heuristic,
-                          unsigned year)
+void runHeuristic(GemsHeuristicsState& state,
+                  const Solver::ModelerData& modelerData,
+                  const Component& component,
+                  const AccurateHeuristic& heuristic,
+                  unsigned year)
 {
-    auto input = [&state, &modelerData, &component, &heuristic, year](HeuristicElement element) {
-        return inputValues(state,
-                           modelerData,
-                           component,
-                           *heuristicInput(heuristic, element),
-                           year);
-    };
+    auto input = [&state, &modelerData, &component, year](const HeuristicInput& binding)
+    { return inputValues(state, modelerData, component, binding, year); };
 
-    const auto numUnitsOn = input(HeuristicElement::NumUnitsOnOpt);
-    const auto numUnitsMax = input(HeuristicElement::NumUnitsMax);
-    const int minUpDuration = toDuration(input(HeuristicElement::MinUpDuration).at(0),
-                                         state.nbTimeSteps);
-    const int minDownDuration = toDuration(input(HeuristicElement::MinDownDuration).at(0),
+    const auto numUnitsOn = input(heuristic.numUnitsOnOpt);
+    const auto numUnitsMax = input(heuristic.numUnitsMax);
+    const int minUpDuration = toDuration(input(heuristic.minUpDuration).at(0), state.nbTimeSteps);
+    const int minDownDuration = toDuration(input(heuristic.minDownDuration).at(0),
                                            state.nbTimeSteps);
 
     std::vector<int> minNumUnits(state.nbTimeSteps);
@@ -234,8 +221,47 @@ void runAccurateHeuristic(GemsHeuristicsState& state,
 
     setOutput(state,
               component,
-              *heuristicOutput(heuristic, HeuristicElement::MinimumNumUnitsOn),
+              heuristic.minimumNumUnitsOn,
               std::vector<double>(minNumUnits.begin(), minNumUnits.end()));
+}
+
+/// Stores the values of a variable used as heuristic input, read after the first optimisation
+void captureInput(GemsHeuristicsState& state,
+                  const LinearProblem::OptimEntityContainer& optimEntityContainer,
+                  const LinearProblem::Api::FillContext& fillContext,
+                  const Component& component,
+                  const HeuristicInput& input)
+{
+    auto* values = capturedValues(state, input.source);
+    if (!values)
+    {
+        return;
+    }
+    const auto index = variableIndex(component, input.id);
+    const bool timeDependent = component.getModel()->Variables()[index].isTimeDependent();
+    const std::size_t nbVariables = timeDependent ? fillContext.getLocalNumberOfTimeSteps() : 1;
+    const auto variables = optimEntityContainer.getComponentVariable(component, index, nbVariables);
+
+    auto& weekValues = (*values)[{component.Id(), input.id}];
+    weekValues.resize(state.nbTimeSteps, 0.);
+    if (!timeDependent)
+    {
+        std::ranges::fill(weekValues, readVariable(*variables[0], input.source));
+        return;
+    }
+    for (std::size_t t = 0; t < nbVariables; ++t)
+    {
+        const auto globalTimeStep = fillContext.getGlobalFirstTimeStep() + t;
+        if (globalTimeStep < state.firstGlobalTimeStep)
+        {
+            continue;
+        }
+        const auto weekTimeStep = globalTimeStep - state.firstGlobalTimeStep;
+        if (weekTimeStep < weekValues.size())
+        {
+            weekValues[weekTimeStep] = readVariable(*variables[t], input.source);
+        }
+    }
 }
 } // namespace
 
@@ -264,42 +290,15 @@ void captureGemsHeuristicInputs(GemsHeuristicsState& state,
             continue;
         }
 
-        for (const auto& input: heuristic->inputs)
-        {
-            auto* values = capturedValues(state, input.source);
-            if (!values)
-            {
-                continue;
-            }
-            const auto index = variableIndex(component, input.id);
-            const bool timeDependent = component.getModel()->Variables()[index].isTimeDependent();
-            const std::size_t nbVariables = timeDependent ? fillContext.getLocalNumberOfTimeSteps()
-                                                          : 1;
-            const auto variables = optimEntityContainer.getComponentVariable(component,
-                                                                             index,
-                                                                             nbVariables);
-
-            auto& weekValues = (*values)[{component.Id(), input.id}];
-            weekValues.resize(state.nbTimeSteps, 0.);
-            if (!timeDependent)
-            {
-                std::ranges::fill(weekValues, readVariable(*variables[0], input.source));
-                continue;
-            }
-            for (std::size_t t = 0; t < nbVariables; ++t)
-            {
-                const auto globalTimeStep = fillContext.getGlobalFirstTimeStep() + t;
-                if (globalTimeStep < state.firstGlobalTimeStep)
-                {
-                    continue;
-                }
-                const auto weekTimeStep = globalTimeStep - state.firstGlobalTimeStep;
-                if (weekTimeStep < weekValues.size())
-                {
-                    weekValues[weekTimeStep] = readVariable(*variables[t], input.source);
-                }
-            }
-        }
+        std::visit(
+          [&state, &optimEntityContainer, &fillContext, &component](const auto& bindings)
+          {
+              for (const HeuristicInput& input: bindings.inputs())
+              {
+                  captureInput(state, optimEntityContainer, fillContext, component, input);
+              }
+          },
+          *heuristic);
     }
 }
 
@@ -315,17 +314,9 @@ void runGemsThermalHeuristics(GemsHeuristicsState& state,
             continue;
         }
 
-        switch (heuristic->type)
-        {
-        case HeuristicType::Fast:
-            runFastHeuristic(state, modelerData, component, *heuristic, year);
-            break;
-        case HeuristicType::Accurate:
-            runAccurateHeuristic(state, modelerData, component, *heuristic, year);
-            break;
-        default:
-            throw GemsHeuristicError("Component '" + component.Id() + "': unknown heuristic type");
-        }
+        std::visit([&state, &modelerData, &component, year](const auto& bindings)
+                   { runHeuristic(state, modelerData, component, bindings, year); },
+                   *heuristic);
     }
 }
 

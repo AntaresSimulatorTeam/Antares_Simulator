@@ -155,24 +155,19 @@ BOOST_FIXTURE_TEST_CASE(both_heuristics_are_converted, HeuristicsFixture)
 
     const auto* fastPtr = thermalModel(loaded).heuristic(HeuristicType::Fast);
     BOOST_REQUIRE(fastPtr != nullptr);
-    const auto& fast = *fastPtr;
-    BOOST_CHECK_EQUAL(fast.inputs.size(), 6);
-    BOOST_CHECK(heuristicInput(fast, HeuristicElement::GenerationPower)->source
-                == HeuristicInputSource::VariableSolution);
-    BOOST_CHECK_EQUAL(heuristicInput(fast, HeuristicElement::MinUpDuration)->id, "d_min_up");
-    BOOST_CHECK(heuristicInput(fast, HeuristicElement::MinUpDuration)->source
-                == HeuristicInputSource::Parameter);
-    BOOST_CHECK(heuristicOutput(fast, HeuristicElement::MinimumGenerationPower)->target
-                == HeuristicOutputTarget::VariableLowerBound);
-    BOOST_CHECK(heuristicInput(fast, HeuristicElement::NumUnitsOnOpt) == nullptr);
+    const auto& fast = std::get<FastHeuristic>(*fastPtr);
+    BOOST_CHECK_EQUAL(fast.generationPower.id, "generation");
+    BOOST_CHECK(fast.generationPower.source == HeuristicInputSource::VariableSolution);
+    BOOST_CHECK_EQUAL(fast.minUpDuration.id, "d_min_up");
+    BOOST_CHECK(fast.minUpDuration.source == HeuristicInputSource::Parameter);
+    BOOST_CHECK_EQUAL(fast.minimumGenerationPower.id, "generation");
+    BOOST_CHECK(fast.minimumGenerationPower.target == HeuristicOutputTarget::VariableLowerBound);
 
     const auto* accuratePtr = thermalModel(loaded).heuristic(HeuristicType::Accurate);
     BOOST_REQUIRE(accuratePtr != nullptr);
-    const auto& accurate = *accuratePtr;
-    BOOST_CHECK(heuristicInput(accurate, HeuristicElement::NumUnitsMax)->source
-                == HeuristicInputSource::VariableUpperBound);
-    BOOST_CHECK(heuristicOutput(accurate, HeuristicElement::MinimumNumUnitsOn)->target
-                == HeuristicOutputTarget::VariableUpperBound);
+    const auto& accurate = std::get<AccurateHeuristic>(*accuratePtr);
+    BOOST_CHECK(accurate.numUnitsMax.source == HeuristicInputSource::VariableUpperBound);
+    BOOST_CHECK(accurate.minimumNumUnitsOn.target == HeuristicOutputTarget::VariableUpperBound);
 }
 
 BOOST_FIXTURE_TEST_CASE(variable_bounds_can_be_inputs, HeuristicsFixture)
@@ -181,9 +176,9 @@ BOOST_FIXTURE_TEST_CASE(variable_bounds_can_be_inputs, HeuristicsFixture)
                              "type: variable-upper-bound",
                              "type: variable-lower-bound");
     const auto loaded = load(optimConfig(heuristic));
-    const auto& accurate = *thermalModel(loaded).heuristic(HeuristicType::Accurate);
-    BOOST_CHECK(heuristicInput(accurate, HeuristicElement::NumUnitsMax)->source
-                == HeuristicInputSource::VariableLowerBound);
+    const auto& accurate = std::get<AccurateHeuristic>(
+      *thermalModel(loaded).heuristic(HeuristicType::Accurate));
+    BOOST_CHECK(accurate.numUnitsMax.source == HeuristicInputSource::VariableLowerBound);
 }
 
 BOOST_FIXTURE_TEST_CASE(models_without_heuristics_are_ignored, HeuristicsFixture)
@@ -345,8 +340,9 @@ BOOST_FIXTURE_TEST_CASE(free_element_accepts_a_constant_variable, HeuristicsFixt
                                    "id: p_max_cluster",
                                    "id: invested\n            type: variable-solution");
     const auto loaded = load(optimConfig(heuristic));
-    const auto& fast = *thermalModel(loaded).heuristic(HeuristicType::Fast);
-    BOOST_CHECK_EQUAL(heuristicInput(fast, HeuristicElement::ClusterMaxGeneration)->id, "invested");
+    const auto& fast = std::get<FastHeuristic>(
+      *thermalModel(loaded).heuristic(HeuristicType::Fast));
+    BOOST_CHECK_EQUAL(fast.clusterMaxGeneration.id, "invested");
 }
 
 BOOST_FIXTURE_TEST_CASE(upper_bound_input_bound_to_an_unbounded_variable, HeuristicsFixture)
@@ -445,7 +441,7 @@ BOOST_FIXTURE_TEST_CASE(declared_heuristic_is_accepted, IntegerStrategiesFixture
     BOOST_CHECK_NO_THROW(checkIntegerStrategies(data));
     BOOST_CHECK(hasHeuristicComponents(data));
     BOOST_REQUIRE(data.system->Components()[0].heuristic() != nullptr);
-    BOOST_CHECK(data.system->Components()[0].heuristic()->type == HeuristicType::Fast);
+    BOOST_CHECK(typeOf(*data.system->Components()[0].heuristic()) == HeuristicType::Fast);
 }
 
 BOOST_FIXTURE_TEST_CASE(heuristic_not_declared_for_the_model, IntegerStrategiesFixture)

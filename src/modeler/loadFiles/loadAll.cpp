@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <fmt/format.h>
+#include <variant>
 
 #include <antares/logs/logs.h>
 #include <antares/solver/modeler/ModelerData.h>
@@ -15,6 +16,31 @@ using namespace Antares::ModelerStudy;
 
 namespace Antares::Solver::LoadFiles
 {
+
+namespace
+{
+/// A parameter used as a constant heuristic input must not be time-dependent in the component
+void checkConstantParameterInput(const SystemModel::Component& component,
+                                 const SystemModel::HeuristicInput& input)
+{
+    if (input.source != SystemModel::HeuristicInputSource::Parameter
+        || SystemModel::expectedTimeDependency(input.element)
+             != SystemModel::HeuristicElementTimeDependency::Constant)
+    {
+        return;
+    }
+    const auto& parameter = component.getParameterValues().at(input.id);
+    if (LinearProblem::isTimeDependent(parameter.type))
+    {
+        throw ErrorLoadingYaml(
+          fmt::format("Component '{}': parameter '{}' is used as heuristic input '{}' and must "
+                      "not be time-dependent",
+                      component.Id(),
+                      input.id,
+                      SystemModel::toString(input.element)));
+    }
+}
+} // namespace
 
 void checkIntegerStrategies(const ModelerData& data)
 {
@@ -44,25 +70,15 @@ void checkIntegerStrategies(const ModelerData& data)
                           model->LibraryId(),
                           model->Id()));
         }
-        for (const auto& input: heuristic->inputs)
-        {
-            if (input.source != SystemModel::HeuristicInputSource::Parameter
-                || SystemModel::expectedTimeDependency(input.element)
-                     != SystemModel::HeuristicElementTimeDependency::Constant)
-            {
-                continue;
-            }
-            const auto& parameter = component.getParameterValues().at(input.id);
-            if (LinearProblem::isTimeDependent(parameter.type))
-            {
-                throw ErrorLoadingYaml(
-                  fmt::format("Component '{}': parameter '{}' is used as heuristic input '{}' and "
-                              "must not be time-dependent",
-                              component.Id(),
-                              input.id,
-                              SystemModel::toString(input.element)));
-            }
-        }
+        std::visit(
+          [&component](const auto& bindings)
+          {
+              for (const SystemModel::HeuristicInput& input: bindings.inputs())
+              {
+                  checkConstantParameterInput(component, input);
+              }
+          },
+          *heuristic);
     }
 }
 
