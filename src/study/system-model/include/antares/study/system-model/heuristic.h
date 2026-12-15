@@ -138,23 +138,27 @@ inline constexpr std::array<std::pair<HeuristicElement, std::string_view>, 10>
 
 inline std::string toString(HeuristicElement element)
 {
-    const auto it = std::ranges::find(heuristicElementNames,
-                                      element,
-                                      &std::pair<HeuristicElement, std::string_view>::first);
-    return it == heuristicElementNames.end() ? "unknown" : std::string(it->second);
+    for (const auto& [candidate, name]: heuristicElementNames)
+    {
+        if (candidate == element)
+        {
+            return std::string(name);
+        }
+    }
+    return "unknown";
 }
 
 /// Heuristic element named `name` in optim-config.yml, if any
 inline std::optional<HeuristicElement> heuristicElementFromString(std::string_view name)
 {
-    const auto it = std::ranges::find(heuristicElementNames,
-                                      name,
-                                      &std::pair<HeuristicElement, std::string_view>::second);
-    if (it == heuristicElementNames.end())
+    for (const auto& [element, candidate]: heuristicElementNames)
     {
-        return std::nullopt;
+        if (candidate == name)
+        {
+            return element;
+        }
     }
-    return it->first;
+    return std::nullopt;
 }
 
 /// Mandatory inputs of each heuristic (fixed schema)
