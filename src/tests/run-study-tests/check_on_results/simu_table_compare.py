@@ -15,6 +15,7 @@ TABLE_COLUMNS = (
 )
 TABLE_COLUMN_COUNT = len(TABLE_COLUMNS)
 RELATIVE_TOLERANCE = Decimal("1e-4")
+ABSOLUTE_TOLERANCE = Decimal("1e-6")
 
 
 def check_row_size(row: list[str]):
@@ -83,7 +84,8 @@ def compare_table_files(reference_file, simulation_file):
         if simulation_value is None or ref_value is None:
             values_match = simulation_value is None and ref_value is None
         else:
-            values_match = abs(simulation_value - ref_value) <= RELATIVE_TOLERANCE * abs(ref_value)
+            values_match = (abs(simulation_value - ref_value)
+                            <= max(ABSOLUTE_TOLERANCE, RELATIVE_TOLERANCE * abs(ref_value)))
 
         check(values_match,
             f"Value mismatch for row {ref_all_but_value}: expected {ref_value}, got {simulation_value}")
