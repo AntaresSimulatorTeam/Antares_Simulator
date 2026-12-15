@@ -26,3 +26,29 @@ Feature: Views calendar
     Then the simulation fails
     And the message "Calendar: 1 January 2000 is a Saturday, but january.1st = Monday." is reported in the logs
     And the output file "simulation-tables" does not exist
+
+  @short
+  Scenario: A range horizon is accepted when the year does not start in january
+    # 1 January 2018 is a Monday and 2018 is not a leap year, as the study says.
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    And the first month of the year is "july"
+    And the horizon is "2017-2018"
+    When I run antares simulator with --output=simulation-tables
+    Then the simulation succeeds
+
+  @short
+  Scenario: A range horizon is rejected when the year starts in january
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    And the horizon is "2017-2018"
+    When I run antares simulator with --output=simulation-tables
+    Then the simulation fails
+    And the message "is a range but first-month-in-year = january." is reported in the logs
+
+  @short
+  Scenario: A range horizon of non consecutive years gives no year
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    And the first month of the year is "july"
+    And the horizon is "2017-2019"
+    When I run antares simulator with --output=simulation-tables
+    Then the simulation fails
+    And the message "gives no year. Expected YYYY, or YYYY-(YYYY+1) when first-month-in-year is not january." is reported in the logs
