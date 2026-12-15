@@ -113,6 +113,7 @@ var hierarchy =
     [ "Antares::Data::BindingConstraintsRepository", "classAntares_1_1Data_1_1BindingConstraintsRepository.html", null ],
     [ "Antares::Data::BindingConstraintStructures", "structAntares_1_1Data_1_1BindingConstraintStructures.html", null ],
     [ "BindingConstraintWeekData", "structBindingConstraintWeekData.html", null ],
+    [ "Antares::IO::Outputs::BlockOrigin", "structAntares_1_1IO_1_1Outputs_1_1BlockOrigin.html", null ],
     [ "BOUND_FLEX_DOWN_NODE", "structBOUND__FLEX__DOWN__NODE.html", null ],
     [ "BOUND_FLEX_UP_NODE", "structBOUND__FLEX__UP__NODE.html", null ],
     [ "Antares::Expressions::Visitors::BoxStyle", "structAntares_1_1Expressions_1_1Visitors_1_1BoxStyle.html", null ],

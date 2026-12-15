@@ -138,19 +138,23 @@ $(document).ready(function(){initNavTree('SimulationTableEntry_8h_source.html','
 <div class="line"><a name="l00009"></a><span class="lineno">    9</span>&#160; </div>
 <div class="line"><a name="l00010"></a><span class="lineno">   10</span>&#160;<span class="keyword">namespace </span>Antares::IO::Outputs</div>
 <div class="line"><a name="l00011"></a><span class="lineno">   11</span>&#160;{</div>
-<div class="line"><a name="l00012"></a><span class="lineno"><a class="line" href="structAntares_1_1IO_1_1Outputs_1_1SimulationTableEntry.html">   12</a></span>&#160;<span class="keyword">struct </span><a class="code" href="structAntares_1_1IO_1_1Outputs_1_1SimulationTableEntry.html">SimulationTableEntry</a></div>
-<div class="line"><a name="l00013"></a><span class="lineno">   13</span>&#160;{</div>
-<div class="line"><a name="l00014"></a><span class="lineno">   14</span>&#160;    <span class="keywordtype">unsigned</span> block;</div>
-<div class="line"><a name="l00015"></a><span class="lineno">   15</span>&#160;    std::optional&lt;std::string&gt; component;</div>
-<div class="line"><a name="l00016"></a><span class="lineno">   16</span>&#160;    std::string output;</div>
-<div class="line"><a name="l00017"></a><span class="lineno">   17</span>&#160;    std::optional&lt;unsigned&gt; absolute_time_index;</div>
-<div class="line"><a name="l00018"></a><span class="lineno">   18</span>&#160;    std::optional&lt;unsigned&gt; block_time_index;</div>
-<div class="line"><a name="l00019"></a><span class="lineno">   19</span>&#160;    <span class="keywordtype">unsigned</span> scenario_index;</div>
-<div class="line"><a name="l00020"></a><span class="lineno">   20</span>&#160;    std::optional&lt;double&gt; value;</div>
-<div class="line"><a name="l00021"></a><span class="lineno">   21</span>&#160;    std::optional&lt;Antares::LinearProblem::Api::MipBasisStatus&gt; status;</div>
-<div class="line"><a name="l00022"></a><span class="lineno">   22</span>&#160;};</div>
-<div class="line"><a name="l00023"></a><span class="lineno">   23</span>&#160;} <span class="comment">// namespace Antares::IO::Outputs</span></div>
-<div class="ttc" id="astructAntares_1_1IO_1_1Outputs_1_1SimulationTableEntry_html"><div class="ttname"><a href="structAntares_1_1IO_1_1Outputs_1_1SimulationTableEntry.html">Antares::IO::Outputs::SimulationTableEntry</a></div><div class="ttdef"><b>Definition:</b> SimulationTableEntry.h:13</div></div>
+<div class="line"><a name="l00012"></a><span class="lineno">   12</span>&#160;<span class="keyword">using</span> BlockIndex = unsigned;       <span class="comment">// 0-based index of an optimised block</span></div>
+<div class="line"><a name="l00013"></a><span class="lineno">   13</span>&#160;<span class="keyword">using</span> AbsoluteTimeStep = unsigned; <span class="comment">// time step counted from the start of the year</span></div>
+<div class="line"><a name="l00014"></a><span class="lineno">   14</span>&#160;<span class="keyword">using</span> LocalTimeStep = unsigned;    <span class="comment">// time step within the block being filled</span></div>
+<div class="line"><a name="l00015"></a><span class="lineno">   15</span>&#160; </div>
+<div class="line"><a name="l00016"></a><span class="lineno"><a class="line" href="structAntares_1_1IO_1_1Outputs_1_1SimulationTableEntry.html">   16</a></span>&#160;<span class="keyword">struct </span><a class="code" href="structAntares_1_1IO_1_1Outputs_1_1SimulationTableEntry.html">SimulationTableEntry</a></div>
+<div class="line"><a name="l00017"></a><span class="lineno">   17</span>&#160;{</div>
+<div class="line"><a name="l00018"></a><span class="lineno">   18</span>&#160;    BlockIndex block;</div>
+<div class="line"><a name="l00019"></a><span class="lineno">   19</span>&#160;    std::optional&lt;std::string&gt; component;</div>
+<div class="line"><a name="l00020"></a><span class="lineno">   20</span>&#160;    std::string output;</div>
+<div class="line"><a name="l00021"></a><span class="lineno">   21</span>&#160;    std::optional&lt;AbsoluteTimeStep&gt; absolute_time_index;</div>
+<div class="line"><a name="l00022"></a><span class="lineno">   22</span>&#160;    std::optional&lt;unsigned&gt; block_time_index;</div>
+<div class="line"><a name="l00023"></a><span class="lineno">   23</span>&#160;    <span class="keywordtype">unsigned</span> scenario_index;</div>
+<div class="line"><a name="l00024"></a><span class="lineno">   24</span>&#160;    std::optional&lt;double&gt; value;</div>
+<div class="line"><a name="l00025"></a><span class="lineno">   25</span>&#160;    std::optional&lt;Antares::LinearProblem::Api::MipBasisStatus&gt; status;</div>
+<div class="line"><a name="l00026"></a><span class="lineno">   26</span>&#160;};</div>
+<div class="line"><a name="l00027"></a><span class="lineno">   27</span>&#160;} <span class="comment">// namespace Antares::IO::Outputs</span></div>
+<div class="ttc" id="astructAntares_1_1IO_1_1Outputs_1_1SimulationTableEntry_html"><div class="ttname"><a href="structAntares_1_1IO_1_1Outputs_1_1SimulationTableEntry.html">Antares::IO::Outputs::SimulationTableEntry</a></div><div class="ttdef"><b>Definition:</b> SimulationTableEntry.h:17</div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 <!-- start footer part -->

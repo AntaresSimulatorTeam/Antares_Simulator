@@ -173,49 +173,48 @@ $(document).ready(function(){initNavTree('SimulationTableGenerator_8h_source.htm
 <div class="line"><a name="l00044"></a><span class="lineno">   44</span>&#160;{</div>
 <div class="line"><a name="l00045"></a><span class="lineno"><a class="line" href="structAntares_1_1IO_1_1Outputs_1_1TimeBlock.html">   45</a></span>&#160;<span class="keyword">struct </span><a class="code" href="structAntares_1_1IO_1_1Outputs_1_1TimeBlock.html">TimeBlock</a></div>
 <div class="line"><a name="l00046"></a><span class="lineno">   46</span>&#160;{</div>
-<div class="line"><a name="l00047"></a><span class="lineno">   47</span>&#160;    <span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> block;</div>
+<div class="line"><a name="l00047"></a><span class="lineno">   47</span>&#160;    BlockIndex block;</div>
 <div class="line"><a name="l00048"></a><span class="lineno">   48</span>&#160;    std::optional&lt;int&gt; blockTimeIndex;</div>
 <div class="line"><a name="l00049"></a><span class="lineno">   49</span>&#160;    std::optional&lt;int&gt; absoluteTimeIndex;</div>
 <div class="line"><a name="l00050"></a><span class="lineno">   50</span>&#160;};</div>
-<div class="line"><a name="l00051"></a><span class="lineno">   51</span>&#160;<span class="keyword">enum class</span> TimeConversionMode</div>
-<div class="line"><a name="l00052"></a><span class="lineno">   52</span>&#160;{</div>
-<div class="line"><a name="l00053"></a><span class="lineno">   53</span>&#160;    SingleBlock, <span class="comment">// for Modeler</span></div>
-<div class="line"><a name="l00054"></a><span class="lineno">   54</span>&#160;    DailyBlocks,</div>
-<div class="line"><a name="l00055"></a><span class="lineno">   55</span>&#160;    WeeklyBlocks</div>
-<div class="line"><a name="l00056"></a><span class="lineno">   56</span>&#160;};</div>
-<div class="line"><a name="l00057"></a><span class="lineno">   57</span>&#160; </div>
-<div class="line"><a name="l00058"></a><span class="lineno">   58</span>&#160;TimeBlock convertBlockTimeStepToAbsoluteTimeStep(<span class="keywordtype">unsigned</span> <span class="keywordtype">int</span> timeStep,</div>
-<div class="line"><a name="l00059"></a><span class="lineno">   59</span>&#160;                                                 <span class="keyword">const</span> TimeConversionMode&amp; mode,</div>
-<div class="line"><a name="l00060"></a><span class="lineno">   60</span>&#160;                                                 <span class="keywordtype">unsigned</span> currentBlock);</div>
-<div class="line"><a name="l00061"></a><span class="lineno">   61</span>&#160; </div>
-<div class="line"><a name="l00062"></a><span class="lineno">   62</span>&#160;<a class="code" href="namespaceAntares_1_1LinearProblem.html#ab1e508d2bb9acf47acf8e6056c448ba8">LinearProblem::VariabilityType</a> updateVariabilityIfShouldForceScenario(</div>
-<div class="line"><a name="l00063"></a><span class="lineno">   63</span>&#160;  <a class="code" href="namespaceAntares_1_1LinearProblem.html#ab1e508d2bb9acf47acf8e6056c448ba8">LinearProblem::VariabilityType</a> variability,</div>
-<div class="line"><a name="l00064"></a><span class="lineno">   64</span>&#160;  <span class="keywordtype">bool</span> forceExportForScenarioIndex);</div>
-<div class="line"><a name="l00065"></a><span class="lineno">   65</span>&#160; </div>
-<div class="line"><a name="l00066"></a><span class="lineno">   66</span>&#160;std::string BuildModelerConstraintName(<span class="keyword">const</span> std::string&amp; componentId,</div>
-<div class="line"><a name="l00067"></a><span class="lineno">   67</span>&#160;                                       <span class="keyword">const</span> std::string&amp; cname,</div>
-<div class="line"><a name="l00068"></a><span class="lineno">   68</span>&#160;                                       <span class="keyword">const</span> std::optional&lt;unsigned&gt;&amp; ts);</div>
-<div class="line"><a name="l00069"></a><span class="lineno">   69</span>&#160; </div>
-<div class="line"><a name="l00070"></a><span class="lineno">   70</span>&#160;<span class="keywordtype">void</span> addVariableEntries(SimulationTable&amp; simulationTable,</div>
-<div class="line"><a name="l00071"></a><span class="lineno">   71</span>&#160;                        <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1Api_1_1ILinearProblem.html">LinearProblem::Api::ILinearProblem</a>&amp; linearProblem,</div>
-<div class="line"><a name="l00072"></a><span class="lineno">   72</span>&#160;                        <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1Api_1_1FillContext.html">LinearProblem::Api::FillContext</a>&amp; fillContext,</div>
-<div class="line"><a name="l00073"></a><span class="lineno">   73</span>&#160;                        <span class="keyword">const</span> <a class="code" href="classAntares_1_1ModelerStudy_1_1SystemModel_1_1Component.html">ModelerStudy::SystemModel::Component</a>&amp; component,</div>
-<div class="line"><a name="l00074"></a><span class="lineno">   74</span>&#160;                        <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1OptimEntityContainer.html">LinearProblem::OptimEntityContainer</a>&amp; optimEntityContainer,</div>
-<div class="line"><a name="l00075"></a><span class="lineno">   75</span>&#160;                        <span class="keywordtype">unsigned</span> currentBlock,</div>
-<div class="line"><a name="l00076"></a><span class="lineno">   76</span>&#160;                        <span class="keyword">const</span> TimeConversionMode&amp; timeConversionMode,</div>
-<div class="line"><a name="l00077"></a><span class="lineno">   77</span>&#160;                        <span class="keywordtype">unsigned</span> year);</div>
-<div class="line"><a name="l00078"></a><span class="lineno">   78</span>&#160; </div>
-<div class="line"><a name="l00097"></a><span class="lineno">   97</span>&#160;<span class="keywordtype">void</span> FillSimulationTable(SimulationTable&amp; simulationTable,</div>
-<div class="line"><a name="l00098"></a><span class="lineno">   98</span>&#160;                         <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1Api_1_1ILinearProblem.html">LinearProblem::Api::ILinearProblem</a>&amp; linearProblem,</div>
-<div class="line"><a name="l00099"></a><span class="lineno">   99</span>&#160;                         <span class="keywordtype">double</span> objectiveValue,</div>
-<div class="line"><a name="l00100"></a><span class="lineno">  100</span>&#160;                         <span class="keyword">const</span> <a class="code" href="structAntares_1_1Solver_1_1ModelerData.html">Solver::ModelerData</a>&amp; modelerData,</div>
-<div class="line"><a name="l00101"></a><span class="lineno">  101</span>&#160;                         <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1OptimEntityContainer.html">LinearProblem::OptimEntityContainer</a>&amp; optimEntityContainer,</div>
-<div class="line"><a name="l00102"></a><span class="lineno">  102</span>&#160;                         <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1Api_1_1FillContext.html">LinearProblem::Api::FillContext</a>&amp; fillContext,</div>
-<div class="line"><a name="l00103"></a><span class="lineno">  103</span>&#160;                         <span class="keywordtype">unsigned</span> currentBlock,</div>
-<div class="line"><a name="l00104"></a><span class="lineno">  104</span>&#160;                         <span class="keyword">const</span> TimeConversionMode&amp; timeConversionMode,</div>
-<div class="line"><a name="l00105"></a><span class="lineno">  105</span>&#160;                         <span class="keywordtype">bool</span> forceExportForScenarioIndex = <span class="keyword">false</span>,</div>
-<div class="line"><a name="l00106"></a><span class="lineno">  106</span>&#160;                         <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1Api_1_1IAreaPriceProvider.html">LinearProblem::Api::IAreaPriceProvider</a>* areaPriceProvider = <span class="keyword">nullptr</span>);</div>
-<div class="line"><a name="l00107"></a><span class="lineno">  107</span>&#160;} <span class="comment">// namespace Antares::IO::Outputs</span></div>
+<div class="line"><a name="l00051"></a><span class="lineno">   51</span>&#160; </div>
+<div class="line"><a name="l00055"></a><span class="lineno"><a class="line" href="structAntares_1_1IO_1_1Outputs_1_1BlockOrigin.html">   55</a></span>&#160;<span class="keyword">struct </span><a class="code" href="structAntares_1_1IO_1_1Outputs_1_1BlockOrigin.html">BlockOrigin</a></div>
+<div class="line"><a name="l00056"></a><span class="lineno">   56</span>&#160;{</div>
+<div class="line"><a name="l00057"></a><span class="lineno">   57</span>&#160;    BlockIndex block;</div>
+<div class="line"><a name="l00058"></a><span class="lineno">   58</span>&#160;    AbsoluteTimeStep firstTimeStep;</div>
+<div class="line"><a name="l00059"></a><span class="lineno">   59</span>&#160;};</div>
+<div class="line"><a name="l00060"></a><span class="lineno">   60</span>&#160; </div>
+<div class="line"><a name="l00063"></a><span class="lineno">   63</span>&#160;<a class="code" href="structAntares_1_1IO_1_1Outputs_1_1TimeBlock.html">TimeBlock</a> toTimeBlock(<span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1Api_1_1FillContext.html">LinearProblem::Api::FillContext</a>&amp; fillContext,</div>
+<div class="line"><a name="l00064"></a><span class="lineno">   64</span>&#160;                      <span class="keyword">const</span> <a class="code" href="structAntares_1_1IO_1_1Outputs_1_1BlockOrigin.html">BlockOrigin</a>&amp; blockOrigin,</div>
+<div class="line"><a name="l00065"></a><span class="lineno">   65</span>&#160;                      LocalTimeStep localTimeStep);</div>
+<div class="line"><a name="l00066"></a><span class="lineno">   66</span>&#160; </div>
+<div class="line"><a name="l00067"></a><span class="lineno">   67</span>&#160;<a class="code" href="namespaceAntares_1_1LinearProblem.html#ab1e508d2bb9acf47acf8e6056c448ba8">LinearProblem::VariabilityType</a> updateVariabilityIfShouldForceScenario(</div>
+<div class="line"><a name="l00068"></a><span class="lineno">   68</span>&#160;  <a class="code" href="namespaceAntares_1_1LinearProblem.html#ab1e508d2bb9acf47acf8e6056c448ba8">LinearProblem::VariabilityType</a> variability,</div>
+<div class="line"><a name="l00069"></a><span class="lineno">   69</span>&#160;  <span class="keywordtype">bool</span> forceExportForScenarioIndex);</div>
+<div class="line"><a name="l00070"></a><span class="lineno">   70</span>&#160; </div>
+<div class="line"><a name="l00071"></a><span class="lineno">   71</span>&#160;std::string BuildModelerConstraintName(<span class="keyword">const</span> std::string&amp; componentId,</div>
+<div class="line"><a name="l00072"></a><span class="lineno">   72</span>&#160;                                       <span class="keyword">const</span> std::string&amp; cname,</div>
+<div class="line"><a name="l00073"></a><span class="lineno">   73</span>&#160;                                       <span class="keyword">const</span> std::optional&lt;unsigned&gt;&amp; ts);</div>
+<div class="line"><a name="l00074"></a><span class="lineno">   74</span>&#160; </div>
+<div class="line"><a name="l00075"></a><span class="lineno">   75</span>&#160;<span class="keywordtype">void</span> addVariableEntries(<a class="code" href="classAntares_1_1IO_1_1Outputs_1_1SimulationTable.html">SimulationTable</a>&amp; simulationTable,</div>
+<div class="line"><a name="l00076"></a><span class="lineno">   76</span>&#160;                        <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1Api_1_1ILinearProblem.html">LinearProblem::Api::ILinearProblem</a>&amp; linearProblem,</div>
+<div class="line"><a name="l00077"></a><span class="lineno">   77</span>&#160;                        <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1Api_1_1FillContext.html">LinearProblem::Api::FillContext</a>&amp; fillContext,</div>
+<div class="line"><a name="l00078"></a><span class="lineno">   78</span>&#160;                        <span class="keyword">const</span> <a class="code" href="classAntares_1_1ModelerStudy_1_1SystemModel_1_1Component.html">ModelerStudy::SystemModel::Component</a>&amp; component,</div>
+<div class="line"><a name="l00079"></a><span class="lineno">   79</span>&#160;                        <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1OptimEntityContainer.html">LinearProblem::OptimEntityContainer</a>&amp; optimEntityContainer,</div>
+<div class="line"><a name="l00080"></a><span class="lineno">   80</span>&#160;                        <span class="keyword">const</span> <a class="code" href="structAntares_1_1IO_1_1Outputs_1_1BlockOrigin.html">BlockOrigin</a>&amp; blockOrigin,</div>
+<div class="line"><a name="l00081"></a><span class="lineno">   81</span>&#160;                        <span class="keywordtype">unsigned</span> year);</div>
+<div class="line"><a name="l00082"></a><span class="lineno">   82</span>&#160; </div>
+<div class="line"><a name="l00100"></a><span class="lineno">  100</span>&#160;<span class="keywordtype">void</span> FillSimulationTable(<a class="code" href="classAntares_1_1IO_1_1Outputs_1_1SimulationTable.html">SimulationTable</a>&amp; simulationTable,</div>
+<div class="line"><a name="l00101"></a><span class="lineno">  101</span>&#160;                         <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1Api_1_1ILinearProblem.html">LinearProblem::Api::ILinearProblem</a>&amp; linearProblem,</div>
+<div class="line"><a name="l00102"></a><span class="lineno">  102</span>&#160;                         <span class="keywordtype">double</span> objectiveValue,</div>
+<div class="line"><a name="l00103"></a><span class="lineno">  103</span>&#160;                         <span class="keyword">const</span> <a class="code" href="structAntares_1_1Solver_1_1ModelerData.html">Solver::ModelerData</a>&amp; modelerData,</div>
+<div class="line"><a name="l00104"></a><span class="lineno">  104</span>&#160;                         <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1OptimEntityContainer.html">LinearProblem::OptimEntityContainer</a>&amp; optimEntityContainer,</div>
+<div class="line"><a name="l00105"></a><span class="lineno">  105</span>&#160;                         <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1Api_1_1FillContext.html">LinearProblem::Api::FillContext</a>&amp; fillContext,</div>
+<div class="line"><a name="l00106"></a><span class="lineno">  106</span>&#160;                         <span class="keyword">const</span> <a class="code" href="structAntares_1_1IO_1_1Outputs_1_1BlockOrigin.html">BlockOrigin</a>&amp; blockOrigin,</div>
+<div class="line"><a name="l00107"></a><span class="lineno">  107</span>&#160;                         <span class="keywordtype">bool</span> forceExportForScenarioIndex = <span class="keyword">false</span>,</div>
+<div class="line"><a name="l00108"></a><span class="lineno">  108</span>&#160;                         <span class="keyword">const</span> <a class="code" href="classAntares_1_1LinearProblem_1_1Api_1_1IAreaPriceProvider.html">LinearProblem::Api::IAreaPriceProvider</a>* areaPriceProvider = <span class="keyword">nullptr</span>);</div>
+<div class="line"><a name="l00109"></a><span class="lineno">  109</span>&#160;} <span class="comment">// namespace Antares::IO::Outputs</span></div>
+<div class="ttc" id="aclassAntares_1_1IO_1_1Outputs_1_1SimulationTable_html"><div class="ttname"><a href="classAntares_1_1IO_1_1Outputs_1_1SimulationTable.html">Antares::IO::Outputs::SimulationTable</a></div><div class="ttdef"><b>Definition:</b> SimulationTable.h:15</div></div>
 <div class="ttc" id="aclassAntares_1_1LinearProblem_1_1Api_1_1FillContext_html"><div class="ttname"><a href="classAntares_1_1LinearProblem_1_1Api_1_1FillContext.html">Antares::LinearProblem::Api::FillContext</a></div><div class="ttdoc">Context for filling linear problem data. Contains temporal information.</div><div class="ttdef"><b>Definition:</b> ILinearProblemData.h:17</div></div>
 <div class="ttc" id="aclassAntares_1_1LinearProblem_1_1Api_1_1IAreaPriceProvider_html"><div class="ttname"><a href="classAntares_1_1LinearProblem_1_1Api_1_1IAreaPriceProvider.html">Antares::LinearProblem::Api::IAreaPriceProvider</a></div><div class="ttdoc">Provides the dual value of a legacy area's power balance equation, for GEMS components connected to a...</div><div class="ttdef"><b>Definition:</b> IAreaPriceProvider.h:23</div></div>
 <div class="ttc" id="aclassAntares_1_1LinearProblem_1_1Api_1_1ILinearProblem_html"><div class="ttname"><a href="classAntares_1_1LinearProblem_1_1Api_1_1ILinearProblem.html">Antares::LinearProblem::Api::ILinearProblem</a></div><div class="ttdef"><b>Definition:</b> linearProblem.h:23</div></div>
@@ -224,6 +223,7 @@ $(document).ready(function(){initNavTree('SimulationTableGenerator_8h_source.htm
 <div class="ttc" id="aclassAntares_1_1ModelerStudy_1_1SystemModel_1_1Component_html"><div class="ttname"><a href="classAntares_1_1ModelerStudy_1_1SystemModel_1_1Component.html">Antares::ModelerStudy::SystemModel::Component</a></div><div class="ttdef"><b>Definition:</b> component.h:64</div></div>
 <div class="ttc" id="anamespaceAntares_1_1LinearProblem_html"><div class="ttname"><a href="namespaceAntares_1_1LinearProblem.html">Antares::LinearProblem</a></div><div class="ttdef"><b>Definition:</b> VariableNode.h:12</div></div>
 <div class="ttc" id="anamespaceAntares_1_1LinearProblem_html_ab1e508d2bb9acf47acf8e6056c448ba8"><div class="ttname"><a href="namespaceAntares_1_1LinearProblem.html#ab1e508d2bb9acf47acf8e6056c448ba8">Antares::LinearProblem::VariabilityType</a></div><div class="ttdeci">VariabilityType</div><div class="ttdoc">Represents the time and scenario variation of a value.</div><div class="ttdef"><b>Definition:</b> variabilityType.h:12</div></div>
+<div class="ttc" id="astructAntares_1_1IO_1_1Outputs_1_1BlockOrigin_html"><div class="ttname"><a href="structAntares_1_1IO_1_1Outputs_1_1BlockOrigin.html">Antares::IO::Outputs::BlockOrigin</a></div><div class="ttdef"><b>Definition:</b> SimulationTableGenerator.h:56</div></div>
 <div class="ttc" id="astructAntares_1_1IO_1_1Outputs_1_1TimeBlock_html"><div class="ttname"><a href="structAntares_1_1IO_1_1Outputs_1_1TimeBlock.html">Antares::IO::Outputs::TimeBlock</a></div><div class="ttdef"><b>Definition:</b> SimulationTableGenerator.h:46</div></div>
 <div class="ttc" id="astructAntares_1_1Solver_1_1ModelerData_html"><div class="ttname"><a href="structAntares_1_1Solver_1_1ModelerData.html">Antares::Solver::ModelerData</a></div><div class="ttdef"><b>Definition:</b> ModelerData.h:30</div></div>
 </div><!-- fragment --></div><!-- contents -->

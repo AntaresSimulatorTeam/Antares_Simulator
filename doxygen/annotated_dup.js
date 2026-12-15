@@ -336,6 +336,7 @@ var annotated_dup =
           [ "SimulationTable", "classAntares_1_1IO_1_1Outputs_1_1SimulationTable.html", "classAntares_1_1IO_1_1Outputs_1_1SimulationTable" ],
           [ "SimulationTableEntry", "structAntares_1_1IO_1_1Outputs_1_1SimulationTableEntry.html", "structAntares_1_1IO_1_1Outputs_1_1SimulationTableEntry" ],
           [ "TimeBlock", "structAntares_1_1IO_1_1Outputs_1_1TimeBlock.html", "structAntares_1_1IO_1_1Outputs_1_1TimeBlock" ],
+          [ "BlockOrigin", "structAntares_1_1IO_1_1Outputs_1_1BlockOrigin.html", "structAntares_1_1IO_1_1Outputs_1_1BlockOrigin" ],
           [ "ColumnBasedStorage", "classAntares_1_1IO_1_1Outputs_1_1ColumnBasedStorage.html", "classAntares_1_1IO_1_1Outputs_1_1ColumnBasedStorage" ],
           [ "MpsColumnEntry", "structAntares_1_1IO_1_1Outputs_1_1MpsColumnEntry.html", "structAntares_1_1IO_1_1Outputs_1_1MpsColumnEntry" ]
         ] ],
