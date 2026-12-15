@@ -55,14 +55,16 @@ YmlModel::Library loadSingleLibrary(const fs::path& filePath)
     }
 }
 
-std::vector<SystemModel::Library> convertIntoSystemLibs(const std::vector<YmlModel::Library>& libs)
+std::vector<SystemModel::Library> convertIntoSystemLibs(
+  const std::vector<YmlModel::Library>& libs,
+  const SystemModel::HeuristicsByModel& heuristicsByModel)
 {
     std::vector<SystemModel::Library> libraries;
     for (const auto& lib: libs)
     {
         try
         {
-            libraries.push_back(ModelConverter::convert(lib));
+            libraries.push_back(ModelConverter::convert(lib, heuristicsByModel));
         }
         catch (const std::runtime_error& e)
         {
@@ -283,19 +285,20 @@ SystemModel::HeuristicOutputTarget convertHeuristicOutputTarget(const std::strin
     throw Error::InvalidArgumentError(errorPrefix + "unknown heuristic output type '" + type + "'");
 }
 
-const SystemModel::Model& findSystemModel(const std::string& fullModelId,
-                                          const std::vector<SystemModel::Library>& libraries)
+const YmlModel::Model& findYmlModel(const std::string& fullModelId,
+                                    const std::vector<YmlModel::Library>& libraries)
 {
     const auto [libId, modelId] = splitModelId(fullModelId);
     for (const auto& lib: libraries)
     {
-        if (lib.Id() != libId)
+        if (lib.id != libId)
         {
             continue;
         }
-        if (auto it = lib.Models().find(modelId); it != lib.Models().end())
+        if (const auto it = std::ranges::find(lib.models, modelId, &YmlModel::Model::id);
+            it != lib.models.end())
         {
-            return it->second;
+            return *it;
         }
     }
     throw Error::InvalidArgumentError("No model '" + fullModelId + "' found.");
@@ -303,7 +306,7 @@ const SystemModel::Model& findSystemModel(const std::string& fullModelId,
 
 /// Checks that the model element bound to a heuristic element exists and has the expected time
 /// dependency
-void checkHeuristicElementBinding(const SystemModel::Model& model,
+void checkHeuristicElementBinding(const YmlModel::Model& model,
                                   const std::string& errorPrefix,
                                   SystemModel::HeuristicElement element,
                                   const std::string& id,
@@ -313,26 +316,26 @@ void checkHeuristicElementBinding(const SystemModel::Model& model,
     bool timeDependent = false;
     if (isParameter)
     {
-        const auto it = model.Parameters().find(id);
-        if (it == model.Parameters().end())
+        const auto it = std::ranges::find(model.parameters, id, &YmlModel::Parameter::id);
+        if (it == model.parameters.end())
         {
             throw Error::InvalidArgumentError(prefix + "no parameter '" + id + "' in the model");
         }
-        timeDependent = it->second.isTimeDependent();
+        timeDependent = it->time_dependent;
     }
     else
     {
-        const auto it = std::ranges::find(model.Variables(), id, &SystemModel::Variable::Id);
-        if (it == model.Variables().end())
+        const auto it = std::ranges::find(model.variables, id, &YmlModel::Variable::id);
+        if (it == model.variables.end())
         {
             throw Error::InvalidArgumentError(prefix + "no variable '" + id + "' in the model");
         }
-        if (it->location() != Solver::Config::Location::SUBPROBLEMS)
+        if (!boost::iequals(it->location, "subproblems"))
         {
             throw Error::InvalidArgumentError(prefix + "'" + id
                                               + "' must be located in the subproblems");
         }
-        timeDependent = it->isTimeDependent();
+        timeDependent = it->time_dependent;
     }
 
     switch (SystemModel::expectedTimeDependency(element))
@@ -359,7 +362,7 @@ void checkHeuristicElementBinding(const SystemModel::Model& model,
 
 /// Checks that a variable bound used as heuristic input is defined in the model (an undefined
 /// bound is infinite)
-void checkInputBoundIsDefined(const SystemModel::Model& model,
+void checkInputBoundIsDefined(const YmlModel::Model& model,
                               const std::string& errorPrefix,
                               SystemModel::HeuristicElement element,
                               const std::string& id,
@@ -370,9 +373,9 @@ void checkInputBoundIsDefined(const SystemModel::Model& model,
     {
         return;
     }
-    const auto it = std::ranges::find(model.Variables(), id, &SystemModel::Variable::Id);
-    const auto& bound = isLower ? it->LowerBound() : it->UpperBound();
-    if (bound.Empty())
+    const auto it = std::ranges::find(model.variables, id, &YmlModel::Variable::id);
+    const auto& bound = isLower ? it->lower_bound : it->upper_bound;
+    if (bound.input_expr.empty())
     {
         throw Error::InvalidArgumentError(errorPrefix + "'" + SystemModel::toString(element)
                                           + "': '" + id + "' has no "
@@ -381,7 +384,7 @@ void checkInputBoundIsDefined(const SystemModel::Model& model,
 }
 
 SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristic& ymlHeuristic,
-                                                  const SystemModel::Model& model,
+                                                  const YmlModel::Model& model,
                                                   const std::string& fullModelId)
 {
     const auto errorPrefix = fmt::format("optim-config.yml: model '{}', heuristic '{}': ",
@@ -457,19 +460,19 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
     }
     return heuristic;
 }
-} // namespace
 
-HeuristicsByModel convertHeuristics(const OptimConfig& ymlOptimConfig,
-                                    const std::vector<SystemModel::Library>& libraries)
+/// Converts the heuristics of optim-config.yml and checks them against the models they refer to
+SystemModel::HeuristicsByModel convertHeuristics(const OptimConfig& ymlOptimConfig,
+                                                 const std::vector<YmlModel::Library>& libraries)
 {
-    HeuristicsByModel heuristicsByModel;
+    SystemModel::HeuristicsByModel heuristicsByModel;
     for (const auto& optimConfigModel: ymlOptimConfig.models)
     {
         if (optimConfigModel.heuristics.empty())
         {
             continue;
         }
-        const auto& model = findSystemModel(optimConfigModel.id, libraries);
+        const auto& model = findYmlModel(optimConfigModel.id, libraries);
         auto& heuristics = heuristicsByModel[optimConfigModel.id];
         for (const auto& ymlHeuristic: optimConfigModel.heuristics)
         {
@@ -490,6 +493,7 @@ HeuristicsByModel convertHeuristics(const OptimConfig& ymlOptimConfig,
     }
     return heuristicsByModel;
 }
+} // namespace
 
 void updateLibrariesWithOptimConfig(std::vector<YmlModel::Library>& ymlLibs,
                                     const OptimConfig& ymlOptimConfig)
@@ -508,11 +512,11 @@ LoadedLibraries loadLibraries(const fs::path& studyPath)
     const auto ymlOptimConfig = loadOptimConfigFromYaml(studyPath);
     updateLibrariesWithOptimConfig(ymlLibraries, ymlOptimConfig);
     LoadedLibraries loadedLibraries;
-    loadedLibraries.libraries = convertIntoSystemLibs(ymlLibraries);
+    loadedLibraries.libraries = convertIntoSystemLibs(ymlLibraries,
+                                                      convertHeuristics(ymlOptimConfig,
+                                                                        ymlLibraries));
     loadedLibraries.resolutionMode = convertResolutionMode(ymlOptimConfig.resolution_mode);
     loadedLibraries.scenarioScope = convertScenarioScope(ymlOptimConfig);
-    loadedLibraries.heuristicsByModel = convertHeuristics(ymlOptimConfig,
-                                                          loadedLibraries.libraries);
     return loadedLibraries;
 }
 } // namespace Antares::Solver::LoadFiles

@@ -15,9 +15,4 @@ using namespace Antares::IO::Inputs::YmlOptimConfig;
 namespace Antares::Solver::LoadFiles
 {
 OptimConfig loadOptimConfigFromYaml(const std::filesystem::path& studyPath);
-
-/// Converts the heuristics of optim-config.yml and checks them against the models they refer to
-HeuristicsByModel convertHeuristics(
-  const OptimConfig& ymlOptimConfig,
-  const std::vector<ModelerStudy::SystemModel::Library>& libraries);
 } // namespace Antares::Solver::LoadFiles

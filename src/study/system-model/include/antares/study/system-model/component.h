@@ -115,6 +115,14 @@ public:
         return data_.integer_strategy.heuristic;
     }
 
+    /// The heuristic applied to the component, nullptr if its integer strategy is not "heuristic"
+    /// or if the heuristic is not declared for its model
+    const HeuristicDefinition* heuristic() const
+    {
+        const auto type = heuristicType();
+        return type ? data_.model->heuristic(*type) : nullptr;
+    }
+
     const std::map<std::string, ParameterTypeAndValue>& getParameterValues() const
     {
         return data_.parameter_values;

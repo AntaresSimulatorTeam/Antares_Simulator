@@ -142,16 +142,7 @@ struct GemsHeuristicsFixture
         linearProblem(true, "scip"),
         optimEntityContainer(linearProblem)
     {
-        IO::Inputs::YmlModel::Parser modelParser;
-        modelerData.libraries.push_back(
-          IO::Inputs::ModelConverter::convert(modelParser.parse(libraryYaml)));
-        IO::Inputs::YmlSystem::Parser systemParser;
-        const auto systemYaml = "system:\n  id: s\n  components:" + component("G", "fast")
-                                + component("H", "accurate") + "\n";
-        modelerData.system = std::make_unique<System>(
-          IO::Inputs::SystemConverter::convert(systemParser.parse(systemYaml, ""),
-                                               modelerData.libraries));
-        modelerData.heuristicsByModel["lib.thermal"] = {fastHeuristic(), accurateHeuristic()};
+        setHeuristics({fastHeuristic(), accurateHeuristic()});
 
         DataSeriesRepository dataSeries;
         auto pmax = std::make_unique<TimeSeriesSet>("pmax_ts", 4);
@@ -167,6 +158,23 @@ struct GemsHeuristicsFixture
         modelerData.scenarioGroupRepository.addScenario("SG", std::move(scenario));
 
         Optimization::resetGemsHeuristicsState(state, 0, 4);
+    }
+
+    /// Builds the library, whose thermal model has the given heuristics, and the system
+    void setHeuristics(std::vector<HeuristicDefinition> heuristics)
+    {
+        IO::Inputs::YmlModel::Parser modelParser;
+        modelerData.system.reset();
+        modelerData.libraries.clear();
+        modelerData.libraries.push_back(
+          IO::Inputs::ModelConverter::convert(modelParser.parse(libraryYaml),
+                                              {{"lib.thermal", std::move(heuristics)}}));
+        IO::Inputs::YmlSystem::Parser systemParser;
+        const auto systemYaml = "system:\n  id: s\n  components:" + component("G", "fast")
+                                + component("H", "accurate") + "\n";
+        modelerData.system = std::make_unique<System>(
+          IO::Inputs::SystemConverter::convert(systemParser.parse(systemYaml, ""),
+                                               modelerData.libraries));
     }
 
     void solveFirstOptimisation()
@@ -287,7 +295,7 @@ BOOST_AUTO_TEST_CASE(fast_does_nothing_without_minimum_power)
     heuristic.inputs[2] = {HeuristicElement::MinPowerPerUnit,
                            "invested",
                            HeuristicInputSource::VariableLowerBound}; // = 0
-    modelerData.heuristicsByModel["lib.thermal"] = {heuristic, accurateHeuristic()};
+    setHeuristics({heuristic, accurateHeuristic()});
 
     solveFirstOptimisation();
     Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx);
@@ -301,7 +309,7 @@ BOOST_AUTO_TEST_CASE(unknown_input_variable)
 {
     auto heuristic = fastHeuristic();
     heuristic.inputs[0].id = "unknown";
-    modelerData.heuristicsByModel["lib.thermal"] = {heuristic, accurateHeuristic()};
+    setHeuristics({heuristic, accurateHeuristic()});
 
     solveFirstOptimisation();
     BOOST_CHECK_THROW(

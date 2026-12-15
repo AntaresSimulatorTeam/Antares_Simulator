@@ -123,6 +123,12 @@ struct HeuristicsFixture
     std::filesystem::path studyFolder;
 };
 
+/// The thermal model of the loaded libraries
+const Model& thermalModel(const LoadedLibraries& loaded)
+{
+    return loaded.libraries[0].Models().at("thermal");
+}
+
 /// Replaces the first occurrence of `from` in `text` by `to`
 std::string replace(std::string text, const std::string& from, const std::string& to)
 {
@@ -147,11 +153,9 @@ BOOST_FIXTURE_TEST_CASE(both_heuristics_are_converted, HeuristicsFixture)
 {
     const auto loaded = load(optimConfig(fastHeuristic + accurateHeuristic));
 
-    const auto& heuristics = loaded.heuristicsByModel.at("lib.thermal");
-    BOOST_REQUIRE_EQUAL(heuristics.size(), 2);
-
-    const auto& fast = heuristics[0];
-    BOOST_CHECK(fast.type == HeuristicType::Fast);
+    const auto* fastPtr = thermalModel(loaded).heuristic(HeuristicType::Fast);
+    BOOST_REQUIRE(fastPtr != nullptr);
+    const auto& fast = *fastPtr;
     BOOST_CHECK_EQUAL(fast.inputs.size(), 6);
     BOOST_CHECK(heuristicInput(fast, HeuristicElement::GenerationPower)->source
                 == HeuristicInputSource::VariableSolution);
@@ -162,8 +166,9 @@ BOOST_FIXTURE_TEST_CASE(both_heuristics_are_converted, HeuristicsFixture)
                 == HeuristicOutputTarget::VariableLowerBound);
     BOOST_CHECK(heuristicInput(fast, HeuristicElement::NumUnitsOnOpt) == nullptr);
 
-    const auto& accurate = heuristics[1];
-    BOOST_CHECK(accurate.type == HeuristicType::Accurate);
+    const auto* accuratePtr = thermalModel(loaded).heuristic(HeuristicType::Accurate);
+    BOOST_REQUIRE(accuratePtr != nullptr);
+    const auto& accurate = *accuratePtr;
     BOOST_CHECK(heuristicInput(accurate, HeuristicElement::NumUnitsMax)->source
                 == HeuristicInputSource::VariableUpperBound);
     BOOST_CHECK(heuristicOutput(accurate, HeuristicElement::MinimumNumUnitsOn)->target
@@ -176,7 +181,7 @@ BOOST_FIXTURE_TEST_CASE(variable_bounds_can_be_inputs, HeuristicsFixture)
                              "type: variable-upper-bound",
                              "type: variable-lower-bound");
     const auto loaded = load(optimConfig(heuristic));
-    const auto& accurate = loaded.heuristicsByModel.at("lib.thermal")[0];
+    const auto& accurate = *thermalModel(loaded).heuristic(HeuristicType::Accurate);
     BOOST_CHECK(heuristicInput(accurate, HeuristicElement::NumUnitsMax)->source
                 == HeuristicInputSource::VariableLowerBound);
 }
@@ -190,7 +195,8 @@ BOOST_FIXTURE_TEST_CASE(models_without_heuristics_are_ignored, HeuristicsFixture
         - id: generation
           location: subproblems
 )");
-    BOOST_CHECK(loaded.heuristicsByModel.empty());
+    BOOST_CHECK(thermalModel(loaded).heuristic(HeuristicType::Fast) == nullptr);
+    BOOST_CHECK(thermalModel(loaded).heuristic(HeuristicType::Accurate) == nullptr);
 }
 
 BOOST_FIXTURE_TEST_CASE(unknown_model, HeuristicsFixture)
@@ -339,7 +345,7 @@ BOOST_FIXTURE_TEST_CASE(free_element_accepts_a_constant_variable, HeuristicsFixt
                                    "id: p_max_cluster",
                                    "id: invested\n            type: variable-solution");
     const auto loaded = load(optimConfig(heuristic));
-    const auto& fast = loaded.heuristicsByModel.at("lib.thermal")[0];
+    const auto& fast = *thermalModel(loaded).heuristic(HeuristicType::Fast);
     BOOST_CHECK_EQUAL(heuristicInput(fast, HeuristicElement::ClusterMaxGeneration)->id, "invested");
 }
 
@@ -399,7 +405,6 @@ struct IntegerStrategiesFixture: HeuristicsFixture
         auto loaded = load(optimConfigContent);
         ModelerData data;
         data.libraries = std::move(loaded.libraries);
-        data.heuristicsByModel = std::move(loaded.heuristicsByModel);
 
         const auto* model = &data.libraries[0].Models().at("thermal");
         std::map<std::string, ParameterTypeAndValue> parameters;
@@ -439,8 +444,8 @@ BOOST_FIXTURE_TEST_CASE(declared_heuristic_is_accepted, IntegerStrategiesFixture
     const auto data = modelerData(heuristic(HeuristicType::Fast), optimConfig(fastHeuristic));
     BOOST_CHECK_NO_THROW(checkIntegerStrategies(data));
     BOOST_CHECK(hasHeuristicComponents(data));
-    BOOST_REQUIRE(heuristicFor(data, data.system->Components()[0]) != nullptr);
-    BOOST_CHECK(heuristicFor(data, data.system->Components()[0])->type == HeuristicType::Fast);
+    BOOST_REQUIRE(data.system->Components()[0].heuristic() != nullptr);
+    BOOST_CHECK(data.system->Components()[0].heuristic()->type == HeuristicType::Fast);
 }
 
 BOOST_FIXTURE_TEST_CASE(heuristic_not_declared_for_the_model, IntegerStrategiesFixture)
@@ -460,7 +465,7 @@ BOOST_FIXTURE_TEST_CASE(model_without_any_heuristic, IntegerStrategiesFixture)
     model-decomposition:
       variables: []
 )");
-    BOOST_CHECK(heuristicFor(data, data.system->Components()[0]) == nullptr);
+    BOOST_CHECK(data.system->Components()[0].heuristic() == nullptr);
     BOOST_CHECK_EXCEPTION(checkIntegerStrategies(data),
                           std::exception,
                           containsMessage("heuristic 'fast' is not declared"));

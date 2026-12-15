@@ -32,7 +32,7 @@ void checkIntegerStrategies(const ModelerData& data)
                           "the benders-decomposition resolution mode",
                           component.Id()));
         }
-        const auto* heuristic = heuristicFor(data, component);
+        const auto* heuristic = component.heuristic();
         if (!heuristic)
         {
             const auto* model = component.getModel();
@@ -76,7 +76,6 @@ ModelerData loadAll(const std::filesystem::path& studyPath)
     data.libraries = std::move(res.libraries);
     data.resolutionMode = res.resolutionMode;
     data.scenarioScope = std::move(res.scenarioScope);
-    data.heuristicsByModel = std::move(res.heuristicsByModel);
     logs.info() << "Libraries loaded";
 
     auto loadedSystem = loadSystem(studyPath, data.libraries);

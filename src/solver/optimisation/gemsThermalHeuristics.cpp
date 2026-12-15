@@ -258,7 +258,7 @@ void captureGemsHeuristicInputs(GemsHeuristicsState& state,
 {
     for (const auto& component: modelerData.system->Components())
     {
-        const auto* heuristic = Solver::heuristicFor(modelerData, component);
+        const auto* heuristic = component.heuristic();
         if (!heuristic)
         {
             continue;
@@ -309,7 +309,7 @@ void runGemsThermalHeuristics(GemsHeuristicsState& state,
 {
     for (const auto& component: modelerData.system->Components())
     {
-        const auto* heuristic = Solver::heuristicFor(modelerData, component);
+        const auto* heuristic = component.heuristic();
         if (!heuristic)
         {
             continue;

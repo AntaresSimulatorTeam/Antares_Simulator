@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -88,6 +89,9 @@ struct HeuristicDefinition
     std::vector<HeuristicInput> inputs;
     std::vector<HeuristicOutput> outputs;
 };
+
+/// Heuristics declared in optim-config.yml, by model id (format: libraryId.modelId)
+using HeuristicsByModel = std::map<std::string, std::vector<HeuristicDefinition>>;
 
 /// The input of a heuristic bound to a heuristic element, nullptr if there is none
 inline const HeuristicInput* heuristicInput(const HeuristicDefinition& heuristic,

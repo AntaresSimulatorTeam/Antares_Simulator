@@ -31,7 +31,6 @@ struct LoadedLibraries
     std::vector<ModelerStudy::SystemModel::Library> libraries;
     ResolutionMode resolutionMode = ResolutionMode::SEQUENTIAL_SUBPROBLEMS;
     ScenarioScope scenarioScope;
-    HeuristicsByModel heuristicsByModel;
 };
 
 LoadedLibraries loadLibraries(const std::filesystem::path& studyPath);
