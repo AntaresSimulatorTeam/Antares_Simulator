@@ -78,9 +78,7 @@ def compare_table_files(reference_file, simulation_file):
         simulation_value = map_rows_to_values[ref_all_but_value]
 
         check(abs(simulation_value - ref_value) <= RELATIVE_TOLERANCE * abs(ref_value),
-            f"No matching row for {reference_file} at line {line_nb} in {simulation_file}: "
-            f"fields={ref_all_but_value!r}, reference value={ref_value!r}, "
-            f"simulation value={simulation_value!r}")
+            f"Value mismatch for row {ref_all_but_value}: expected {ref_value}, got {simulation_value}")
 
 
 @printNameDecorator
