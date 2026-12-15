@@ -427,9 +427,16 @@ unexpected-root-key: ignored
     BOOST_CHECK(logs.getWarnings().empty());
 }
 
-BOOST_AUTO_TEST_CASE(library_metadata_fields_are_ignored)
+BOOST_AUTO_TEST_CASE(library_gvb_metadata_fields_do_not_change_parsed_library)
 {
-    const auto content = R"(
+    const auto library_without_gvb_metadata = R"(
+library:
+  id: lib
+  description: description
+  models:
+    - id: model
+ )";
+    const auto library_with_gvb_metadata = R"(
 library:
   id: lib
   description: description
@@ -442,11 +449,18 @@ library:
       taxonomy-category: production
 )";
     CaptureAntaresLogs logs;
-    const auto library = YmlModel::Parser{}.parse(content);
+    const auto parsed_library_without_gvb_metadata = YmlModel::Parser{}.parse(library_without_gvb_metadata);
+    const auto parsed_library_with_gvb_metadata = YmlModel::Parser{}.parse(library_with_gvb_metadata);
 
-    BOOST_REQUIRE_EQUAL(library.id, "lib");
-    BOOST_REQUIRE_EQUAL(library.models.size(), 1);
-    BOOST_CHECK_EQUAL(library.models.front().id, "model");
+    BOOST_CHECK_EQUAL(parsed_library_with_gvb_metadata.id, parsed_library_without_gvb_metadata.id);
+    BOOST_CHECK_EQUAL(parsed_library_with_gvb_metadata.description,
+                      parsed_library_without_gvb_metadata.description);
+    BOOST_CHECK_EQUAL(parsed_library_with_gvb_metadata.port_types.size(),
+                      parsed_library_without_gvb_metadata.port_types.size());
+    BOOST_REQUIRE_EQUAL(parsed_library_with_gvb_metadata.models.size(),
+                        parsed_library_without_gvb_metadata.models.size());
+    BOOST_CHECK_EQUAL(parsed_library_with_gvb_metadata.models.front().id,
+                      parsed_library_without_gvb_metadata.models.front().id);
     BOOST_CHECK(logs.getWarnings().empty());
 }
 
