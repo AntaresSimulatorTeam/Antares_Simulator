@@ -17,3 +17,12 @@ Feature: Views calendar
     And the horizon is "2000"
     When I run antares simulator
     Then the simulation succeeds
+
+  @short
+  Scenario: Calendar parameters are checked when all outputs are written
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    And the horizon is "2000"
+    When I run antares simulator with --output=all
+    Then the simulation fails
+    And the message "Calendar: 1 January 2000 is a Saturday, but january.1st = Monday." is reported in the logs
+    And the output file "simulation-tables" does not exist
