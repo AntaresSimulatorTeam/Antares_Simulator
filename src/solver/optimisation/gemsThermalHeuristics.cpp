@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <fmt/format.h>
+#include <limits>
 #include <span>
 #include <stdexcept>
 #include <variant>
@@ -116,6 +117,24 @@ std::vector<double> inputValues(const GemsHeuristicsState& state,
     return values;
 }
 
+/// ceil(value) as a number of units. The heuristics work on int: a value that cannot be
+/// represented (infinite bound, NaN, too large) is an error
+int checkedCeilToInt(double value, const Component& component, HeuristicElement element)
+{
+    const double rounded = Antares::Utils::ceil(value);
+    if (!std::isfinite(rounded) || rounded < static_cast<double>(std::numeric_limits<int>::min())
+        || rounded > static_cast<double>(std::numeric_limits<int>::max()))
+    {
+        throw GemsHeuristicError(
+          fmt::format("Component '{}': value {} of heuristic input '{}' cannot be converted to a "
+                      "number of units",
+                      component.Id(),
+                      value,
+                      toString(element)));
+    }
+    return static_cast<int>(rounded);
+}
+
 /// Duration in time steps, bounded to [1, nbTimeSteps] as the legacy durations
 int toDuration(double value, unsigned nbTimeSteps)
 {
@@ -158,6 +177,14 @@ void runHeuristic(GemsHeuristicsState& state,
     if (std::fabs(minPowerPerUnit) < ZERO_PMIN)
     {
         return;
+    }
+
+    // The legacy guide computes ceil(production / maxPowerPerUnit) as an int
+    for (const double power: production)
+    {
+        checkedCeilToInt(maxPowerPerUnit > ZERO_PMIN ? power / maxPowerPerUnit : power,
+                         component,
+                         HeuristicElement::GenerationPower);
     }
 
     const int nbTimeSteps = static_cast<int>(state.nbTimeSteps);
@@ -208,8 +235,12 @@ void runHeuristic(GemsHeuristicsState& state,
     std::vector<int> maxNumUnits(state.nbTimeSteps);
     for (std::size_t t = 0; t < minNumUnits.size(); ++t)
     {
-        minNumUnits[t] = static_cast<int>(Antares::Utils::ceil(numUnitsOn[t]));
-        maxNumUnits[t] = std::max(static_cast<int>(Antares::Utils::ceil(numUnitsMax[t])),
+        minNumUnits[t] = checkedCeilToInt(numUnitsOn[t],
+                                          component,
+                                          HeuristicElement::NumUnitsOnOpt);
+        maxNumUnits[t] = std::max(checkedCeilToInt(numUnitsMax[t],
+                                                   component,
+                                                   HeuristicElement::NumUnitsMax),
                                   minNumUnits[t]);
     }
 

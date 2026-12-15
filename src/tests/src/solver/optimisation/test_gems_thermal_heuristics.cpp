@@ -3,8 +3,10 @@
 
 #define WIN32_LEAN_AND_MEAN
 
+#include <limits>
 #include <memory>
 #include <string>
+#include <unit_test_utils.h>
 #include <vector>
 
 #include <boost/test/unit_test.hpp>
@@ -303,6 +305,57 @@ BOOST_AUTO_TEST_CASE(fast_does_nothing_without_minimum_power)
 
     BOOST_CHECK(!state.boundOverrides.contains("G", "generation"));
     BOOST_CHECK(state.boundOverrides.contains("H", "nb_units_on"));
+}
+
+namespace
+{
+/// Captures the inputs, replaces the week values of an input by `value`, then runs the heuristics
+void runWithInputValue(GemsHeuristicsFixture& fixture,
+                       std::map<GemsHeuristicsState::VariableKey, std::vector<double>>& values,
+                       const GemsHeuristicsState::VariableKey& componentAndVariable,
+                       double value)
+{
+    fixture.solveFirstOptimisation();
+    Optimization::captureGemsHeuristicInputs(fixture.state,
+                                             fixture.modelerData,
+                                             fixture.optimEntityContainer,
+                                             fixture.ctx);
+    std::ranges::fill(values.at(componentAndVariable), value);
+    Optimization::runGemsThermalHeuristics(fixture.state, fixture.modelerData, 0);
+}
+} // namespace
+
+BOOST_AUTO_TEST_CASE(accurate_rejects_an_infinite_maximum_number_of_units)
+{
+    // num_units_max is the lower bound of nb_units_on for H
+    BOOST_CHECK_EXCEPTION(runWithInputValue(*this,
+                                            state.lowerBounds,
+                                            {"H", "nb_units_on"},
+                                            std::numeric_limits<double>::infinity()),
+                          Optimization::GemsHeuristicError,
+                          containsMessage("Component 'H': value inf of heuristic input "
+                                          "'num_units_max' cannot be converted to a number of "
+                                          "units"));
+}
+
+BOOST_AUTO_TEST_CASE(accurate_rejects_a_nan_number_of_units_on)
+{
+    BOOST_CHECK_EXCEPTION(runWithInputValue(*this,
+                                            state.solutions,
+                                            {"H", "nb_units_on"},
+                                            std::numeric_limits<double>::quiet_NaN()),
+                          Optimization::GemsHeuristicError,
+                          containsMessage("of heuristic input 'num_units_on_opt' cannot be "
+                                          "converted to a number of units"));
+}
+
+BOOST_AUTO_TEST_CASE(fast_rejects_a_number_of_units_above_int_max)
+{
+    // 1e12 MW / 100 MW per unit = 1e10 units, above INT_MAX
+    BOOST_CHECK_EXCEPTION(runWithInputValue(*this, state.solutions, {"G", "generation"}, 1e12),
+                          Optimization::GemsHeuristicError,
+                          containsMessage("of heuristic input 'generation_power' cannot be "
+                                          "converted to a number of units"));
 }
 
 BOOST_AUTO_TEST_CASE(unknown_input_variable)
