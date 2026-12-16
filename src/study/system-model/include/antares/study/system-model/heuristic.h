@@ -94,16 +94,6 @@ struct FastHeuristic
     HeuristicInput minUpDuration;
     HeuristicInput minDownDuration;
     HeuristicOutput minimumGenerationPower;
-
-    std::array<std::reference_wrapper<const HeuristicInput>, 6> inputs() const
-    {
-        return {generationPower,
-                clusterMaxGeneration,
-                minPowerPerUnit,
-                maxPowerPerUnit,
-                minUpDuration,
-                minDownDuration};
-    }
 };
 
 /// Model elements bound to the fixed schema of the accurate heuristic
@@ -114,12 +104,29 @@ struct AccurateHeuristic
     HeuristicInput minUpDuration;
     HeuristicInput minDownDuration;
     HeuristicOutput minimumNumUnitsOn;
-
-    std::array<std::reference_wrapper<const HeuristicInput>, 4> inputs() const
-    {
-        return {numUnitsOnOpt, numUnitsMax, minUpDuration, minDownDuration};
-    }
 };
+
+/// All the inputs of the fast heuristic
+inline std::array<std::reference_wrapper<const HeuristicInput>, 6> heuristicInputs(
+  const FastHeuristic& heuristic)
+{
+    return {heuristic.generationPower,
+            heuristic.clusterMaxGeneration,
+            heuristic.minPowerPerUnit,
+            heuristic.maxPowerPerUnit,
+            heuristic.minUpDuration,
+            heuristic.minDownDuration};
+}
+
+/// All the inputs of the accurate heuristic
+inline std::array<std::reference_wrapper<const HeuristicInput>, 4> heuristicInputs(
+  const AccurateHeuristic& heuristic)
+{
+    return {heuristic.numUnitsOnOpt,
+            heuristic.numUnitsMax,
+            heuristic.minUpDuration,
+            heuristic.minDownDuration};
+}
 
 using HeuristicDefinition = std::variant<FastHeuristic, AccurateHeuristic>;
 

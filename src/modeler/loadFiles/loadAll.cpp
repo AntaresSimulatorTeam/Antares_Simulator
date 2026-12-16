@@ -73,7 +73,7 @@ void checkIntegerStrategies(const ModelerData& data)
         std::visit(
           [&component](const auto& bindings)
           {
-              for (const SystemModel::HeuristicInput& input: bindings.inputs())
+              for (const SystemModel::HeuristicInput& input: SystemModel::heuristicInputs(bindings))
               {
                   checkConstantParameterInput(component, input);
               }

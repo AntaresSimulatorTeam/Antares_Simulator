@@ -324,7 +324,7 @@ void captureGemsHeuristicInputs(GemsHeuristicsState& state,
         std::visit(
           [&state, &optimEntityContainer, &fillContext, &component](const auto& bindings)
           {
-              for (const HeuristicInput& input: bindings.inputs())
+              for (const HeuristicInput& input: heuristicInputs(bindings))
               {
                   captureInput(state, optimEntityContainer, fillContext, component, input);
               }
