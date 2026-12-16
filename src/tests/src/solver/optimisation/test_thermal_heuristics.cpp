@@ -41,6 +41,32 @@ BOOST_AUTO_TEST_CASE(fast_number_of_units_is_constant_by_blocks)
                                   expected.end());
 }
 
+BOOST_AUTO_TEST_CASE(fast_rejects_invalid_arguments)
+{
+    std::vector<int> guide(6, 1);
+    std::vector<int> numberOfUnits(6);
+    // Zero and negative durations: the block computation would never advance
+    BOOST_CHECK_THROW(OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(6, 0, guide, numberOfUnits),
+                      std::invalid_argument);
+    BOOST_CHECK_THROW(OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(6, -1, guide, numberOfUnits),
+                      std::invalid_argument);
+    // Duration longer than the horizon
+    BOOST_CHECK_THROW(OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(6, 7, guide, numberOfUnits),
+                      std::invalid_argument);
+    // Vectors shorter than the horizon
+    std::vector<int> shortNumberOfUnits(5);
+    BOOST_CHECK_THROW(
+      OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(6, 2, guide, shortNumberOfUnits),
+      std::invalid_argument);
+    std::vector<int> shortGuide(5);
+    BOOST_CHECK_THROW(OPT_CalculerLaCourbeGuideDuNombreDeGroupes(
+                        6,
+                        [](int) { return 100.; },
+                        100.,
+                        shortGuide),
+                      std::invalid_argument);
+}
+
 BOOST_AUTO_TEST_CASE(accurate_enforces_minimum_up_duration)
 {
     std::vector<int> minNumberOfUnits = {0, 1, 0, 0, 0, 0};

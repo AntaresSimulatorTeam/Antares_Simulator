@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <stdexcept>
+#include <string>
 
 #include "antares/solver/optimisation/thermalHeuristicsCore.h"
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
@@ -77,6 +79,12 @@ void OPT_CalculerLaCourbeGuideDuNombreDeGroupes(int NombreDePasDeTemps,
                                                 double TailleUnitaireDUnGroupe,
                                                 std::vector<int>& NbGrpCourbeGuide)
 {
+    if (NombreDePasDeTemps < 0
+        || NbGrpCourbeGuide.size() < static_cast<std::size_t>(NombreDePasDeTemps))
+    {
+        throw std::invalid_argument("Fast thermal heuristic: the guide must have "
+                                    + std::to_string(NombreDePasDeTemps) + " time steps");
+    }
     for (int Pdt = 0; Pdt < NombreDePasDeTemps; ++Pdt)
     {
         const double P = production(Pdt);
@@ -104,6 +112,18 @@ bool OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(int NombreDePasDeTemps,
                                                      std::vector<int>& NbGrpCourbeGuide,
                                                      std::vector<int>& NbGrpOpt)
 {
+    if (NombreDePasDeTemps <= 0 || MUTetMDT < 1 || MUTetMDT > NombreDePasDeTemps)
+    {
+        throw std::invalid_argument("Fast thermal heuristic: duration " + std::to_string(MUTetMDT)
+                                    + " not in [1, " + std::to_string(NombreDePasDeTemps) + "]");
+    }
+    const auto size = static_cast<std::size_t>(NombreDePasDeTemps);
+    if (NbGrpCourbeGuide.size() < size || NbGrpOpt.size() < size)
+    {
+        throw std::invalid_argument("Fast thermal heuristic: the numbers of units must have "
+                                    + std::to_string(NombreDePasDeTemps) + " time steps");
+    }
+
     double EcartOpt = LINFINI_ANTARES;
     int iOpt = -1;
 
