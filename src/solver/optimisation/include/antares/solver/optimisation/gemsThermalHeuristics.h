@@ -27,7 +27,7 @@ namespace Antares::Optimization
 
 /// Error raised when the heuristics of the GEMS components cannot be applied (inconsistent
 /// heuristic definition, missing value of the first optimisation...)
-class GemsHeuristicError: public std::runtime_error
+class GemsHeuristicError final: public std::runtime_error
 {
 public:
     using std::runtime_error::runtime_error;

@@ -23,7 +23,7 @@ namespace Antares::LinearProblem
  * A lower bound override never loosens the lower bound of the model, and raises the upper bound if
  * needed to keep the variable feasible (and conversely for an upper bound override).
  */
-class VariableBoundOverrides
+class VariableBoundOverrides final
 {
 public:
     /// Overridden bounds of a variable, indexed by time step from the global time step of reset()
