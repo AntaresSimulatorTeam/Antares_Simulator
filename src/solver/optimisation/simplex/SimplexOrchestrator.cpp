@@ -26,7 +26,6 @@
 #include "antares/solver/utils/filename.h"
 #include "antares/solver/utils/mps_utils.h"
 
-using Antares::Constants::nbHoursInAWeek;
 using Antares::LinearProblem::BendersDecomposition;
 using Antares::LinearProblem::OptimEntityContainer;
 using Antares::LinearProblem::Api::FillContext;
@@ -215,22 +214,8 @@ void SimplexOrchestrator::exportMps()
 void SimplexOrchestrator::fillSimulationTable()
 {
     measure_.reset();
-    IO::Outputs::TimeConversionMode timeConversionMode
-      = problemeHebdo_.OptimisationAuPasHebdomadaire ? IO::Outputs::TimeConversionMode::WeeklyBlocks
-                                                     : IO::Outputs::TimeConversionMode::DailyBlocks;
-
-    // Compute the current block index (weekly blocks if optimization is weekly,
-    // daily blocks otherwise).
-    unsigned currentBlock;
-    const unsigned heure = static_cast<unsigned>(problemeHebdo_.HeureDansLAnnee);
-    if (problemeHebdo_.OptimisationAuPasHebdomadaire)
-    {
-        currentBlock = heure / nbHoursInAWeek;
-    }
-    else
-    {
-        currentBlock = heure / HOURS_PER_DAY + static_cast<unsigned>(NumIntervalle_);
-    }
+    const auto blockOrigin = Antares::Optimization::LegacyBlockOrigin(problemeHebdo_,
+                                                                      NumIntervalle_);
 
     if (problemeHebdo_.modelerData)
     {
@@ -241,8 +226,7 @@ void SimplexOrchestrator::fillSimulationTable()
                                          *problemeHebdo_.modelerData,
                                          *optimEntityContainer_,
                                          *fillCtx_,
-                                         currentBlock,
-                                         timeConversionMode,
+                                         blockOrigin,
                                          true,
                                          &areaPriceProvider);
     }
@@ -255,7 +239,7 @@ void SimplexOrchestrator::fillSimulationTable()
       {ProblemeAResoudre->X, ProblemeAResoudre->CoutsMarginauxDesContraintes},
       *fillCtx_,
       legacyNameMapper,
-      currentBlock,
+      blockOrigin,
       inactiveComponents_);
 
     measure_.tick();
