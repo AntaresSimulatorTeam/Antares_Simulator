@@ -101,7 +101,7 @@ void OPT_CalculerLesPminThermiquesEnFonctionDeMUTetMDT(int NombreDePasDeTemps,
                                                        PALIERS_THERMIQUES& PaliersThermiquesDuPays,
                                                        int indexPalier);
 
-double OPT_CalculerAireMaxPminJour(int, int, int, int, std::vector<int>&, std::vector<int>&);
+double OPT_CalculerAireMaxPminJour(int, int, int, int, const std::vector<int>&, std::vector<int>&);
 
 void OPT_ChainagesDesIntercoPartantDUnNoeud(PROBLEME_HEBDO*);
 

@@ -21,10 +21,11 @@ void OPT_CalculerLaCourbeGuideDuNombreDeGroupes(int NombreDePasDeTemps,
 /// Contract: NombreDePasDeTemps > 0, MUTetMDT in [1, NombreDePasDeTemps] (the legacy durations are
 /// bounded to [1, 168] when the study is loaded, the GEMS ones to [1, horizon]), and both vectors
 /// hold at least NombreDePasDeTemps values. Throws std::invalid_argument otherwise.
-bool OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(int NombreDePasDeTemps,
-                                                     int MUTetMDT,
-                                                     std::vector<int>& NbGrpCourbeGuide,
-                                                     std::vector<int>& NbGrpOpt);
+[[nodiscard]] bool OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(
+  int NombreDePasDeTemps,
+  int MUTetMDT,
+  const std::vector<int>& NbGrpCourbeGuide,
+  std::vector<int>& NbGrpOpt);
 
 /// Heuristic "accurate": adjusts the minimum number of units on to respect the minimum up and
 /// down durations (auxiliary linear problem). NbMinOptDeGroupesEnMarche is updated in place when

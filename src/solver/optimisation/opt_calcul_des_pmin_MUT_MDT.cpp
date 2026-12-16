@@ -16,7 +16,7 @@ double OPT_CalculerAireMaxPminJour(int PremierPdt,
                                    int DernierPdt,
                                    int MUTetMDT,
                                    int NombreDePasDeTemps,
-                                   std::vector<int>& NbGrpCourbeGuide,
+                                   const std::vector<int>& NbGrpCourbeGuide,
                                    std::vector<int>& NbGrpOpt)
 {
     double Cout = 0.0;
@@ -109,7 +109,7 @@ void OPT_CalculerLaCourbeGuideDuNombreDeGroupes(int NombreDePasDeTemps,
 
 bool OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(int NombreDePasDeTemps,
                                                      int MUTetMDT,
-                                                     std::vector<int>& NbGrpCourbeGuide,
+                                                     const std::vector<int>& NbGrpCourbeGuide,
                                                      std::vector<int>& NbGrpOpt)
 {
     if (NombreDePasDeTemps <= 0 || MUTetMDT < 1 || MUTetMDT > NombreDePasDeTemps)
