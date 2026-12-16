@@ -406,32 +406,18 @@ struct SumConnectionsCase
     std::vector<std::string> ports; // all of type my-port-type
     std::string definedPort;        // port-field-definition: <definedPort>.field1
     std::string constraint;         // binding constraint expression
-    std::string conflictingPort;    // empty: no conflict expected
-    std::string conflictingField;
+    std::string conflictingPort;    // only used by conflict cases
+    std::string conflictingField;   // only used by conflict cases
 };
 
 std::ostream& operator<<(std::ostream& os, const SumConnectionsCase& c)
 {
     return os << c.name;
 }
-} // namespace
 
-BOOST_DATA_TEST_CASE_F(
-  Fixture,
-  port_field_definition_vs_sum_connections_conflicts,
-  boost::unit_test::data::make<SumConnectionsCase>({
-    {"same_port", {"port"}, "port", "sum_connections(port.field1) = 0", "port", "field1"},
-    {"other_port_names",
-     {"port1", "port2"},
-     "port1",
-     "sum_connections(port1.field1) = 0",
-     "port1",
-     "field1"},
-    {"different_field", {"port"}, "port", "sum_connections(port.field2) = 0", "", ""},
-    {"different_port", {"port1", "port2"}, "port1", "sum_connections(port2.field1) = 0", "", ""},
-  }),
-  c)
+Library makeLibraryWithSumConnections(const SumConnectionsCase& c)
 {
+    Library library;
     library.port_types = {
       PortType{"my-port-type", "description", {"field1", "field2"}, "", "", "", {}}};
 
@@ -444,12 +430,24 @@ BOOST_DATA_TEST_CASE_F(
     model.binding_constraints = {
       {"constraint1", ExpressionLineNumber{c.constraint, 0}, "subproblems", ""}};
     library.models = {model};
+    return library;
+}
+} // namespace
 
-    if (c.conflictingPort.empty())
-    {
-        BOOST_CHECK_NO_THROW(ModelConverter::convert(library));
-        return;
-    }
+BOOST_DATA_TEST_CASE(
+  port_field_definition_conflicts_with_sum_connections,
+  boost::unit_test::data::make<SumConnectionsCase>({
+    {"same_port", {"port"}, "port", "sum_connections(port.field1) = 0", "port", "field1"},
+    {"other_port_names",
+     {"port1", "port2"},
+     "port1",
+     "sum_connections(port1.field1) = 0",
+     "port1",
+     "field1"},
+  }),
+  c)
+{
+    const auto library = makeLibraryWithSumConnections(c);
     const std::string err_msg = "In model 'my-model', field '" + c.conflictingField + "' of port '"
                                 + c.conflictingPort
                                 + "' is defined in a port-field-definition and also used in a "
@@ -457,6 +455,17 @@ BOOST_DATA_TEST_CASE_F(
                                   "A field cannot be both a sender and a receiver in the "
                                   "same model.";
     BOOST_CHECK_EXCEPTION(ModelConverter::convert(library), InputError, containsMessage(err_msg));
+}
+
+BOOST_DATA_TEST_CASE(
+  port_field_definition_no_conflict_with_sum_connections,
+  boost::unit_test::data::make<SumConnectionsCase>({
+    {"different_field", {"port"}, "port", "sum_connections(port.field2) = 0", "", ""},
+    {"different_port", {"port1", "port2"}, "port1", "sum_connections(port2.field1) = 0", "", ""},
+  }),
+  c)
+{
+    BOOST_CHECK_NO_THROW(ModelConverter::convert(makeLibraryWithSumConnections(c)));
 }
 
 BOOST_FIXTURE_TEST_CASE(
