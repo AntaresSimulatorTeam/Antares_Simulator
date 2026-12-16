@@ -16,6 +16,7 @@
 #include "antares/io/inputs/yml-system/converter.h"
 #include "antares/io/inputs/yml-system/parser.h"
 #include "antares/modeler-optimisation-container/OptimEntityContainer.h"
+#include "antares/optimisation/linear-problem-api/mipSolution.h"
 #include "antares/optimisation/linear-problem-data-impl/Scenario.h"
 #include "antares/optimisation/linear-problem-data-impl/linearProblemData.h"
 #include "antares/optimisation/linear-problem-data-impl/timeSeriesSet.h"
@@ -415,6 +416,173 @@ BOOST_AUTO_TEST_CASE(unknown_input_variable)
     BOOST_CHECK_THROW(
       Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx),
       Optimization::GemsHeuristicError);
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
+namespace
+{
+// A thermal model whose generation is coupled to the number of units on: 80 MW <= generation per
+// unit <= 100 MW, at most 1.5 units (fractional maximum), generation bounded by generation_max
+const auto coupledLibraryYaml = R"(
+library:
+  id: lib
+  models:
+    - id: coupled
+      parameters:
+        - id: p_min_unit
+          time-dependent: false
+          scenario-dependent: false
+        - id: p_max_unit
+          time-dependent: false
+          scenario-dependent: false
+        - id: d_min
+          time-dependent: false
+          scenario-dependent: false
+        - id: nb_units_max
+          time-dependent: false
+          scenario-dependent: false
+        - id: generation_max
+          time-dependent: false
+          scenario-dependent: false
+      variables:
+        - id: generation
+          lower-bound: 0
+          upper-bound: generation_max
+        - id: nb_units_on
+          lower-bound: 0
+          upper-bound: nb_units_max
+          variable-type: integer
+      constraints:
+        - id: min_generation
+          expression: generation >= p_min_unit * nb_units_on
+        - id: max_generation
+          expression: generation <= p_max_unit * nb_units_on
+      objective-contributions:
+        - id: cost
+          expression: sum(nb_units_on - generation)
+)"s;
+
+std::string constantParameter(const std::string& id, double value)
+{
+    return "\n        - id: " + id
+           + "\n          time-dependent: false\n          scenario-dependent: false\n"
+             "          value: "
+           + std::to_string(value);
+}
+
+AccurateHeuristic coupledAccurateHeuristic()
+{
+    using enum HeuristicElement;
+    using enum HeuristicInputSource;
+    return {.numUnitsOnOpt = {NumUnitsOnOpt, "nb_units_on", VariableSolution},
+            .numUnitsMax = {NumUnitsMax, "nb_units_on", VariableUpperBound},
+            .minUpDuration = {MinUpDuration, "d_min", Parameter},
+            .minDownDuration = {MinDownDuration, "d_min", Parameter},
+            .minimumNumUnitsOn = {MinimumNumUnitsOn,
+                                  "nb_units_on",
+                                  HeuristicOutputTarget::VariableLowerBound}};
+}
+
+/// One component of the coupled model, solved twice as in a hybrid study: a relaxed first
+/// optimisation, the accurate heuristic, then a second optimisation with its bounds
+struct CoupledBoundsFixture
+{
+    explicit CoupledBoundsFixture(double generationMax)
+    {
+        IO::Inputs::YmlModel::Parser modelParser;
+        modelerData.libraries.push_back(
+          IO::Inputs::ModelConverter::convert(modelParser.parse(coupledLibraryYaml),
+                                              {{"lib.coupled", {coupledAccurateHeuristic()}}}));
+        const auto systemYaml = R"(system:
+  id: s
+  components:
+    - id: C
+      model: lib.coupled
+      scenario-group: SG
+      integer-strategy:
+        id: heuristic
+        heuristic-id: accurate
+      parameters:)" + constantParameter("p_min_unit", 80.)
+                                + constantParameter("p_max_unit", 100.)
+                                + constantParameter("d_min", 1.)
+                                + constantParameter("nb_units_max", 1.5)
+                                + constantParameter("generation_max", generationMax) + "\n";
+        IO::Inputs::YmlSystem::Parser systemParser;
+        modelerData.system = std::make_unique<System>(
+          IO::Inputs::SystemConverter::convert(systemParser.parse(systemYaml, ""),
+                                               modelerData.libraries));
+        modelerData.dataSeries = std::make_unique<LinearProblemData>(DataSeriesRepository{});
+        auto scenario = std::make_unique<Scenario>("SG");
+        scenario->setTimeSerieNumber(0, 1);
+        modelerData.scenarioGroupRepository.addScenario("SG", std::move(scenario));
+        Optimization::resetGemsHeuristicsState(state, 0, 4);
+    }
+
+    /// Fills and solves one optimisation of the component, with the given bound overrides
+    Api::MipStatus solve(MpsolverImpl::OrtoolsLinearProblem& problem,
+                         OptimEntityContainer& container,
+                         const VariableBoundOverrides* boundOverrides)
+    {
+        const auto& component = modelerData.system->Components()[0];
+        container.addFromSystemComponents(modelerData.system->Components());
+        ComponentFiller filler(component,
+                               modelerData.dataSeries.get(),
+                               container,
+                               modelerData.scenarioGroupRepository,
+                               Solver::Config::Location::SUBPROBLEMS,
+                               nullptr,
+                               boundOverrides);
+        filler.addVariables(ctx);
+        filler.addConstraints(ctx);
+        filler.addObjectives(ctx);
+        problem.setMinimization();
+        return problem.solve(false)->getStatus();
+    }
+
+    /// Relaxed first optimisation then the heuristics; returns the status of the second one
+    Api::MipStatus solveBothOptimisations()
+    {
+        MpsolverImpl::OrtoolsLinearProblem firstProblem(true, "scip");
+        OptimEntityContainer firstContainer(firstProblem);
+        BOOST_REQUIRE(solve(firstProblem, firstContainer, nullptr) == Api::MipStatus::OPTIMAL);
+        Optimization::captureGemsHeuristicInputs(state, modelerData, firstContainer, ctx);
+        Optimization::runGemsThermalHeuristics(state, modelerData, 0);
+
+        MpsolverImpl::OrtoolsLinearProblem secondProblem(true, "scip");
+        OptimEntityContainer secondContainer(secondProblem);
+        return solve(secondProblem, secondContainer, &state.boundOverrides);
+    }
+
+    Solver::ModelerData modelerData;
+    const Api::FillContext ctx{0, 3, 0, 3, 0};
+    GemsHeuristicsState state;
+};
+} // namespace
+
+BOOST_AUTO_TEST_SUITE(accurate_heuristic_coupled_bounds)
+
+BOOST_AUTO_TEST_CASE(generation_bound_covering_the_rounded_units_keeps_the_second_pass_feasible)
+{
+    // As the reference thermal model: max(150, 80 * ceil(150 / 100)) = 160 MW
+    CoupledBoundsFixture fixture(160.);
+    const auto status = fixture.solveBothOptimisations();
+    // First pass: 1.5 units at 150 MW (100 MW per unit); the heuristic rounds up to 2 units
+    checkEqual(fixture.state.solutions.at({"C", "nb_units_on"}), {1.5, 1.5, 1.5, 1.5});
+    std::vector<double> lb(4, 0.);
+    std::vector<double> ub(4, 1.5);
+    fixture.state.boundOverrides.apply("C", "nb_units_on", fixture.ctx, lb, ub);
+    checkEqual(lb, {2., 2., 2., 2.});
+    BOOST_CHECK(status == Api::MipStatus::OPTIMAL);
+}
+
+BOOST_AUTO_TEST_CASE(generation_bound_below_the_rounded_units_makes_the_second_pass_infeasible)
+{
+    // 2 units need at least 160 MW: the heuristic does not adjust the generation bound
+    CoupledBoundsFixture fixture(150.);
+    const auto status = fixture.solveBothOptimisations();
+    checkEqual(fixture.state.solutions.at({"C", "nb_units_on"}), {1.5, 1.5, 1.5, 1.5});
+    BOOST_CHECK(status == Api::MipStatus::INFEASIBLE);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
