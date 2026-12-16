@@ -16,6 +16,7 @@ toc_depth: 2
   no `simulation-table-<year>-optim-nb-2` file at all when the second optimisation pass does not
   run, i.e. when `unit-commitment-mode = milp` or in Expansion mode. See the
   [migration guide](../reference/migration-guides.md)
+  
 * Runs that write simulation tables (`--output=simulation-tables` or `--output=all`) with `simplex-range = week` now
   stop at load if `horizon`, `january.1st`, `leapyear` and `first-month-in-year` contradict each other. The error
   lists the values of `horizon` that would fix it. See [horizon](../reference/solver/parameters.md#horizon)
@@ -23,7 +24,7 @@ toc_depth: 2
 #### Features
 
 * Write the Views calendar `views/input/calendar.csv` with the simulation tables: the block and the date of each
-  `absolute_time_index`, computed from `horizon` and the calendar parameters
+  `absolute_time_index`, computed from `horizon` and the calendar parameters [ANT-6078]
 
 * Write one simulation table per stage of the weekly resolution, so the effect of each
   post-treatment is observable: `optim-nb-1`, `optim-nb-2`, `peak-shaving` (the peak-shaving /
