@@ -71,6 +71,35 @@ double readVariable(const LinearProblem::Api::IMipVariable& variable, HeuristicI
     }
 }
 
+/// Week values of a variable used as heuristic input, captured after the first optimisation
+const std::vector<double>& capturedInput(const GemsHeuristicsState& state,
+                                         const Component& component,
+                                         const HeuristicInput& input)
+{
+    const auto* values = capturedValues(state, input.source);
+    const auto it = values->find({component.Id(), input.id});
+    if (it == values->end())
+    {
+        throw GemsHeuristicError(
+          fmt::format("Component '{}': value of variable '{}' from the first optimisation is not "
+                      "available for heuristic input '{}'",
+                      component.Id(),
+                      input.id,
+                      toString(input.element)));
+    }
+    return it->second;
+}
+
+/// Context to evaluate the parameters of a component
+LinearProblem::EvaluationContext parameterContext(const Solver::ModelerData& modelerData,
+                                                  const Component& component)
+{
+    return LinearProblem::EvaluationContext(&component,
+                                            modelerData.dataSeries.get(),
+                                            &modelerData.scenarioGroupRepository.scenario(
+                                              component.getScenarioGroupId()));
+}
+
 /// Values of a heuristic input over the week (a constant input is repeated at each time step)
 std::vector<double> inputValues(const GemsHeuristicsState& state,
                                 const Solver::ModelerData& modelerData,
@@ -80,24 +109,10 @@ std::vector<double> inputValues(const GemsHeuristicsState& state,
 {
     if (input.source != HeuristicInputSource::Parameter)
     {
-        const auto* values = capturedValues(state, input.source);
-        const auto it = values->find({component.Id(), input.id});
-        if (it == values->end())
-        {
-            throw GemsHeuristicError(
-              fmt::format("Component '{}': value of variable '{}' from the first optimisation is "
-                          "not available for heuristic input '{}'",
-                          component.Id(),
-                          input.id,
-                          toString(input.element)));
-        }
-        return it->second;
+        return capturedInput(state, component, input);
     }
 
-    const LinearProblem::EvaluationContext context(&component,
-                                                   modelerData.dataSeries.get(),
-                                                   &modelerData.scenarioGroupRepository.scenario(
-                                                     component.getScenarioGroupId()));
+    const auto context = parameterContext(modelerData, component);
     const auto parameter = context.getParameter(input.id);
     if (LinearProblem::isConstant(parameter.type))
     {
@@ -116,6 +131,32 @@ std::vector<double> inputValues(const GemsHeuristicsState& state,
                                                   state.firstGlobalTimeStep + state.nbTimeSteps
                                                     - 1);
     return {values.begin(), values.end()};
+}
+
+/// Value of a scalar heuristic input (min/max power per unit, durations): its value at the first
+/// time step of the week, read without building the week values
+double scalarInputValue(const GemsHeuristicsState& state,
+                        const Solver::ModelerData& modelerData,
+                        const Component& component,
+                        const HeuristicInput& input,
+                        unsigned year)
+{
+    if (input.source != HeuristicInputSource::Parameter)
+    {
+        return capturedInput(state, component, input).front();
+    }
+
+    const auto context = parameterContext(modelerData, component);
+    const auto parameter = context.getParameter(input.id);
+    if (LinearProblem::isConstant(parameter.type))
+    {
+        return LinearProblem::parameterValueToDouble(input.id, parameter.value);
+    }
+    if (parameter.type == LinearProblem::VariabilityType::VARYING_IN_SCENARIO_ONLY)
+    {
+        return context.getParameterValue(input.id, year, 0);
+    }
+    return context.getParameterValue(input.id, year, state.firstGlobalTimeStep);
 }
 
 /// ceil(value) as a number of units. The heuristics work on int: a value that cannot be
@@ -178,22 +219,24 @@ void runHeuristic(GemsHeuristicsState& state,
 {
     auto input = [&state, &modelerData, &component, year](const HeuristicInput& binding)
     { return inputValues(state, modelerData, component, binding, year); };
+    auto scalar = [&state, &modelerData, &component, year](const HeuristicInput& binding)
+    { return scalarInputValue(state, modelerData, component, binding, year); };
 
     const auto production = input(heuristic.generationPower);
     const auto clusterMaxGeneration = input(heuristic.clusterMaxGeneration);
-    const double minPowerPerUnit = input(heuristic.minPowerPerUnit).at(0);
-    const double maxPowerPerUnit = input(heuristic.maxPowerPerUnit).at(0);
+    const double minPowerPerUnit = scalar(heuristic.minPowerPerUnit);
+    const double maxPowerPerUnit = scalar(heuristic.maxPowerPerUnit);
 
     if (std::fabs(minPowerPerUnit) < ZERO_PMIN)
     {
         return;
     }
 
-    const int minUpDownDuration = std::max(toDuration(input(heuristic.minUpDuration).at(0),
+    const int minUpDownDuration = std::max(toDuration(scalar(heuristic.minUpDuration),
                                                       state.nbTimeSteps,
                                                       component,
                                                       HeuristicElement::MinUpDuration),
-                                           toDuration(input(heuristic.minDownDuration).at(0),
+                                           toDuration(scalar(heuristic.minDownDuration),
                                                       state.nbTimeSteps,
                                                       component,
                                                       HeuristicElement::MinDownDuration));
@@ -242,14 +285,16 @@ void runHeuristic(GemsHeuristicsState& state,
 {
     auto input = [&state, &modelerData, &component, year](const HeuristicInput& binding)
     { return inputValues(state, modelerData, component, binding, year); };
+    auto scalar = [&state, &modelerData, &component, year](const HeuristicInput& binding)
+    { return scalarInputValue(state, modelerData, component, binding, year); };
 
     const auto numUnitsOn = input(heuristic.numUnitsOnOpt);
     const auto numUnitsMax = input(heuristic.numUnitsMax);
-    const int minUpDuration = toDuration(input(heuristic.minUpDuration).at(0),
+    const int minUpDuration = toDuration(scalar(heuristic.minUpDuration),
                                          state.nbTimeSteps,
                                          component,
                                          HeuristicElement::MinUpDuration);
-    const int minDownDuration = toDuration(input(heuristic.minDownDuration).at(0),
+    const int minDownDuration = toDuration(scalar(heuristic.minDownDuration),
                                            state.nbTimeSteps,
                                            component,
                                            HeuristicElement::MinDownDuration);
