@@ -44,34 +44,37 @@ DayOfTheWeek weekdayOfFirstJanuary(int year)
 }
 
 // Year of the February inside the simulated period.
-int februaryYear(int J, MonthName firstMonth)
+int februaryYear(int januaryYear, MonthName firstMonth)
 {
-    return firstMonth == february ? J - 1 : J;
+    return firstMonth == february ? januaryYear - 1 : januaryYear;
 }
 
-int startYear(int J, MonthName firstMonth)
+int startYear(int januaryYear, MonthName firstMonth)
 {
-    return firstMonth == january ? J : J - 1;
+    return firstMonth == january ? januaryYear : januaryYear - 1;
 }
 
-bool weekdayMatches(int J, const Data::Parameters& p)
+bool weekdayMatches(int januaryYear, const Data::Parameters& p)
 {
-    return weekdayOfFirstJanuary(J) == p.dayOfThe1stJanuary;
+    return weekdayOfFirstJanuary(januaryYear) == p.dayOfThe1stJanuary;
 }
 
-bool leapYearMatches(int J, const Data::Parameters& p)
+bool leapYearMatches(int januaryYear, const Data::Parameters& p)
 {
-    return std::chrono::year{februaryYear(J, p.firstMonthInYear)}.is_leap() == p.leapYear;
+    return std::chrono::year{februaryYear(januaryYear, p.firstMonthInYear)}.is_leap()
+           == p.leapYear;
 }
 
 std::string candidates(int referenceYear, const Data::Parameters& p)
 {
     std::string list;
-    for (int J = referenceYear - candidateWindow; J <= referenceYear + candidateWindow; ++J)
+    for (int candidateYear = referenceYear - candidateWindow;
+         candidateYear <= referenceYear + candidateWindow;
+         ++candidateYear)
     {
-        if (weekdayMatches(J, p) && leapYearMatches(J, p))
+        if (weekdayMatches(candidateYear, p) && leapYearMatches(candidateYear, p))
         {
-            list += (list.empty() ? "" : ", ") + std::to_string(J);
+            list += (list.empty() ? "" : ", ") + std::to_string(candidateYear);
         }
     }
     return list;
@@ -83,7 +86,7 @@ sys_days calendarFirstDay(const Data::Parameters& parameters, int currentYear)
     const std::string horizon = stringTrim(parameters.horizon);
     const MonthName firstMonth = parameters.firstMonthInYear;
 
-    std::optional<int> J;
+    std::optional<int> januaryYear;
     int referenceYear = currentYear;
     std::vector<std::string> failures;
 
@@ -91,7 +94,7 @@ sys_days calendarFirstDay(const Data::Parameters& parameters, int currentYear)
     const auto first = parseYear(horizon.substr(0, dash));
     if (dash == std::string::npos)
     {
-        J = first;
+        januaryYear = first;
     }
     else if (const auto second = parseYear(horizon.substr(dash + 1));
              first && second && *second == *first + 1)
@@ -104,26 +107,27 @@ sys_days calendarFirstDay(const Data::Parameters& parameters, int currentYear)
         }
         else
         {
-            J = second;
+            januaryYear = second;
         }
     }
 
-    if (J)
+    if (januaryYear)
     {
-        referenceYear = *J;
-        if (!weekdayMatches(*J, parameters))
+        referenceYear = *januaryYear;
+        if (!weekdayMatches(*januaryYear, parameters))
         {
-            failures.push_back("Calendar: 1 January " + std::to_string(*J) + " is a "
-                               + Date::DayOfTheWeekToString(weekdayOfFirstJanuary(*J))
+            failures.push_back("Calendar: 1 January " + std::to_string(*januaryYear) + " is a "
+                               + Date::DayOfTheWeekToString(weekdayOfFirstJanuary(*januaryYear))
                                + ", but january.1st = "
                                + Date::DayOfTheWeekToString(parameters.dayOfThe1stJanuary) + ".");
         }
-        if (!leapYearMatches(*J, parameters))
+        if (!leapYearMatches(*januaryYear, parameters))
         {
-            const int F = februaryYear(*J, firstMonth);
-            failures.push_back(
-              "Calendar: " + std::to_string(F) + " is " + (parameters.leapYear ? "not a" : "a")
-              + " leap year, but leapyear = " + (parameters.leapYear ? "true" : "false") + ".");
+            const int yearContainingFebruary = februaryYear(*januaryYear, firstMonth);
+            failures.push_back("Calendar: " + std::to_string(yearContainingFebruary) + " is "
+                               + (parameters.leapYear ? "not a" : "a")
+                               + " leap year, but leapyear = "
+                               + (parameters.leapYear ? "true" : "false") + ".");
         }
     }
     else if (failures.empty())
@@ -146,7 +150,7 @@ sys_days calendarFirstDay(const Data::Parameters& parameters, int currentYear)
         throw FatalError(message);
     }
 
-    return sys_days{std::chrono::year{startYear(*J, firstMonth)}
+    return sys_days{std::chrono::year{startYear(*januaryYear, firstMonth)}
                     / month{static_cast<unsigned>(firstMonth) + 1} / 1};
 }
 
