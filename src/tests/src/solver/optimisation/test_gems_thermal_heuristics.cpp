@@ -285,6 +285,43 @@ BOOST_AUTO_TEST_CASE(reset_clears_the_previous_week)
     BOOST_CHECK_EQUAL(state.firstGlobalTimeStep, 168);
 }
 
+BOOST_AUTO_TEST_CASE(scalar_inputs_are_captured_day_by_day)
+{
+    // Daily optimisation: two problems of 2 time steps. invested (not time-dependent) is 2 on the
+    // first day and 1 on the second one for H
+    const auto& components = modelerData.system->Components();
+    for (unsigned day = 0; day < 2; ++day)
+    {
+        MpsolverImpl::OrtoolsLinearProblem problem(true, "scip");
+        OptimEntityContainer container(problem);
+        const Api::FillContext dayCtx{0, 1, 2 * day, 2 * day + 1, 0};
+        container.addFromSystemComponents(components);
+        std::vector<std::unique_ptr<ComponentFiller>> fillers;
+        for (const auto& c: components)
+        {
+            fillers.push_back(
+              std::make_unique<ComponentFiller>(c,
+                                                modelerData.dataSeries.get(),
+                                                container,
+                                                modelerData.scenarioGroupRepository,
+                                                Solver::Config::Location::SUBPROBLEMS));
+        }
+        for (const auto& filler: fillers)
+        {
+            filler->addVariables(dayCtx);
+            filler->addObjectives(dayCtx);
+        }
+        if (day == 1)
+        {
+            container.getComponentVariable(components[1], 2, 1)[0]->setUb(1.);
+        }
+        problem.setMinimization();
+        problem.solve(false);
+        Optimization::captureGemsHeuristicInputs(state, modelerData, container, dayCtx);
+    }
+    checkEqual(state.solutions.at({"H", "invested"}), {2., 2., 1., 1.});
+}
+
 BOOST_AUTO_TEST_CASE(values_before_the_week_are_not_captured)
 {
     // The week starts at global time step 1: time step 0 of the problem is before it

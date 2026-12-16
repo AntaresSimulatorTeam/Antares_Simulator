@@ -297,12 +297,9 @@ void captureInput(GemsHeuristicsState& state,
 
     auto& weekValues = (*values)[{component.Id(), input.id}];
     weekValues.resize(state.nbTimeSteps, 0.);
-    if (!timeDependent)
-    {
-        std::ranges::fill(weekValues, readVariable(*variables[0], input.source));
-        return;
-    }
-    for (std::size_t t = 0; t < nbVariables; ++t)
+    // Only the time steps of this problem are written (e.g. one day in daily optimisation): the
+    // value of a variable that is not time-dependent is repeated over these time steps only
+    for (std::size_t t = 0; t < fillContext.getLocalNumberOfTimeSteps(); ++t)
     {
         const auto globalTimeStep = fillContext.getGlobalFirstTimeStep() + t;
         if (globalTimeStep < state.firstGlobalTimeStep)
@@ -312,7 +309,8 @@ void captureInput(GemsHeuristicsState& state,
         const auto weekTimeStep = globalTimeStep - state.firstGlobalTimeStep;
         if (weekTimeStep < weekValues.size())
         {
-            weekValues[weekTimeStep] = readVariable(*variables[t], input.source);
+            weekValues[weekTimeStep] = readVariable(*variables[timeDependent ? t : 0],
+                                                    input.source);
         }
     }
 }
