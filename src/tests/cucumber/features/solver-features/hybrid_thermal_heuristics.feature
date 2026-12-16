@@ -291,6 +291,34 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
       | 0     | node      | spilled_energy   | 12       | 0        | 50    |
 
   @short
+  Scenario: one_cluster_uc_milp_legacy_cluster_heuristic_accurate
+    # Same study with a legacy cluster L (2 units of 100 MW, 150 MW available, fixed cost) serving
+    # a 150 MW legacy load: its relaxed number of units would be 1.5. Both optimisations are joint:
+    # L stays integer in both, while G is relaxed in the first one and bounded by the heuristic in
+    # the second one. At hour 12, G must produce 2100 MW with 3 units, so L stops a unit.
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster_uc_milp_legacy_cluster"
+    And in system.yml, component "G" has integer strategy "heuristic accurate"
+    When I run antares simulator with --output=all
+    Then the simulation succeeds
+    And the simulation tables cover exactly the stages "optim-nb-1, optim-nb-2, peak-shaving"
+    And the modeler outputs from stage "optim-nb-1" contain the following entries with relative tolerance 1e-6
+      | block | component      | output           | timestep | scenario | value |
+      | 0     | node_thermal_l | num_units_on     | 0-167    | 0        | 2     |
+      | 0     | node_thermal_l | generation_power | 0-167    | 0        | 150   |
+      | 0     | G              | num_units_on     | 12       | 0        | 2.05  |
+    And the modeler outputs are read from stage "optim-nb-2"
+    And the modeler outputs contain the following entries
+      | block | component      | output            | timestep | scenario | value |
+      | 0     | node_thermal_l | num_units_on      | 0-11     | 0        | 2     |
+      | 0     | node_thermal_l | num_units_on      | 12       | 0        | 1     |
+      | 0     | node_thermal_l | num_units_on      | 13-167   | 0        | 2     |
+      | 0     | node_thermal_l | generation_power  | 12       | 0        | 100   |
+      | 0     | G              | num_units_on      | 0-11     | 0        | 2     |
+      | 0     | G              | num_units_on      | 12       | 0        | 3     |
+      | 0     | G              | num_units_on      | 13-167   | 0        | 2     |
+      | 0     | node           | unsupplied_energy | 0-167    | 0        | 0     |
+
+  @short
   Scenario: one_cluster_expansion_heuristic_accurate
     # The expansion mode runs a single optimisation, so the heuristic would never be applied: the
     # combination is rejected instead of silently returning the relaxed solution

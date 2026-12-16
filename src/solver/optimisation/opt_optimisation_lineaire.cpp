@@ -335,9 +335,11 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
                                      firstOptimSimulationTable,
                                      inactiveComponents);
 
-    // We only need the 2nd optimization when NOT solving with integer variables
-    // We also skip the 2nd optimization in the hidden 'Expansion' mode
-    // and if the 1st one failed.
+    // The 2nd optimization is needed when a heuristic adjusts bounds between the two: the legacy
+    // thermal heuristic (legacy clusters NOT solved with integer variables) or the GEMS
+    // heuristics. Both optimizations are then joint: with unit-commitment-mode = milp, the
+    // legacy clusters stay integer in both. It is skipped in the hidden 'Expansion' mode
+    // (rejected with GEMS heuristics) and if the 1st one failed.
     if (ret && !problemeHebdo->Expansion
         && (problemeHebdo->useThermalHeuristic || useGemsThermalHeuristics))
     {
