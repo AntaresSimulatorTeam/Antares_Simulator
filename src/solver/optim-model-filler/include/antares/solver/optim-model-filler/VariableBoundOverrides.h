@@ -44,14 +44,16 @@ public:
     }
 
     /**
-     * Applies the overrides of a variable to its bounds.
+     * Applies the overrides of a variable to its bounds. A model bound loosened to keep the
+     * variable feasible is reported by a warning.
      * @param lb, ub bounds of the variable, indexed by local time step of ctx
+     * @return the number of time steps where a model bound was loosened
      */
-    void apply(const std::string& componentId,
-               const std::string& variableId,
-               const Api::FillContext& ctx,
-               std::vector<double>& lb,
-               std::vector<double>& ub) const;
+    unsigned apply(const std::string& componentId,
+                   const std::string& variableId,
+                   const Api::FillContext& ctx,
+                   std::vector<double>& lb,
+                   std::vector<double>& ub) const;
 
 private:
     struct Bounds

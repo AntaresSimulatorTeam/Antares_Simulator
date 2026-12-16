@@ -4,6 +4,10 @@
 #include "antares/solver/optim-model-filler/VariableBoundOverrides.h"
 
 #include <algorithm>
+#include <fmt/format.h>
+#include <string>
+
+#include <antares/logs/logs.h>
 
 namespace Antares::LinearProblem
 {
@@ -34,18 +38,34 @@ bool VariableBoundOverrides::contains(const std::string& componentId,
     return overrides_.contains({componentId, variableId});
 }
 
-void VariableBoundOverrides::apply(const std::string& componentId,
-                                   const std::string& variableId,
-                                   const Api::FillContext& ctx,
-                                   std::vector<double>& lb,
-                                   std::vector<double>& ub) const
+unsigned VariableBoundOverrides::apply(const std::string& componentId,
+                                       const std::string& variableId,
+                                       const Api::FillContext& ctx,
+                                       std::vector<double>& lb,
+                                       std::vector<double>& ub) const
 {
     const auto it = overrides_.find({componentId, variableId});
     if (it == overrides_.end())
     {
-        return;
+        return 0;
     }
     const auto& [lower, upper] = it->second;
+
+    unsigned nbLoosened = 0;
+    std::string firstLoosened;
+    const auto loosen =
+      [&nbLoosened,
+       &firstLoosened](const char* bound, double from, double to, std::size_t globalTimeStep)
+    {
+        if (nbLoosened++ == 0)
+        {
+            firstLoosened = fmt::format("{} bound {} -> {} at time step {}",
+                                        bound,
+                                        from,
+                                        to,
+                                        globalTimeStep);
+        }
+    };
 
     const auto nbTimeSteps = std::min({lb.size(), ub.size(), ctx.getLocalNumberOfTimeSteps()});
     for (std::size_t t = 0; t < nbTimeSteps; ++t)
@@ -59,14 +79,31 @@ void VariableBoundOverrides::apply(const std::string& componentId,
         if (index < lower.size())
         {
             lb[t] = std::max(lb[t], lower[index]);
-            ub[t] = std::max(ub[t], lb[t]);
+            if (lb[t] > ub[t])
+            {
+                loosen("upper", ub[t], lb[t], globalTimeStep);
+                ub[t] = lb[t];
+            }
         }
         if (index < upper.size())
         {
             ub[t] = std::min(ub[t], upper[index]);
-            lb[t] = std::min(lb[t], ub[t]);
+            if (ub[t] < lb[t])
+            {
+                loosen("lower", lb[t], ub[t], globalTimeStep);
+                lb[t] = ub[t];
+            }
         }
     }
+
+    if (nbLoosened > 0)
+    {
+        logs.warning() << "Heuristic bounds of " << componentId << "." << variableId
+                       << ": the model bound is loosened at " << nbLoosened
+                       << " time step(s) to keep the variable feasible (first: " << firstLoosened
+                       << ")";
+    }
+    return nbLoosened;
 }
 
 } // namespace Antares::LinearProblem

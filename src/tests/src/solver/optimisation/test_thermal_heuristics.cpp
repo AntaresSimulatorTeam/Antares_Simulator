@@ -146,7 +146,8 @@ BOOST_AUTO_TEST_CASE(overrides_tighten_bounds_of_the_right_time_steps)
 
     std::vector<double> lb = {25., 0.};
     std::vector<double> ub = {100., 15.};
-    overrides.apply("thermal", "generation", ctx, lb, ub);
+    // The override conflicts with the model upper bound at time step 170 only
+    BOOST_CHECK_EQUAL(overrides.apply("thermal", "generation", ctx, lb, ub), 1u);
     BOOST_CHECK_EQUAL(lb[0], 25.); // the override never loosens a bound
     BOOST_CHECK_EQUAL(lb[1], 30.);
     BOOST_CHECK_EQUAL(ub[0], 100.);
@@ -154,13 +155,30 @@ BOOST_AUTO_TEST_CASE(overrides_tighten_bounds_of_the_right_time_steps)
 
     std::vector<double> lbUnits = {0., 2.};
     std::vector<double> ubUnits = {3., 3.};
-    overrides.apply("thermal", "nb_units_on", ctx, lbUnits, ubUnits);
+    BOOST_CHECK_EQUAL(overrides.apply("thermal", "nb_units_on", ctx, lbUnits, ubUnits), 1u);
     BOOST_CHECK_EQUAL(ubUnits[0], 1.);
     BOOST_CHECK_EQUAL(ubUnits[1], 1.);
     BOOST_CHECK_EQUAL(lbUnits[1], 1.);
 
     overrides.reset(0);
     BOOST_CHECK(overrides.empty());
+}
+
+BOOST_AUTO_TEST_CASE(compatible_overrides_do_not_loosen_the_model_bounds)
+{
+    VariableBoundOverrides overrides;
+    overrides.reset(0);
+    overrides.setLowerBounds("thermal", "generation", {10., 20.});
+    overrides.setUpperBounds("thermal", "generation", {80., 90.});
+    const Api::FillContext ctx{0, 1, 0, 1, 0};
+
+    std::vector<double> lb = {0., 0.};
+    std::vector<double> ub = {100., 100.};
+    BOOST_CHECK_EQUAL(overrides.apply("thermal", "generation", ctx, lb, ub), 0u);
+    BOOST_CHECK_EQUAL(lb[0], 10.);
+    BOOST_CHECK_EQUAL(lb[1], 20.);
+    BOOST_CHECK_EQUAL(ub[0], 80.);
+    BOOST_CHECK_EQUAL(ub[1], 90.);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
