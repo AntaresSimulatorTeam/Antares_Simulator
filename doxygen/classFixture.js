@@ -77,7 +77,7 @@ var classFixture =
     [ "folder", "classFixture.html#a5ea9dee1dccac4a3cce7d355432b699a", null ],
     [ "hydro_errors_collector", "classFixture.html#a977402e77e28c465a739e613d71630ad", null ],
     [ "hydro_folder", "classFixture.html#a349f288eedfee6d64706151142c1bf6c", null ],
-    [ "library", "classFixture.html#a1e2ffa6de118efd6d27e273552faf91e", null ],
+    [ "library", "classFixture.html#a5ba125d142d481eff1a4def8a3e3a4b8", null ],
     [ "link_12", "classFixture.html#ac27bacbbc0f9435c6600867a59d056e3", null ],
     [ "link_13", "classFixture.html#a1e1d6aefad9e61778bb96fb98f4c9d4c", null ],
     [ "link_23", "classFixture.html#ae3b0b74cdc145504bf349eb5a6e1368f", null ],
