@@ -21,6 +21,7 @@
 
 using namespace Antares::ModelerStudy;
 using namespace Antares::IO::Inputs;
+using namespace Antares::IO::Inputs::YmlOptimConfig;
 namespace fs = std::filesystem;
 
 namespace Antares::Solver::LoadFiles
