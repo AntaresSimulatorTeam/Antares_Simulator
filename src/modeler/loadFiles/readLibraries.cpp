@@ -103,11 +103,16 @@ std::vector<YmlModel::Library> loadLibrariesFromYaml(const fs::path& studyPath)
     return yml_libs;
 }
 
+/// Splits a model id of optim-config.yml at its first '.', as the model ids of system.yml
 std::pair<std::string, std::string> splitModelId(const std::string& modelId)
 {
-    std::vector<std::string> result;
-    boost::split(result, modelId, boost::is_any_of("."));
-    return {result[0], result[1]}; // We assume the format is always libraryId.modelId
+    const auto pos = modelId.find('.');
+    if (pos == std::string::npos || pos == 0 || pos + 1 == modelId.size())
+    {
+        throw Error::InvalidArgumentError("Invalid model id '" + modelId
+                                          + "' in optim-config.yml: expected libraryId.modelId");
+    }
+    return {modelId.substr(0, pos), modelId.substr(pos + 1)};
 }
 
 YmlModel::Model& fetchModelInLibrairies(const Model& optimConfigModel,

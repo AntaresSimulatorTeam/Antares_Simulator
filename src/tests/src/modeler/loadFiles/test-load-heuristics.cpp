@@ -229,6 +229,19 @@ BOOST_FIXTURE_TEST_CASE(output_type_must_be_a_variable_bound, HeuristicsFixture)
                       "unknown heuristic output type 'parameter'");
 }
 
+BOOST_FIXTURE_TEST_CASE(malformed_model_id, HeuristicsFixture)
+{
+    // Missing dot, empty library id, empty model id
+    for (const std::string id: {"single_model", ".thermal", "lib."})
+    {
+        BOOST_CHECK_EXCEPTION(load("models:\n  - id: " + id + "\n    heuristics:" + fastHeuristic),
+                              std::exception,
+                              containsMessage("Invalid model id '" + id
+                                              + "' in optim-config.yml: expected "
+                                                "libraryId.modelId"));
+    }
+}
+
 BOOST_FIXTURE_TEST_CASE(heuristic_defined_twice, HeuristicsFixture)
 {
     checkLoadingFails(*this,
