@@ -673,6 +673,37 @@ models:
                           containsMessage("expected a YAML sequence"));
 }
 
+BOOST_AUTO_TEST_CASE(null_heuristics_alone_is_rejected)
+{
+    const auto yaml_content = R"(
+models:
+  - id: lib.model
+    heuristics:
+)"s;
+    Parser parser;
+    BOOST_CHECK_EXCEPTION(parser.parse(yaml_content),
+                          Antares::IO::Inputs::InputError,
+                          containsMessage("Missing field: model-decomposition (or heuristics)"));
+}
+
+BOOST_AUTO_TEST_CASE(null_heuristics_with_model_decomposition_is_an_empty_list)
+{
+    const auto yaml_content = R"(
+models:
+  - id: lib.model
+    model-decomposition:
+      variables:
+        - id: var1
+          location: subproblems
+    heuristics:
+)"s;
+    Parser parser;
+    const OptimConfig config = parser.parse(yaml_content);
+    BOOST_REQUIRE_EQUAL(config.models.size(), 1);
+    BOOST_CHECK_EQUAL(config.models[0].variables.size(), 1);
+    BOOST_CHECK(config.models[0].heuristics.empty());
+}
+
 BOOST_AUTO_TEST_CASE(misspelled_model_field_is_rejected)
 {
     const auto yaml_content = R"(
