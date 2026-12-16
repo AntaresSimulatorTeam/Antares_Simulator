@@ -325,14 +325,17 @@ void ComponentFiller::addVariables(const Api::FillContext& ctx)
                                               variableNames,
                                               dims,
                                               component_.hasRelaxedIntegerVariables());
-        if (variable.isTimeDependent() && boundOverrides_
-            && boundOverrides_->contains(component_.Id(), variable.Id()))
+        // Bounds modified outside of the model, e.g. by a thermal heuristic (one lookup)
+        const auto* overriddenBounds = variable.isTimeDependent() && boundOverrides_
+                                         ? boundOverrides_->find(component_.Id(), variable.Id())
+                                         : nullptr;
+        if (overriddenBounds)
         {
-            // Bounds modified outside of the model, e.g. by a thermal heuristic
             const auto nbTimeSteps = ctx.getLocalNumberOfTimeSteps();
             auto lbValues = toTimeSeries(lb, nbTimeSteps);
             auto ubValues = toTimeSeries(ub, nbTimeSteps);
-            boundOverrides_->apply(component_.Id(), variable.Id(), ctx, lbValues, ubValues);
+            boundOverrides_
+              ->apply(component_.Id(), variable.Id(), *overriddenBounds, ctx, lbValues, ubValues);
             addVariableVisitor(lbValues, ubValues);
         }
         else if (variable.isTimeDependent())

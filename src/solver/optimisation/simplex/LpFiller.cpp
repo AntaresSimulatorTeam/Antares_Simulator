@@ -36,6 +36,8 @@ void LpFiller::fillModelerComponents(
 {
     const auto& components = modelerData.system->Components();
     optimEntityContainer.addFromSystemComponents(components);
+    // Without any override (e.g. first optimisation), the fillers skip the lookups
+    const auto* overrides = boundOverrides && !boundOverrides->empty() ? boundOverrides : nullptr;
     for (const auto& component: components)
     {
         fillersCollection.push_back(
@@ -45,7 +47,7 @@ void LpFiller::fillModelerComponents(
                                             modelerData.scenarioGroupRepository,
                                             Antares::Solver::Config::Location::SUBPROBLEMS,
                                             bendersDecomposition,
-                                            boundOverrides));
+                                            overrides));
     }
 }
 

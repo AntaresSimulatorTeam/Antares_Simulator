@@ -32,24 +32,39 @@ void VariableBoundOverrides::setUpperBounds(const std::string& componentId,
     overrides_[{componentId, variableId}].upper = std::move(values);
 }
 
-bool VariableBoundOverrides::contains(const std::string& componentId,
-                                      const std::string& variableId) const
+bool VariableBoundOverrides::contains(std::string_view componentId,
+                                      std::string_view variableId) const
 {
-    return overrides_.contains({componentId, variableId});
+    return find(componentId, variableId) != nullptr;
 }
 
-unsigned VariableBoundOverrides::apply(const std::string& componentId,
-                                       const std::string& variableId,
+const VariableBoundOverrides::Bounds* VariableBoundOverrides::find(
+  std::string_view componentId,
+  std::string_view variableId) const
+{
+    const auto it = overrides_.find(
+      std::pair<std::string_view, std::string_view>(componentId, variableId));
+    return it == overrides_.end() ? nullptr : &it->second;
+}
+
+unsigned VariableBoundOverrides::apply(std::string_view componentId,
+                                       std::string_view variableId,
                                        const Api::FillContext& ctx,
                                        std::vector<double>& lb,
                                        std::vector<double>& ub) const
 {
-    const auto it = overrides_.find({componentId, variableId});
-    if (it == overrides_.end())
-    {
-        return 0;
-    }
-    const auto& [lower, upper] = it->second;
+    const auto* bounds = find(componentId, variableId);
+    return bounds ? apply(componentId, variableId, *bounds, ctx, lb, ub) : 0;
+}
+
+unsigned VariableBoundOverrides::apply(std::string_view componentId,
+                                       std::string_view variableId,
+                                       const Bounds& bounds,
+                                       const Api::FillContext& ctx,
+                                       std::vector<double>& lb,
+                                       std::vector<double>& ub) const
+{
+    const auto& [lower, upper] = bounds;
 
     unsigned nbLoosened = 0;
     std::string firstLoosened;
@@ -98,8 +113,9 @@ unsigned VariableBoundOverrides::apply(const std::string& componentId,
 
     if (nbLoosened > 0)
     {
-        logs.warning() << "Heuristic bounds of " << componentId << "." << variableId
-                       << ": the model bound is loosened at " << nbLoosened
+        logs.warning() << "Heuristic bounds of " << std::string(componentId) << "."
+                       << std::string(variableId) << ": the model bound is loosened at "
+                       << nbLoosened
                        << " time step(s) to keep the variable feasible (first: " << firstLoosened
                        << ")";
     }
