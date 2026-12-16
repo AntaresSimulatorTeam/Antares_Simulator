@@ -3,6 +3,8 @@
 
 #include "antares/solver/workflow/generationAndResolutionConfig.h"
 
+#include <stdexcept>
+
 #include <antares/solver/modeler/ModelerData.h>
 #include <antares/solver/optimisation/MipDetection.h>
 #include <antares/study/system-model/component.h>
@@ -72,6 +74,14 @@ GenerationAndResolutionConfig getWorkflow(const Data::Study& study)
     if (auto* modelerData = study.getModelerData(); modelerData)
     {
         applyModelerConfig(config, modelerData, ucMode);
+    }
+
+    // The expansion mode runs a single optimisation: the heuristics, run between two
+    // optimisations, would be silently skipped
+    if (config.useGemsThermalHeuristics && study.parameters.mode == Data::SimulationMode::Expansion)
+    {
+        throw std::runtime_error("GEMS integer strategy 'heuristic' is not supported in "
+                                 "expansion mode");
     }
     return config;
 }

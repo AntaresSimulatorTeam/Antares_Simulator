@@ -14,8 +14,8 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
   # The expected values are the GemsPy ones; the "num_units_on" and non-proportional costs are not
   # checked in fast, as the thermal_fast model has no such variables.
   #
-  # Both optimisations are run (except in expansion mode, see the "Simulation modes" scenarios), so
-  # the results are read from the second one.
+  # Both optimisations are run, so the results are read from the second one. The expansion mode,
+  # which runs a single optimisation, is rejected (see the "Simulation modes" scenarios).
 
   Background:
     Given the linear solver is coin
@@ -292,18 +292,13 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
 
   @short
   Scenario: one_cluster_expansion_heuristic_accurate
-    # As for legacy clusters, the second optimisation, and therefore the heuristic, is skipped in
-    # expansion mode: the component keeps the relaxed solution of the first optimisation
+    # The expansion mode runs a single optimisation, so the heuristic would never be applied: the
+    # combination is rejected instead of silently returning the relaxed solution
     Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster_expansion"
     And in system.yml, component "G" has integer strategy "heuristic accurate"
-    When I run antares simulator with --output=all
-    Then the simulation succeeds
-    And the simulation tables cover exactly the stages "optim-nb-1, peak-shaving"
-    And the modeler outputs from stage "optim-nb-1" contain the following entries with relative tolerance 1e-6
-      | block | component | output           | timestep | scenario | value |
-      | 0     | G         | generation_power | 12       | 0        | 2050  |
-      | 0     | G         | num_units_on     | 12       | 0        | 2.05  |
-      | 0     | node      | spilled_energy   | 0-167    | 0        | 0     |
+    When I run antares simulator
+    Then the simulation fails
+    And the message "GEMS integer strategy 'heuristic' is not supported in expansion mode" is reported in the logs
 
   # ---------------------------------------------------------------------------------------------
   # Configuration errors
