@@ -53,25 +53,31 @@ bool convert<Antares::IO::Inputs::YmlOptimConfig::HeuristicInput>::decode(
   Antares::IO::Inputs::YmlOptimConfig::HeuristicInput& rhs)
 {
     rhs.heuristic_element = node["heuristic-element"].as<std::string>();
+    const auto errorPrefix = "Heuristic input '" + rhs.heuristic_element + "': ";
 
     // The specification uses both "id" and "value" to name the model parameter/variable
-    if (node["id"])
+    const auto id = node["id"];
+    const auto value = node["value"];
+    if (id.IsDefined() == value.IsDefined())
     {
-        rhs.id = node["id"].as<std::string>();
+        throw Antares::IO::Inputs::InputError(errorPrefix
+                                              + "specify exactly one of 'id' and 'value'");
     }
-    else if (node["value"])
+    const auto binding = id.IsDefined() ? id : value;
+    if (!binding.IsScalar())
     {
-        rhs.id = node["value"].as<std::string>();
+        throw Antares::IO::Inputs::InputError(errorPrefix + "'" + (id.IsDefined() ? "id" : "value")
+                                              + "' must be a non-null scalar");
     }
-    else
-    {
-        throw Antares::IO::Inputs::InputError("Missing 'id' for heuristic input '"
-                                              + node["heuristic-element"].as<std::string>() + "'");
-    }
+    rhs.id = binding.as<std::string>();
 
-    if (node["type"])
+    if (const auto type = node["type"]; type.IsDefined())
     {
-        rhs.type = node["type"].as<std::string>();
+        if (!type.IsScalar())
+        {
+            throw Antares::IO::Inputs::InputError(errorPrefix + "'type' must be a non-null scalar");
+        }
+        rhs.type = type.as<std::string>();
     }
 
     return true;

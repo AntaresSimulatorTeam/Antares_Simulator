@@ -657,6 +657,35 @@ models:
                       std::runtime_error);
 }
 
+BOOST_AUTO_TEST_CASE(heuristic_input_bindings_are_checked)
+{
+    const auto checkRejected = [](const std::string& input, const std::string& expectedMessage)
+    {
+        Parser parser;
+        BOOST_CHECK_EXCEPTION(parser.parse(R"(
+models:
+  - id: lib.model
+    heuristics:
+      - id: fast
+        inputs:
+          - heuristic-element: generation_power
+)" + input),
+                              Antares::IO::Inputs::InputError,
+                              containsMessage("Heuristic input 'generation_power': "
+                                              + expectedMessage));
+    };
+    const std::string oneOf = "specify exactly one of 'id' and 'value'";
+    checkRejected("", oneOf);
+    checkRejected("            id: generation\n            value: generation\n", oneOf);
+    checkRejected("            id:\n            value: generation\n", oneOf);
+    checkRejected("            id:\n", "'id' must be a non-null scalar");
+    checkRejected("            value: [generation]\n", "'value' must be a non-null scalar");
+    checkRejected("            id: generation\n            type:\n",
+                  "'type' must be a non-null scalar");
+    checkRejected("            id: generation\n            type: {a: b}\n",
+                  "'type' must be a non-null scalar");
+}
+
 BOOST_AUTO_TEST_CASE(heuristics_written_as_a_mapping_is_rejected)
 {
     const auto yaml_content = R"(
