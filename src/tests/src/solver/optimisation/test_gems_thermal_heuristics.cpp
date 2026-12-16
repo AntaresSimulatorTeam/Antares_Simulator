@@ -285,6 +285,40 @@ BOOST_AUTO_TEST_CASE(reset_clears_the_previous_week)
     BOOST_CHECK_EQUAL(state.firstGlobalTimeStep, 168);
 }
 
+BOOST_AUTO_TEST_CASE(values_before_the_week_are_not_captured)
+{
+    // The week starts at global time step 1: time step 0 of the problem is before it
+    Optimization::resetGemsHeuristicsState(state, 1, 4);
+    solveFirstOptimisation();
+    Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx);
+    checkEqual(state.solutions.at({"G", "generation"}), {150., 0., 0., 0.});
+}
+
+BOOST_AUTO_TEST_CASE(overrides_apply_to_time_dependent_model_bounds)
+{
+    solveFirstOptimisation();
+    Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx);
+    Optimization::runGemsThermalHeuristics(state, modelerData, 0);
+    BOOST_REQUIRE(state.boundOverrides.contains("G", "generation"));
+
+    // Second optimisation: the upper bound of generation is the time series p_max_cluster
+    MpsolverImpl::OrtoolsLinearProblem secondProblem(true, "scip");
+    OptimEntityContainer secondContainer(secondProblem);
+    const auto& components = modelerData.system->Components();
+    secondContainer.addFromSystemComponents(components);
+    ComponentFiller filler(components[0],
+                           modelerData.dataSeries.get(),
+                           secondContainer,
+                           modelerData.scenarioGroupRepository,
+                           Solver::Config::Location::SUBPROBLEMS,
+                           nullptr,
+                           &state.boundOverrides);
+    filler.addVariables(ctx);
+    const auto generation = secondContainer.getComponentVariable(components[0], 0, 4);
+    BOOST_CHECK_EQUAL(generation[0]->getUb(), 150.);
+    BOOST_CHECK_EQUAL(generation[2]->getUb(), 0.);
+}
+
 BOOST_AUTO_TEST_CASE(missing_first_optimisation_values)
 {
     // runGemsThermalHeuristics without captureGemsHeuristicInputs

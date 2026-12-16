@@ -229,6 +229,12 @@ BOOST_FIXTURE_TEST_CASE(output_type_must_be_a_variable_bound, HeuristicsFixture)
                       "unknown heuristic output type 'parameter'");
 }
 
+BOOST_AUTO_TEST_CASE(unknown_heuristic_element_name)
+{
+    BOOST_CHECK_EQUAL(toString(static_cast<HeuristicElement>(99)), "unknown");
+    BOOST_CHECK(!heuristicElementFromString("unknown").has_value());
+}
+
 BOOST_FIXTURE_TEST_CASE(malformed_model_id, HeuristicsFixture)
 {
     // Missing dot, empty library id, empty model id

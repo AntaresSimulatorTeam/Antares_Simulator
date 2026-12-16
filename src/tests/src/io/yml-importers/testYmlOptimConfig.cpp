@@ -9,6 +9,7 @@
 #include <boost/test/unit_test.hpp>
 
 #include <antares/io/inputs/InputError.h>
+#include "antares/io/inputs/yml-optim-config/decoders.h"
 #include "antares/io/inputs/yml-optim-config/parser.h"
 using namespace Antares::IO::Inputs::YmlOptimConfig;
 using namespace std::string_literals;
@@ -711,6 +712,14 @@ models:
 )"s;
     Parser parser;
     BOOST_CHECK_EXCEPTION(parser.parse(yaml_content),
+                          Antares::IO::Inputs::InputError,
+                          containsMessage("Missing field: model-decomposition (or heuristics)"));
+}
+
+BOOST_AUTO_TEST_CASE(model_decoder_requires_a_section)
+{
+    // The parser reports it first: the decoder checks it for direct uses
+    BOOST_CHECK_EXCEPTION(YAML::Load("id: lib.model\nheuristics:\n").as<Model>(),
                           Antares::IO::Inputs::InputError,
                           containsMessage("Missing field: model-decomposition (or heuristics)"));
 }

@@ -100,15 +100,8 @@ bool convert<Antares::IO::Inputs::YmlOptimConfig::Heuristic>::decode(
   const Node& node,
   Antares::IO::Inputs::YmlOptimConfig::Heuristic& rhs)
 {
+    // The schema in parser.cpp checks that inputs and outputs are lists
     rhs.id = node["id"].as<std::string>();
-    for (const auto* element: {"inputs", "outputs"})
-    {
-        if (node[element] && !node[element].IsSequence())
-        {
-            throw Antares::IO::Inputs::InputError(std::string("Heuristic '") + rhs.id + "': '"
-                                                  + element + "' must be a list");
-        }
-    }
 
     rhs.inputs = as_fallback_default<
       std::vector<Antares::IO::Inputs::YmlOptimConfig::HeuristicInput>>(node["inputs"]);

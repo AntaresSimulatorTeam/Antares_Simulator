@@ -115,8 +115,9 @@ std::pair<std::string, std::string> splitModelId(const std::string& modelId)
     return {modelId.substr(0, pos), modelId.substr(pos + 1)};
 }
 
-YmlModel::Model& fetchModelInLibrairies(const Model& optimConfigModel,
-                                        std::vector<YmlModel::Library>& ymlLibs)
+/// The YAML model a model of optim-config.yml refers to (the libraries may be const or not)
+template<class Libraries>
+auto& fetchModelInLibrairies(const Model& optimConfigModel, Libraries& ymlLibs)
 {
     const auto [libId, modelId] = splitModelId(optimConfigModel.id);
 
@@ -289,25 +290,6 @@ SystemModel::HeuristicOutputTarget convertHeuristicOutputTarget(const std::strin
         return SystemModel::HeuristicOutputTarget::VariableUpperBound;
     }
     throw Error::InvalidArgumentError(errorPrefix + "unknown heuristic output type '" + type + "'");
-}
-
-const YmlModel::Model& findYmlModel(const std::string& fullModelId,
-                                    const std::vector<YmlModel::Library>& libraries)
-{
-    const auto [libId, modelId] = splitModelId(fullModelId);
-    for (const auto& lib: libraries)
-    {
-        if (lib.id != libId)
-        {
-            continue;
-        }
-        if (const auto it = std::ranges::find(lib.models, modelId, &YmlModel::Model::id);
-            it != lib.models.end())
-        {
-            return *it;
-        }
-    }
-    throw Error::InvalidArgumentError("No model '" + fullModelId + "' found.");
 }
 
 /// Checks that the model element bound to a heuristic element exists and has the expected time
@@ -500,7 +482,7 @@ SystemModel::HeuristicsByModel convertHeuristics(const OptimConfig& ymlOptimConf
         {
             continue;
         }
-        const auto& model = findYmlModel(optimConfigModel.id, libraries);
+        const auto& model = fetchModelInLibrairies(optimConfigModel, libraries);
         auto& heuristics = heuristicsByModel[optimConfigModel.id];
         for (const auto& ymlHeuristic: optimConfigModel.heuristics)
         {

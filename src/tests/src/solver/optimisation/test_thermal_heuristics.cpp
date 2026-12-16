@@ -29,6 +29,19 @@ BOOST_AUTO_TEST_CASE(fast_guide_is_ceil_of_production_over_unit_size)
     BOOST_CHECK_EQUAL_COLLECTIONS(guide.begin(), guide.end(), expected.begin(), expected.end());
 }
 
+BOOST_AUTO_TEST_CASE(fast_guide_without_unit_size_is_ceil_of_production)
+{
+    const std::vector<double> production = {0., 2.3};
+    std::vector<int> guide(production.size(), -1);
+    OPT_CalculerLaCourbeGuideDuNombreDeGroupes(
+      static_cast<int>(production.size()),
+      [&production](int t) { return production[t]; },
+      0.,
+      guide);
+    BOOST_CHECK_EQUAL(guide[0], 0);
+    BOOST_CHECK_EQUAL(guide[1], 3);
+}
+
 BOOST_AUTO_TEST_CASE(fast_number_of_units_is_constant_by_blocks)
 {
     std::vector<int> guide = {0, 2, 0, 0, 0, 0};
@@ -118,6 +131,15 @@ BOOST_AUTO_TEST_CASE(accurate_rejects_invalid_arguments)
                                                                            7,
                                                                            6),
                       std::invalid_argument);
+    // Auxiliary problem whose size does not fit in an int
+    std::vector<int> largeMinNumberOfUnits(30000, 0);
+    const std::vector<int> largeMaxNumberOfUnits(30000, 1);
+    BOOST_CHECK_THROW(OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(largeMinNumberOfUnits,
+                                                                           largeMaxNumberOfUnits,
+                                                                           30000,
+                                                                           30000,
+                                                                           30000),
+                      std::invalid_argument);
     // Vector shorter than the horizon
     const std::vector<int> shortMaxNumberOfUnits(5, 2);
     BOOST_CHECK_THROW(OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(minNumberOfUnits,
@@ -162,6 +184,20 @@ BOOST_AUTO_TEST_CASE(overrides_tighten_bounds_of_the_right_time_steps)
 
     overrides.reset(0);
     BOOST_CHECK(overrides.empty());
+}
+
+BOOST_AUTO_TEST_CASE(time_steps_before_the_week_are_not_overridden)
+{
+    VariableBoundOverrides overrides;
+    overrides.reset(168);
+    overrides.setLowerBounds("thermal", "generation", {10., 20.});
+    // Problem covering global time steps 167 and 168: only 168 is in the week
+    const Api::FillContext ctx{0, 1, 167, 168, 0};
+    std::vector<double> lb = {0., 0.};
+    std::vector<double> ub = {100., 100.};
+    BOOST_CHECK_EQUAL(overrides.apply("thermal", "generation", ctx, lb, ub), 0u);
+    BOOST_CHECK_EQUAL(lb[0], 0.);
+    BOOST_CHECK_EQUAL(lb[1], 10.);
 }
 
 BOOST_AUTO_TEST_CASE(compatible_overrides_do_not_loosen_the_model_bounds)
