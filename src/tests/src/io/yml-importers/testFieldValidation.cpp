@@ -449,8 +449,10 @@ library:
       taxonomy-category: production
 )";
     CaptureAntaresLogs logs;
-    const auto parsed_library_without_gvb_metadata = YmlModel::Parser{}.parse(library_without_gvb_metadata);
-    const auto parsed_library_with_gvb_metadata = YmlModel::Parser{}.parse(library_with_gvb_metadata);
+    const auto parsed_library_without_gvb_metadata = YmlModel::Parser{}.parse(
+      library_without_gvb_metadata);
+    const auto parsed_library_with_gvb_metadata = YmlModel::Parser{}.parse(
+      library_with_gvb_metadata);
 
     BOOST_CHECK_EQUAL(parsed_library_with_gvb_metadata.id, parsed_library_without_gvb_metadata.id);
     BOOST_CHECK_EQUAL(parsed_library_with_gvb_metadata.description,
