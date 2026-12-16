@@ -3,6 +3,8 @@
 
 #include "antares/io/inputs/yml-system/decoders.h"
 
+#include <antares/io/inputs/InputError.h>
+
 #include "include/antares/io/inputs/yml-system/system.h"
 
 using namespace Antares::IO::Inputs;
@@ -37,10 +39,24 @@ bool convert<YmlSystem::Component>::decode(const Node& node, YmlSystem::Componen
     rhs.scenarioGroup = node["scenario-group"].as<std::string>("");
     rhs.parameters = as_fallback_default<std::vector<YmlSystem::Parameter>>(node["parameters"]);
     rhs.properties = as_fallback_default<std::vector<YmlSystem::Property>>(node["properties"]);
+    // The default strategy (exact) applies only when integer-strategy is omitted: the fields of a
+    // given strategy must be valid
     if (const auto& strategyNode = node["integer-strategy"]; strategyNode)
     {
-        rhs.integer_strategy.id = strategyNode["id"].as<std::string>("exact");
-        rhs.integer_strategy.heuristic_id = strategyNode["heuristic-id"].as<std::string>("");
+        const auto scalar = [&rhs](const Node& field, const std::string& name)
+        {
+            if (!field.IsScalar())
+            {
+                throw InputError("Component '" + rhs.id + "': integer-strategy '" + name
+                                 + "' must be a non-null scalar");
+            }
+            return field.as<std::string>();
+        };
+        rhs.integer_strategy.id = scalar(strategyNode["id"], "id");
+        if (const auto heuristicId = strategyNode["heuristic-id"]; heuristicId.IsDefined())
+        {
+            rhs.integer_strategy.heuristic_id = scalar(heuristicId, "heuristic-id");
+        }
     }
     return true;
 }

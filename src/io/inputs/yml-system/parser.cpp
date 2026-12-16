@@ -29,7 +29,7 @@ const std::vector<ExpectedField> systemFields = {
        false,
        {{"id", true}, {"value", true}, {"time-dependent"}, {"scenario-dependent"}}},
       {"properties", false, {{"id", true}, {"value", true}}},
-      {"integer-strategy", false, {{"id"}, {"heuristic-id"}}, Shape::Map}}},
+      {"integer-strategy", false, {{"id", true}, {"heuristic-id"}}, Shape::Map}}},
     {"connections",
      false,
      {{"component1", true}, {"port1", true}, {"component2", true}, {"port2", true}}},

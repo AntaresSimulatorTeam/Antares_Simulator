@@ -276,6 +276,29 @@ BOOST_DATA_TEST_CASE(
     {"misspelled_component_field",
      "system:\n  components:\n    - id: N\n      model: lib.model\n      scenario-groups: g\n",
      "Unrecognised field: scenario-groups"},
+    {"integer_strategy_without_id",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
+     "        heuristic-id: fast\n",
+     "Missing field: id"},
+    {"integer_strategy_is_empty",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy: {}\n",
+     "Missing field: id"},
+    {"integer_strategy_id_is_null",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
+     "        id: null\n",
+     "Invalid null value for required field: id"},
+    {"integer_strategy_id_is_a_sequence",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
+     "        id: [relaxed]\n",
+     "Component 'N': integer-strategy 'id' must be a non-null scalar"},
+    {"integer_strategy_heuristic_id_is_null",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
+     "        id: heuristic\n        heuristic-id: null\n",
+     "Component 'N': integer-strategy 'heuristic-id' must be a non-null scalar"},
+    {"integer_strategy_heuristic_id_is_a_map",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
+     "        id: heuristic\n        heuristic-id: {a: b}\n",
+     "Component 'N': integer-strategy 'heuristic-id' must be a non-null scalar"},
   }),
   c)
 {
