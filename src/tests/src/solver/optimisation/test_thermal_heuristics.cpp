@@ -4,6 +4,7 @@
 #define WIN32_LEAN_AND_MEAN
 
 #include <numeric>
+#include <stdexcept>
 #include <vector>
 
 #include <boost/test/unit_test.hpp>
@@ -64,6 +65,41 @@ BOOST_AUTO_TEST_CASE(accurate_enforces_minimum_up_duration)
         }
     }
     BOOST_CHECK_EQUAL(starts, 1); // the 3 hours are consecutive
+}
+
+BOOST_AUTO_TEST_CASE(accurate_rejects_invalid_arguments)
+{
+    std::vector<int> minNumberOfUnits(6, 0);
+    const std::vector<int> maxNumberOfUnits(6, 2);
+    // No time step
+    BOOST_CHECK_THROW(OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(minNumberOfUnits,
+                                                                           maxNumberOfUnits,
+                                                                           1,
+                                                                           1,
+                                                                           0),
+                      std::invalid_argument);
+    // Zero duration
+    BOOST_CHECK_THROW(OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(minNumberOfUnits,
+                                                                           maxNumberOfUnits,
+                                                                           0,
+                                                                           1,
+                                                                           6),
+                      std::invalid_argument);
+    // Minimum down duration longer than the horizon
+    BOOST_CHECK_THROW(OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(minNumberOfUnits,
+                                                                           maxNumberOfUnits,
+                                                                           1,
+                                                                           7,
+                                                                           6),
+                      std::invalid_argument);
+    // Vector shorter than the horizon
+    const std::vector<int> shortMaxNumberOfUnits(5, 2);
+    BOOST_CHECK_THROW(OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(minNumberOfUnits,
+                                                                           shortMaxNumberOfUnits,
+                                                                           1,
+                                                                           1,
+                                                                           6),
+                      std::invalid_argument);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

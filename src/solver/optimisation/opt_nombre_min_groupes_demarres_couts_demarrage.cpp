@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: MPL-2.0
 
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <spx_fonctions.h>
+#include <stdexcept>
+#include <string>
 
 #include "antares/solver/optimisation/thermalHeuristicsCore.h"
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
@@ -279,6 +283,47 @@ void OPT_PbLineairePourAjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage(
       NombreDePasDeTempsProblemeHebdo);
 }
 
+namespace
+{
+/// Contract of OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche (see thermalHeuristicsCore.h)
+void checkAccurateHeuristicArguments(const std::vector<int>& minNumberOfUnits,
+                                     const std::vector<int>& maxNumberOfUnits,
+                                     int minUpDuration,
+                                     int minDownDuration,
+                                     int nbTimeSteps)
+{
+    if (nbTimeSteps <= 0)
+    {
+        throw std::invalid_argument("Accurate thermal heuristic: invalid number of time steps "
+                                    + std::to_string(nbTimeSteps));
+    }
+    for (const int duration: {minUpDuration, minDownDuration})
+    {
+        if (duration < 1 || duration > nbTimeSteps)
+        {
+            throw std::invalid_argument("Accurate thermal heuristic: duration "
+                                        + std::to_string(duration) + " not in [1, "
+                                        + std::to_string(nbTimeSteps) + "]");
+        }
+    }
+    const auto size = static_cast<std::size_t>(nbTimeSteps);
+    if (minNumberOfUnits.size() < size || maxNumberOfUnits.size() < size)
+    {
+        throw std::invalid_argument("Accurate thermal heuristic: the numbers of units must have "
+                                    + std::to_string(nbTimeSteps) + " time steps");
+    }
+    // Size of the matrix of the auxiliary problem, computed in int below
+    const std::int64_t n = nbTimeSteps;
+    const std::int64_t nbTerms = n
+                                 * (7 + 1 + 2 * std::int64_t{minUpDuration} + 1
+                                    + std::int64_t{minDownDuration});
+    if (nbTerms > std::numeric_limits<int>::max())
+    {
+        throw std::invalid_argument("Accurate thermal heuristic: auxiliary problem too large");
+    }
+}
+} // namespace
+
 void OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(
   std::vector<int>& NbMinOptDeGroupesEnMarche,
   const std::vector<int>& NombreMaxDeGroupesEnMarcheDuPalierThermique,
@@ -286,6 +331,12 @@ void OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(
   int DureeMinimaleDArretDUnGroupeDuPalierThermique,
   int NombreDePasDeTempsProblemeHebdo)
 {
+    checkAccurateHeuristicArguments(NbMinOptDeGroupesEnMarche,
+                                    NombreMaxDeGroupesEnMarcheDuPalierThermique,
+                                    DureeMinimaleDeMarcheDUnGroupeDuPalierThermique,
+                                    DureeMinimaleDArretDUnGroupeDuPalierThermique,
+                                    NombreDePasDeTempsProblemeHebdo);
+
     int NombreDeVariables = 0;
     NombreDeVariables += NombreDePasDeTempsProblemeHebdo;
     NombreDeVariables += NombreDePasDeTempsProblemeHebdo;
