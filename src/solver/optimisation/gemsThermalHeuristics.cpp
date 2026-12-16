@@ -135,11 +135,22 @@ int checkedCeilToInt(double value, const Component& component, HeuristicElement 
     return static_cast<int>(rounded);
 }
 
-/// Duration in time steps, bounded to [1, nbTimeSteps] as the legacy durations
-int toDuration(double value, unsigned nbTimeSteps)
+/// Duration in time steps, bounded to [1, nbTimeSteps] as the legacy durations. The bounds are
+/// applied before the conversion to int, and nbTimeSteps is checked by resetGemsHeuristicsState
+int toDuration(double value,
+               unsigned nbTimeSteps,
+               const Component& component,
+               HeuristicElement element)
 {
-    const auto duration = static_cast<int>(std::lround(value));
-    return std::clamp(duration, 1, static_cast<int>(nbTimeSteps));
+    if (!std::isfinite(value))
+    {
+        throw GemsHeuristicError(fmt::format("Component '{}': value {} of heuristic input '{}' is "
+                                             "not a valid duration",
+                                             component.Id(),
+                                             value,
+                                             toString(element)));
+    }
+    return static_cast<int>(std::clamp(std::round(value), 1.0, static_cast<double>(nbTimeSteps)));
 }
 
 void setOutput(GemsHeuristicsState& state,
@@ -171,13 +182,20 @@ void runHeuristic(GemsHeuristicsState& state,
     const auto clusterMaxGeneration = input(heuristic.clusterMaxGeneration);
     const double minPowerPerUnit = input(heuristic.minPowerPerUnit).at(0);
     const double maxPowerPerUnit = input(heuristic.maxPowerPerUnit).at(0);
-    const double minUpDownDuration = std::max(input(heuristic.minUpDuration).at(0),
-                                              input(heuristic.minDownDuration).at(0));
 
     if (std::fabs(minPowerPerUnit) < ZERO_PMIN)
     {
         return;
     }
+
+    const int minUpDownDuration = std::max(toDuration(input(heuristic.minUpDuration).at(0),
+                                                      state.nbTimeSteps,
+                                                      component,
+                                                      HeuristicElement::MinUpDuration),
+                                           toDuration(input(heuristic.minDownDuration).at(0),
+                                                      state.nbTimeSteps,
+                                                      component,
+                                                      HeuristicElement::MinDownDuration));
 
     // The legacy guide computes ceil(production / maxPowerPerUnit) as an int
     for (const double power: production)
@@ -196,8 +214,7 @@ void runHeuristic(GemsHeuristicsState& state,
       maxPowerPerUnit,
       guide);
     if (!OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(nbTimeSteps,
-                                                         toDuration(minUpDownDuration,
-                                                                    state.nbTimeSteps),
+                                                         minUpDownDuration,
                                                          guide,
                                                          numberOfUnits))
     {
@@ -227,9 +244,14 @@ void runHeuristic(GemsHeuristicsState& state,
 
     const auto numUnitsOn = input(heuristic.numUnitsOnOpt);
     const auto numUnitsMax = input(heuristic.numUnitsMax);
-    const int minUpDuration = toDuration(input(heuristic.minUpDuration).at(0), state.nbTimeSteps);
+    const int minUpDuration = toDuration(input(heuristic.minUpDuration).at(0),
+                                         state.nbTimeSteps,
+                                         component,
+                                         HeuristicElement::MinUpDuration);
     const int minDownDuration = toDuration(input(heuristic.minDownDuration).at(0),
-                                           state.nbTimeSteps);
+                                           state.nbTimeSteps,
+                                           component,
+                                           HeuristicElement::MinDownDuration);
 
     std::vector<int> minNumUnits(state.nbTimeSteps);
     std::vector<int> maxNumUnits(state.nbTimeSteps);
@@ -300,6 +322,12 @@ void resetGemsHeuristicsState(GemsHeuristicsState& state,
                               unsigned firstGlobalTimeStep,
                               unsigned nbTimeSteps)
 {
+    // The heuristics work on int numbers of time steps
+    if (nbTimeSteps == 0 || nbTimeSteps > static_cast<unsigned>(std::numeric_limits<int>::max()))
+    {
+        throw GemsHeuristicError(
+          fmt::format("Invalid number of time steps for the GEMS heuristics: {}", nbTimeSteps));
+    }
     state.firstGlobalTimeStep = firstGlobalTimeStep;
     state.nbTimeSteps = nbTimeSteps;
     state.solutions.clear();

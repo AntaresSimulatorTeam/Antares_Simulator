@@ -358,6 +358,44 @@ BOOST_AUTO_TEST_CASE(fast_rejects_a_number_of_units_above_int_max)
                                           "converted to a number of units"));
 }
 
+BOOST_AUTO_TEST_CASE(a_zero_horizon_is_rejected)
+{
+    BOOST_CHECK_EXCEPTION(Optimization::resetGemsHeuristicsState(state, 0, 0),
+                          Optimization::GemsHeuristicError,
+                          containsMessage(
+                            "Invalid number of time steps for the GEMS heuristics: 0"));
+}
+
+BOOST_AUTO_TEST_CASE(fast_rejects_an_infinite_duration)
+{
+    // min_up_duration is the upper bound of invested for G
+    BOOST_CHECK_EXCEPTION(runWithInputValue(*this,
+                                            state.upperBounds,
+                                            {"G", "invested"},
+                                            std::numeric_limits<double>::infinity()),
+                          Optimization::GemsHeuristicError,
+                          containsMessage("Component 'G': value inf of heuristic input "
+                                          "'min_up_duration' is not a valid duration"));
+}
+
+BOOST_AUTO_TEST_CASE(accurate_rejects_a_nan_duration)
+{
+    // min_up_duration is the solution of invested for H
+    BOOST_CHECK_EXCEPTION(runWithInputValue(*this,
+                                            state.solutions,
+                                            {"H", "invested"},
+                                            std::numeric_limits<double>::quiet_NaN()),
+                          Optimization::GemsHeuristicError,
+                          containsMessage("of heuristic input 'min_up_duration' is not a valid "
+                                          "duration"));
+}
+
+BOOST_AUTO_TEST_CASE(a_very_large_duration_is_bounded_to_the_horizon)
+{
+    BOOST_CHECK_NO_THROW(runWithInputValue(*this, state.solutions, {"H", "invested"}, 1e12));
+    BOOST_CHECK(state.boundOverrides.contains("H", "nb_units_on"));
+}
+
 BOOST_AUTO_TEST_CASE(unknown_input_variable)
 {
     auto heuristic = fastHeuristic();
