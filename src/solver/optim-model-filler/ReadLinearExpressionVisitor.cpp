@@ -233,18 +233,19 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
                                                                             evalVisitor_,
                                                                             variabilityVisitor);
 
+    const auto indexableSize = expression.isConstant() ? nbtimeSteps_ : expression.size();
+    if (timeIndex < 0 || static_cast<std::size_t>(timeIndex) >= indexableSize)
+    {
+        Expressions::Visitors::PrintVisitor visitor;
+        throw Error::LoadingError(
+          fmt::format("TimeIndexNode: index {} is out of range in expression '{}' ({} time steps)",
+                      timeIndex,
+                      visitor.dispatch(node),
+                      indexableSize));
+    }
     if (expression.isConstant())
     {
         return expression;
-    }
-    if (timeIndex < 0 || static_cast<std::size_t>(timeIndex) >= expression.size())
-    {
-        Expressions::Visitors::PrintVisitor visitor;
-        throw Error::LoadingError(fmt::format(
-          "TimeIndexNode: index {} is out of range in expression '{}' (expression size: {})",
-          timeIndex,
-          visitor.dispatch(node),
-          expression.size()));
     }
     return TimeDependentLinearExpression(std::move(expression[timeIndex]));
 }
@@ -259,6 +260,9 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
     Antares::Expressions::Visitors::checkTimeSumBoundVariability(node->from(), variabilityVisitor);
     Antares::Expressions::Visitors::checkTimeSumBoundVariability(node->to(), variabilityVisitor);
 
+    // Block length as an int, to compare with the (signed) resolved bounds
+    const auto nbSteps = static_cast<int>(nbtimeSteps_);
+
     if (expression.isConstant())
     {
         TimeDependentLinearExpression ret(nbtimeSteps_);
@@ -266,10 +270,12 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
         {
             const auto from = Antares::Expressions::Visitors::resolveTimeSumBound(node->from(),
                                                                                   evalVisitor_,
-                                                                                  localTimeStep);
+                                                                                  localTimeStep,
+                                                                                  nbSteps);
             const auto to = Antares::Expressions::Visitors::resolveTimeSumBound(node->to(),
                                                                                 evalVisitor_,
-                                                                                localTimeStep);
+                                                                                localTimeStep,
+                                                                                nbSteps);
             if (from <= to)
             {
                 // Constant expression: a single term, so there is nothing to cancel and it can
@@ -307,10 +313,12 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
     {
         const auto from = Antares::Expressions::Visitors::resolveTimeSumBound(node->from(),
                                                                               evalVisitor_,
-                                                                              localTimeStep);
+                                                                              localTimeStep,
+                                                                              nbSteps);
         const auto to = Antares::Expressions::Visitors::resolveTimeSumBound(node->to(),
                                                                             evalVisitor_,
-                                                                            localTimeStep);
+                                                                            localTimeStep,
+                                                                            nbSteps);
         const auto window = Antares::Expressions::Visitors::splitTimeSumWindow(from, to, size);
         if (window.fullCycles > 0)
         {

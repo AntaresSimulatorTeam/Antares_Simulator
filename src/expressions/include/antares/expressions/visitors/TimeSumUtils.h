@@ -53,7 +53,10 @@ inline int wrapTimeSumIndex(int first, long long offset, int size)
 }
 
 // Resolve a bound used in a time-sum when no variability check is required.
-int resolveTimeSumBound(const Nodes::Node* bound, EvalVisitor& visitor, unsigned localTimeStep);
+int resolveTimeSumBound(const Nodes::Node* bound,
+                        EvalVisitor& visitor,
+                        unsigned localTimeStep,
+                        int numberOfTimeSteps);
 
 // Check that a time-sum bound is fixed in time and can be evaluated before optimization.
 void checkTimeSumBoundVariability(const Nodes::Node* bound, VariabilityVisitor& variabilityVisitor);

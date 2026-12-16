@@ -14,6 +14,7 @@
 #include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
+#include <antares/exception/InvalidArgumentError.hpp>
 #include <antares/solver/optim-model-filler/ReadLinearExpressionVisitor.h>
 #include <antares/solver/optim-model-filler/outOfBoundsTimeShift.h>
 #include "antares/expressions/visitors/EvalVisitor.h"
@@ -281,7 +282,8 @@ BOOST_FIXTURE_TEST_CASE(time_sum_with_absolute_bounds, PortFieldSumTimeShiftFixt
                                         create<LiteralNode>(3.),
                                         create<LiteralNode>(1.));
     BOOST_CHECK(!outOfBoundsAt(inside, 1));
-    BOOST_CHECK(outOfBoundsAt(outside, 1));
+    // An absolute bound outside the block is an error, not a reason to drop the constraint
+    BOOST_CHECK_THROW(outOfBoundsAt(outside, 1), Antares::Error::InvalidArgumentError);
 }
 
 BOOST_FIXTURE_TEST_CASE(time_sum_body_shift_is_checked_at_each_window_step,
@@ -321,6 +323,19 @@ BOOST_FIXTURE_TEST_CASE(time_sum_inside_fixed_index_uses_the_selected_step,
                                           create<TPlusNode>(create<LiteralNode>(0.)),
                                           create<LiteralNode>(1.));
     BOOST_CHECK(outOfBoundsAt(create<TimeIndexNode>(sumAtZero, create<LiteralNode>(0.)), 1));
+}
+
+BOOST_FIXTURE_TEST_CASE(fixed_index_outside_the_block_is_an_error, PortFieldSumTimeShiftFixture)
+{
+    // sum(t .. t, 1)[N] varies in time: an absolute index outside the block is an error, not a drop
+    for (double index: {-1., 3.})
+    {
+        Node* sum = create<TimeSumNode>(create<TPlusNode>(create<LiteralNode>(0.)),
+                                        create<TPlusNode>(create<LiteralNode>(0.)),
+                                        create<LiteralNode>(1.));
+        Node* expression = create<TimeIndexNode>(sum, create<LiteralNode>(index));
+        BOOST_CHECK_THROW(outOfBoundsAt(expression, 1), Antares::Error::InvalidArgumentError);
+    }
 }
 
 BOOST_FIXTURE_TEST_CASE(fixed_index_on_time_independent_operand_is_not_checked,
