@@ -39,7 +39,7 @@ struct ModelerData
     std::map<std::string, std::vector<ComponentProperty>> componentProperties;
 };
 
-inline bool hasHeuristicComponents(const ModelerData& data)
+[[nodiscard]] inline bool hasHeuristicComponents(const ModelerData& data)
 {
     return data.system
            && std::ranges::any_of(data.system->Components(),

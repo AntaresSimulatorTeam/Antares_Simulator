@@ -118,7 +118,7 @@ struct AccurateHeuristic
 };
 
 /// All the inputs of the fast heuristic
-inline std::array<std::reference_wrapper<const HeuristicInput>, 6> heuristicInputs(
+[[nodiscard]] inline std::array<std::reference_wrapper<const HeuristicInput>, 6> heuristicInputs(
   const FastHeuristic& heuristic)
 {
     return {heuristic.generationPower,
@@ -130,7 +130,7 @@ inline std::array<std::reference_wrapper<const HeuristicInput>, 6> heuristicInpu
 }
 
 /// All the inputs of the accurate heuristic
-inline std::array<std::reference_wrapper<const HeuristicInput>, 4> heuristicInputs(
+[[nodiscard]] inline std::array<std::reference_wrapper<const HeuristicInput>, 4> heuristicInputs(
   const AccurateHeuristic& heuristic)
 {
     return {heuristic.numUnitsOnOpt,
@@ -144,13 +144,13 @@ using HeuristicDefinition = std::variant<FastHeuristic, AccurateHeuristic>;
 /// Heuristics declared in optim-config.yml, by model id (format: libraryId.modelId)
 using HeuristicsByModel = std::map<std::string, std::vector<HeuristicDefinition>>;
 
-inline HeuristicType typeOf(const HeuristicDefinition& heuristic)
+[[nodiscard]] inline HeuristicType typeOf(const HeuristicDefinition& heuristic)
 {
     return std::holds_alternative<FastHeuristic>(heuristic) ? HeuristicType::Fast
                                                             : HeuristicType::Accurate;
 }
 
-inline std::optional<HeuristicType> heuristicTypeFromString(const std::string& value)
+[[nodiscard]] inline std::optional<HeuristicType> heuristicTypeFromString(std::string_view value)
 {
     if (value == "fast")
     {
@@ -163,7 +163,7 @@ inline std::optional<HeuristicType> heuristicTypeFromString(const std::string& v
     return std::nullopt;
 }
 
-inline std::string toString(HeuristicType type)
+[[nodiscard]] constexpr std::string_view toString(HeuristicType type) noexcept
 {
     return type == HeuristicType::Fast ? "fast" : "accurate";
 }
@@ -181,20 +181,21 @@ inline constexpr std::array<std::pair<HeuristicElement, std::string_view>, 10>
                          {HeuristicElement::MinUpDuration, "min_up_duration"},
                          {HeuristicElement::MinDownDuration, "min_down_duration"}}};
 
-inline std::string toString(HeuristicElement element)
+[[nodiscard]] constexpr std::string_view toString(HeuristicElement element) noexcept
 {
     for (const auto& [candidate, name]: heuristicElementNames)
     {
         if (candidate == element)
         {
-            return std::string(name);
+            return name;
         }
     }
     return "unknown";
 }
 
 /// Heuristic element named `name` in optim-config.yml, if any
-inline std::optional<HeuristicElement> heuristicElementFromString(std::string_view name)
+[[nodiscard]] inline std::optional<HeuristicElement> heuristicElementFromString(
+  std::string_view name)
 {
     for (const auto& [element, candidate]: heuristicElementNames)
     {
@@ -207,7 +208,7 @@ inline std::optional<HeuristicElement> heuristicElementFromString(std::string_vi
 }
 
 /// Mandatory inputs of each heuristic (fixed schema)
-inline std::vector<HeuristicElement> mandatoryInputs(HeuristicType type)
+[[nodiscard]] inline std::vector<HeuristicElement> mandatoryInputs(HeuristicType type)
 {
     using enum HeuristicElement;
     if (type == HeuristicType::Accurate)
@@ -223,7 +224,7 @@ inline std::vector<HeuristicElement> mandatoryInputs(HeuristicType type)
 }
 
 /// Mandatory outputs of each heuristic (fixed schema)
-inline std::vector<HeuristicElement> mandatoryOutputs(HeuristicType type)
+[[nodiscard]] inline std::vector<HeuristicElement> mandatoryOutputs(HeuristicType type)
 {
     if (type == HeuristicType::Accurate)
     {
@@ -232,7 +233,7 @@ inline std::vector<HeuristicElement> mandatoryOutputs(HeuristicType type)
     return {HeuristicElement::MinimumGenerationPower};
 }
 
-inline HeuristicElementTimeDependency expectedTimeDependency(HeuristicElement element)
+[[nodiscard]] inline HeuristicElementTimeDependency expectedTimeDependency(HeuristicElement element)
 {
     using enum HeuristicElement;
     switch (element)

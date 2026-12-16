@@ -301,7 +301,7 @@ void checkHeuristicElementBinding(const YmlModel::Model& model,
                                   const std::string& id,
                                   bool isParameter)
 {
-    const auto prefix = errorPrefix + "'" + SystemModel::toString(element) + "': ";
+    const auto prefix = errorPrefix + "'" + std::string(SystemModel::toString(element)) + "': ";
     bool timeDependent = false;
     if (isParameter)
     {
@@ -368,9 +368,9 @@ void checkInputBoundIsDefined(const YmlModel::Model& model,
     const auto& bound = isLower ? it->lower_bound : it->upper_bound;
     if (bound.input_expr.empty())
     {
-        throw Error::InvalidArgumentError(errorPrefix + "'" + SystemModel::toString(element)
-                                          + "': '" + id + "' has no "
-                                          + (isLower ? "lower" : "upper") + " bound");
+        throw Error::InvalidArgumentError(
+          errorPrefix + "'" + std::string(SystemModel::toString(element)) + "': '" + id
+          + "' has no " + (isLower ? "lower" : "upper") + " bound");
     }
 }
 
@@ -390,13 +390,14 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
         const auto element = convertHeuristicElement(ymlInput.heuristic_element, errorPrefix);
         if (std::ranges::find(expectedInputs, element) == expectedInputs.end())
         {
-            throw Error::InvalidArgumentError(errorPrefix + "'" + SystemModel::toString(element)
+            throw Error::InvalidArgumentError(errorPrefix + "'"
+                                              + std::string(SystemModel::toString(element))
                                               + "' is not an input of this heuristic");
         }
         if (inputs.contains(element))
         {
             throw Error::InvalidArgumentError(errorPrefix + "input '"
-                                              + SystemModel::toString(element)
+                                              + std::string(SystemModel::toString(element))
                                               + "' is defined several times");
         }
         const auto source = convertHeuristicInputSource(ymlInput.type, errorPrefix);
@@ -419,13 +420,14 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
         const auto element = convertHeuristicElement(ymlOutput.heuristic_element, errorPrefix);
         if (std::ranges::find(expectedOutputs, element) == expectedOutputs.end())
         {
-            throw Error::InvalidArgumentError(errorPrefix + "'" + SystemModel::toString(element)
+            throw Error::InvalidArgumentError(errorPrefix + "'"
+                                              + std::string(SystemModel::toString(element))
                                               + "' is not an output of this heuristic");
         }
         if (outputs.contains(element))
         {
             throw Error::InvalidArgumentError(errorPrefix + "output '"
-                                              + SystemModel::toString(element)
+                                              + std::string(SystemModel::toString(element))
                                               + "' is defined several times");
         }
         checkHeuristicElementBinding(model, errorPrefix, element, ymlOutput.id, false);
@@ -441,7 +443,7 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
         if (!inputs.contains(element))
         {
             throw Error::InvalidArgumentError(errorPrefix + "missing input '"
-                                              + SystemModel::toString(element) + "'");
+                                              + std::string(SystemModel::toString(element)) + "'");
         }
     }
     for (const auto element: expectedOutputs)
@@ -449,7 +451,7 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
         if (!outputs.contains(element))
         {
             throw Error::InvalidArgumentError(errorPrefix + "missing output '"
-                                              + SystemModel::toString(element) + "'");
+                                              + std::string(SystemModel::toString(element)) + "'");
         }
     }
 

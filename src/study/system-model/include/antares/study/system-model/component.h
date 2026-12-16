@@ -100,13 +100,13 @@ public:
         return data_.model;
     }
 
-    bool hasRelaxedIntegerVariables() const
+    [[nodiscard]] bool hasRelaxedIntegerVariables() const
     {
         return data_.integer_strategy.kind != IntegerStrategyKind::EXACT;
     }
 
     /// The heuristic applied to the component, if its integer strategy is "heuristic"
-    std::optional<HeuristicType> heuristicType() const
+    [[nodiscard]] std::optional<HeuristicType> heuristicType() const
     {
         if (data_.integer_strategy.kind != IntegerStrategyKind::HEURISTIC)
         {
@@ -117,7 +117,7 @@ public:
 
     /// The heuristic applied to the component, nullptr if its integer strategy is not "heuristic"
     /// or if the heuristic is not declared for its model
-    const HeuristicDefinition* heuristic() const
+    [[nodiscard]] const HeuristicDefinition* heuristic() const
     {
         const auto type = heuristicType();
         return type ? data_.model->heuristic(*type) : nullptr;

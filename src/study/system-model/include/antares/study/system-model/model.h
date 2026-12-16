@@ -98,7 +98,7 @@ public:
     }
 
     /// The heuristic of type `type` declared for the model in optim-config.yml, nullptr if none
-    const HeuristicDefinition* heuristic(HeuristicType type) const
+    [[nodiscard]] const HeuristicDefinition* heuristic(HeuristicType type) const
     {
         for (const auto& heuristic: heuristics_)
         {
