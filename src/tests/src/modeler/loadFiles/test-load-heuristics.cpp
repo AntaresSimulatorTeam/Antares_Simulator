@@ -379,6 +379,19 @@ BOOST_FIXTURE_TEST_CASE(heuristic_element_bound_to_a_master_variable, Heuristics
                           containsMessage("'generation' must be located in the subproblems"));
 }
 
+BOOST_FIXTURE_TEST_CASE(heuristic_element_bound_to_a_master_and_subproblems_variable,
+                        HeuristicsFixture)
+{
+    BOOST_CHECK_NO_THROW(load(R"(models:
+  - id: lib.thermal
+    model-decomposition:
+      variables:
+        - id: generation
+          location: master-and-subproblems
+    heuristics:)" + fastHeuristic
+                              + "\n"));
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE(check_integer_strategies)

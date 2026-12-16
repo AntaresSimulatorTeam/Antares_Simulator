@@ -331,7 +331,9 @@ void checkHeuristicElementBinding(const YmlModel::Model& model,
         {
             throw Error::InvalidArgumentError(prefix + "no variable '" + id + "' in the model");
         }
-        if (!boost::iequals(it->location, "subproblems"))
+        // The heuristics read and bound variables of the subproblems
+        if (!boost::iequals(it->location, "subproblems")
+            && !boost::iequals(it->location, "master-and-subproblems"))
         {
             throw Error::InvalidArgumentError(prefix + "'" + id
                                               + "' must be located in the subproblems");
