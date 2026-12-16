@@ -435,6 +435,11 @@ BOOST_FIXTURE_TEST_CASE(exact_and_relaxed_components_need_no_heuristic, IntegerS
       modelerData({.kind = IntegerStrategyKind::RELAXED, .heuristic = std::nullopt}, config)));
 }
 
+BOOST_AUTO_TEST_CASE(no_system_is_accepted)
+{
+    BOOST_CHECK_NO_THROW(checkIntegerStrategies(ModelerData{}));
+}
+
 BOOST_FIXTURE_TEST_CASE(declared_heuristic_is_accepted, IntegerStrategiesFixture)
 {
     const auto data = modelerData(heuristic(HeuristicType::Fast), optimConfig(fastHeuristic));

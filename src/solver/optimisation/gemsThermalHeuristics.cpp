@@ -341,6 +341,10 @@ void captureGemsHeuristicInputs(GemsHeuristicsState& state,
                                 const LinearProblem::OptimEntityContainer& optimEntityContainer,
                                 const LinearProblem::Api::FillContext& fillContext)
 {
+    if (!modelerData.system)
+    {
+        return;
+    }
     for (const auto& component: modelerData.system->Components())
     {
         const auto* heuristic = component.heuristic();
@@ -365,6 +369,10 @@ void runGemsThermalHeuristics(GemsHeuristicsState& state,
                               const Solver::ModelerData& modelerData,
                               unsigned year)
 {
+    if (!modelerData.system)
+    {
+        return;
+    }
     for (const auto& component: modelerData.system->Components())
     {
         const auto* heuristic = component.heuristic();

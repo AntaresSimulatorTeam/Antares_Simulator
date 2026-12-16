@@ -44,6 +44,10 @@ void checkConstantParameterInput(const SystemModel::Component& component,
 
 void checkIntegerStrategies(const ModelerData& data)
 {
+    if (!data.system)
+    {
+        return;
+    }
     for (const auto& component: data.system->Components())
     {
         const auto heuristicType = component.heuristicType();

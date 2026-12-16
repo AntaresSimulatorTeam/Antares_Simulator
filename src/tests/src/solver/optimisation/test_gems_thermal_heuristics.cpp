@@ -396,6 +396,15 @@ BOOST_AUTO_TEST_CASE(a_very_large_duration_is_bounded_to_the_horizon)
     BOOST_CHECK(state.boundOverrides.contains("H", "nb_units_on"));
 }
 
+BOOST_AUTO_TEST_CASE(nothing_is_done_without_system)
+{
+    const Solver::ModelerData emptyData;
+    Optimization::captureGemsHeuristicInputs(state, emptyData, optimEntityContainer, ctx);
+    Optimization::runGemsThermalHeuristics(state, emptyData, 0);
+    BOOST_CHECK(state.solutions.empty());
+    BOOST_CHECK(state.boundOverrides.empty());
+}
+
 BOOST_AUTO_TEST_CASE(unknown_input_variable)
 {
     auto heuristic = fastHeuristic();
