@@ -5,6 +5,10 @@ gathered: no PR, no network, no toolchain, checks pending; say why); **N/A** (th
 apply). Never report PASS without evidence.
 `<base>` is the reviewed base (normally `origin/develop`), `<head>` is the pinned SHA.
 
+Branch name, formatting, diff size, build, tests and CI are hard gates when applicable:
+FAIL blocks readiness, and UNAVAILABLE prevents a `ready` verdict. Use N/A only when
+a gate does not apply, not when its evidence is missing.
+
 | Gate | How | Rule and source |
 |---|---|---|
 | Branch name | Match the head branch against the regex in `.github/workflows/branchNameValidation.yml` | Hard gate (CI). It does not decide which other workflows run: check their own `on:` triggers |

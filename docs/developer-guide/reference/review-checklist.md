@@ -26,7 +26,7 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 - Per-year state accumulated with `+=` must be reset at year start (#3573).
 - Unsigned subtraction without a guard wraps (`timeIndex - weekFirstTimeStep`) (#3739).
 - Sentinel indices (`-1` when a feature is off, e.g. `LayerStorage`) are not valid indices (#3799).
-- No `begin()` / `front()` / `.value()` without an emptiness check; null `timeSumNode->from()` (#3719).
+- No dereferencing `begin()` or calling `front()` without establishing non-emptiness; no `.value()` without establishing engagement; check nullable `timeSumNode->from()` (#3719).
 - Bounds stay consistent: clamp so `Xmax >= Xmin` (#3853).
 - No address of a local stored in a long-lived structure; no "parallel lifecycles" (#3853).
 - Enumerate enum values explicitly (`mode == A || mode == B`, not `mode != C`) (#3999).
