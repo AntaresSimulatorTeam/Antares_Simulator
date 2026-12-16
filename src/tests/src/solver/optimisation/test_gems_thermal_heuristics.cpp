@@ -436,6 +436,11 @@ BOOST_AUTO_TEST_CASE(a_zero_horizon_is_rejected)
                           Optimization::GemsHeuristicError,
                           containsMessage(
                             "Invalid number of time steps for the GEMS heuristics: 0"));
+    // The last time step of the week would overflow
+    BOOST_CHECK_THROW(Optimization::resetGemsHeuristicsState(state,
+                                                             std::numeric_limits<unsigned>::max(),
+                                                             2),
+                      Optimization::GemsHeuristicError);
 }
 
 BOOST_AUTO_TEST_CASE(fast_rejects_an_infinite_duration)

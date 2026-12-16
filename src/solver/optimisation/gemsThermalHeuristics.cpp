@@ -109,12 +109,13 @@ std::vector<double> inputValues(const GemsHeuristicsState& state,
     {
         return std::vector<double>(state.nbTimeSteps, context.getParameterValue(input.id, year, 0));
     }
-    std::vector<double> values(state.nbTimeSteps);
-    for (unsigned t = 0; t < state.nbTimeSteps; ++t)
-    {
-        values[t] = context.getParameterValue(input.id, year, state.firstGlobalTimeStep + t);
-    }
-    return values;
+    // The week in one call (the horizon is checked by resetGemsHeuristicsState)
+    const auto values = context.getParameterValue(input.id,
+                                                  year,
+                                                  state.firstGlobalTimeStep,
+                                                  state.firstGlobalTimeStep + state.nbTimeSteps
+                                                    - 1);
+    return {values.begin(), values.end()};
 }
 
 /// ceil(value) as a number of units. The heuristics work on int: a value that cannot be
@@ -320,8 +321,10 @@ void resetGemsHeuristicsState(GemsHeuristicsState& state,
                               unsigned firstGlobalTimeStep,
                               unsigned nbTimeSteps)
 {
-    // The heuristics work on int numbers of time steps
-    if (nbTimeSteps == 0 || nbTimeSteps > static_cast<unsigned>(std::numeric_limits<int>::max()))
+    // The heuristics work on int numbers of time steps, and the last time step of the week must be
+    // representable
+    if (nbTimeSteps == 0 || nbTimeSteps > static_cast<unsigned>(std::numeric_limits<int>::max())
+        || nbTimeSteps - 1 > std::numeric_limits<unsigned>::max() - firstGlobalTimeStep)
     {
         throw GemsHeuristicError(
           fmt::format("Invalid number of time steps for the GEMS heuristics: {}", nbTimeSteps));
