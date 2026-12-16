@@ -182,18 +182,21 @@ $(document).ready(function(){initNavTree('TimeSumUtils_8h_source.html',''); init
 <div class="line"><a name="l00053"></a><span class="lineno">   53</span>&#160;}</div>
 <div class="line"><a name="l00054"></a><span class="lineno">   54</span>&#160; </div>
 <div class="line"><a name="l00055"></a><span class="lineno">   55</span>&#160;<span class="comment">// Resolve a bound used in a time-sum when no variability check is required.</span></div>
-<div class="line"><a name="l00056"></a><span class="lineno">   56</span>&#160;<span class="keywordtype">int</span> resolveTimeSumBound(<span class="keyword">const</span> Nodes::Node* bound, EvalVisitor&amp; visitor, <span class="keywordtype">unsigned</span> localTimeStep);</div>
-<div class="line"><a name="l00057"></a><span class="lineno">   57</span>&#160; </div>
-<div class="line"><a name="l00058"></a><span class="lineno">   58</span>&#160;<span class="comment">// Check that a time-sum bound is fixed in time and can be evaluated before optimization.</span></div>
-<div class="line"><a name="l00059"></a><span class="lineno">   59</span>&#160;<span class="keywordtype">void</span> checkTimeSumBoundVariability(<span class="keyword">const</span> Nodes::Node* bound, VariabilityVisitor&amp; variabilityVisitor);</div>
+<div class="line"><a name="l00056"></a><span class="lineno">   56</span>&#160;<span class="keywordtype">int</span> resolveTimeSumBound(<span class="keyword">const</span> Nodes::Node* bound,</div>
+<div class="line"><a name="l00057"></a><span class="lineno">   57</span>&#160;                        EvalVisitor&amp; visitor,</div>
+<div class="line"><a name="l00058"></a><span class="lineno">   58</span>&#160;                        <span class="keywordtype">unsigned</span> localTimeStep,</div>
+<div class="line"><a name="l00059"></a><span class="lineno">   59</span>&#160;                        <span class="keywordtype">int</span> numberOfTimeSteps);</div>
 <div class="line"><a name="l00060"></a><span class="lineno">   60</span>&#160; </div>
-<div class="line"><a name="l00061"></a><span class="lineno">   61</span>&#160;<span class="comment">// Resolve the index of a TimeIndexNode (x[i]): the index must be fixed in time and resolve to an</span></div>
-<div class="line"><a name="l00062"></a><span class="lineno">   62</span>&#160;<span class="comment">// integer. Range checking is left to the caller, which knows the size of the indexed expression.</span></div>
-<div class="line"><a name="l00063"></a><span class="lineno">   63</span>&#160;<span class="keywordtype">int</span> resolveTimeIndex(<span class="keyword">const</span> Nodes::Node* index,</div>
-<div class="line"><a name="l00064"></a><span class="lineno">   64</span>&#160;                     EvalVisitor&amp; visitor,</div>
-<div class="line"><a name="l00065"></a><span class="lineno">   65</span>&#160;                     VariabilityVisitor&amp; variabilityVisitor);</div>
-<div class="line"><a name="l00066"></a><span class="lineno">   66</span>&#160; </div>
-<div class="line"><a name="l00067"></a><span class="lineno">   67</span>&#160;} <span class="comment">// namespace Antares::Expressions::Visitors</span></div>
+<div class="line"><a name="l00061"></a><span class="lineno">   61</span>&#160;<span class="comment">// Check that a time-sum bound is fixed in time and can be evaluated before optimization.</span></div>
+<div class="line"><a name="l00062"></a><span class="lineno">   62</span>&#160;<span class="keywordtype">void</span> checkTimeSumBoundVariability(<span class="keyword">const</span> Nodes::Node* bound, VariabilityVisitor&amp; variabilityVisitor);</div>
+<div class="line"><a name="l00063"></a><span class="lineno">   63</span>&#160; </div>
+<div class="line"><a name="l00064"></a><span class="lineno">   64</span>&#160;<span class="comment">// Resolve the index of a TimeIndexNode (x[i]): the index must be fixed in time and resolve to an</span></div>
+<div class="line"><a name="l00065"></a><span class="lineno">   65</span>&#160;<span class="comment">// integer. Range checking is left to the caller, which knows the size of the indexed expression.</span></div>
+<div class="line"><a name="l00066"></a><span class="lineno">   66</span>&#160;<span class="keywordtype">int</span> resolveTimeIndex(<span class="keyword">const</span> Nodes::Node* index,</div>
+<div class="line"><a name="l00067"></a><span class="lineno">   67</span>&#160;                     EvalVisitor&amp; visitor,</div>
+<div class="line"><a name="l00068"></a><span class="lineno">   68</span>&#160;                     VariabilityVisitor&amp; variabilityVisitor);</div>
+<div class="line"><a name="l00069"></a><span class="lineno">   69</span>&#160; </div>
+<div class="line"><a name="l00070"></a><span class="lineno">   70</span>&#160;} <span class="comment">// namespace Antares::Expressions::Visitors</span></div>
 <div class="ttc" id="astructAntares_1_1Expressions_1_1Visitors_1_1TimeSumWindow_html"><div class="ttname"><a href="structAntares_1_1Expressions_1_1Visitors_1_1TimeSumWindow.html">Antares::Expressions::Visitors::TimeSumWindow</a></div><div class="ttdef"><b>Definition:</b> TimeSumUtils.h:25</div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->

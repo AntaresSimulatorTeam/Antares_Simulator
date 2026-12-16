@@ -706,7 +706,7 @@ var namespaces_dup =
           [ "ProcessElementLegend", "AstDOTStyleVisitor_8cpp.html#a11bbd5b1795cb8de53364f93836932bf", null ],
           [ "resolveTimeIndex", "TimeSumUtils_8h.html#aeee0e1cdf038bd63fc17bd96287d94c8", null ],
           [ "resolveTimeShift", "TimeSumUtils_8h.html#a0ba7e631b45e1e028db57994c1726c8a", null ],
-          [ "resolveTimeSumBound", "TimeSumUtils_8h.html#a3acb796eb416a82bbb2c64e246d46cb9", null ],
+          [ "resolveTimeSumBound", "TimeSumUtils_8h.html#abfd64dac55155fd013f7b1f20a5bd61b", null ],
           [ "splitTimeSumWindow", "TimeSumUtils_8h.html#acad2800c4373df6b47252f24e3b0afe8", null ],
           [ "trimAndFormat", "PrintVisitor_8h.html#ab5ded562bde75e4a3dd84cca95675982", null ],
           [ "tryVisit", "NodeVisitor_8h.html#a1223b5e8ad3c7f529adba9a8c80778d2", null ],
