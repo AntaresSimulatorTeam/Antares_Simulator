@@ -222,7 +222,7 @@ An optional default value can be given:
 
 **sum_connections(port.field, no_connection_expr = expression)**
 
-- if the port is connected (to another component, or through a hybrid connection), the operator
+- if the port is connected (to another component, or through a hybrid connection or a link-capacity connection), the operator
   computes the sum described above, and the default value is ignored;
 - if the port is not connected at all, the operator evaluates to **expression** instead. This expression
   belongs to the current model: it may use its parameters and variables, and follows the same rules as the

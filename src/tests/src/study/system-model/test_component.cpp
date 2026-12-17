@@ -568,7 +568,9 @@ BOOST_AUTO_TEST_CASE(successfully_connect_link_capacity_to_port)
                        .build();
 
     BOOST_CHECK(component.portToLinkCapacityConnections().empty());
+    BOOST_CHECK(!component.isPortConnected("portACDef"));
     component.addLinkCapacityConnection("portACDef", {"DE", "fr"});
+    BOOST_CHECK(component.isPortConnected("portACDef"));
     BOOST_REQUIRE_EQUAL(component.portToLinkCapacityConnections().size(), 1);
     const auto& [from, to] = component.portToLinkCapacityConnections().at("portACDef");
     BOOST_CHECK_EQUAL(from, "de");

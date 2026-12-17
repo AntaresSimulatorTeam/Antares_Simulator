@@ -102,8 +102,8 @@ public:
     const std::vector<ConnectionEnd>& componentConnectionsViaPort(const std::string& portId) const;
 
     /**
-     * @brief Whether the port is connected to anything: another component, a legacy area or a
-     * legacy thermal cluster.
+     * @brief Whether the port is connected to anything: another component, a legacy area, a
+     * legacy thermal cluster or a legacy link.
      */
     bool isPortConnected(const std::string& portId) const;
 
