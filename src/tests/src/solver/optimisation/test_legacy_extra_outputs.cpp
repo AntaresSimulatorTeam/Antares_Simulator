@@ -594,24 +594,24 @@ BOOST_AUTO_TEST_CASE(abs_flow_is_absolute_value_of_signed_flow)
 
     const auto rows = RowsForOutput(table, "abs_flow");
     BOOST_REQUIRE_EQUAL(rows.size(), 2);
-    BOOST_CHECK_EQUAL(FindRow(table, "abs_flow", "area1_area2")->value, 120.);
-    BOOST_CHECK_EQUAL(FindRow(table, "abs_flow", "area2_area3")->value, 30.); // |-30|
+    BOOST_CHECK_EQUAL(FindRow(table, "abs_flow", "area1@area2")->value, 120.);
+    BOOST_CHECK_EQUAL(FindRow(table, "abs_flow", "area2@area3")->value, 30.); // |-30|
 }
 
 BOOST_AUTO_TEST_CASE(minus_flow_is_the_negated_signed_flow)
 {
     fill();
 
-    BOOST_CHECK_EQUAL(FindRow(table, "minus_flow", "area1_area2")->value, -120.);
-    BOOST_CHECK_EQUAL(FindRow(table, "minus_flow", "area2_area3")->value, 30.); // -(-30)
+    BOOST_CHECK_EQUAL(FindRow(table, "minus_flow", "area1@area2")->value, -120.);
+    BOOST_CHECK_EQUAL(FindRow(table, "minus_flow", "area2@area3")->value, 30.); // -(-30)
 }
 
 BOOST_AUTO_TEST_CASE(actual_loop_flow_reads_the_link_loop_flow_series)
 {
     fill();
 
-    BOOST_CHECK_EQUAL(FindRow(table, "actual_loop_flow", "area1_area2")->value, 15.);
-    BOOST_CHECK_EQUAL(FindRow(table, "actual_loop_flow", "area2_area3")->value, -8.);
+    BOOST_CHECK_EQUAL(FindRow(table, "actual_loop_flow", "area1@area2")->value, 15.);
+    BOOST_CHECK_EQUAL(FindRow(table, "actual_loop_flow", "area2@area3")->value, -8.);
 }
 
 BOOST_AUTO_TEST_CASE(is_directly_congested_is_one_at_capacity_and_zero_below)
@@ -622,8 +622,8 @@ BOOST_AUTO_TEST_CASE(is_directly_congested_is_one_at_capacity_and_zero_below)
     problem.ValeursDeNTC[0].ValeurDeNTCOrigineVersExtremite = {120., 100.};
     fill();
 
-    BOOST_CHECK_EQUAL(FindRow(table, "is_directly_congested", "area1_area2")->value, 1.);
-    BOOST_CHECK_EQUAL(FindRow(table, "is_directly_congested", "area2_area3")->value, 0.);
+    BOOST_CHECK_EQUAL(FindRow(table, "is_directly_congested", "area1@area2")->value, 1.);
+    BOOST_CHECK_EQUAL(FindRow(table, "is_directly_congested", "area2@area3")->value, 0.);
 }
 
 BOOST_AUTO_TEST_CASE(is_indirectly_congested_compares_minus_flow_to_indirect_capacity)
@@ -634,8 +634,8 @@ BOOST_AUTO_TEST_CASE(is_indirectly_congested_compares_minus_flow_to_indirect_cap
     problem.ValeursDeNTC[0].ValeurDeNTCExtremiteVersOrigine = {200., 30.};
     fill();
 
-    BOOST_CHECK_EQUAL(FindRow(table, "is_indirectly_congested", "area1_area2")->value, 0.);
-    BOOST_CHECK_EQUAL(FindRow(table, "is_indirectly_congested", "area2_area3")->value, 1.);
+    BOOST_CHECK_EQUAL(FindRow(table, "is_indirectly_congested", "area1@area2")->value, 0.);
+    BOOST_CHECK_EQUAL(FindRow(table, "is_indirectly_congested", "area2@area3")->value, 1.);
 }
 
 BOOST_AUTO_TEST_CASE(congestion_fees_use_the_endpoint_area_prices)
@@ -644,21 +644,21 @@ BOOST_AUTO_TEST_CASE(congestion_fees_use_the_endpoint_area_prices)
     // delta = -9950. Link 1: flow -30, delta = 75 - 50 = 25.
     fill();
 
-    BOOST_CHECK_CLOSE(FindRow(table, "abs_congestion_fee", "area1_area2")->value,
+    BOOST_CHECK_CLOSE(FindRow(table, "abs_congestion_fee", "area1@area2")->value,
                       120. * 9950.,
                       1e-9);
-    BOOST_CHECK_CLOSE(FindRow(table, "alg_congestion_fee", "area1_area2")->value,
+    BOOST_CHECK_CLOSE(FindRow(table, "alg_congestion_fee", "area1@area2")->value,
                       120. * -9950.,
                       1e-9);
-    BOOST_CHECK_CLOSE(FindRow(table, "abs_congestion_fee", "area2_area3")->value, 30. * 25., 1e-9);
-    BOOST_CHECK_CLOSE(FindRow(table, "alg_congestion_fee", "area2_area3")->value, -30. * 25., 1e-9);
+    BOOST_CHECK_CLOSE(FindRow(table, "abs_congestion_fee", "area2@area3")->value, 30. * 25., 1e-9);
+    BOOST_CHECK_CLOSE(FindRow(table, "alg_congestion_fee", "area2@area3")->value, -30. * 25., 1e-9);
 }
 
 BOOST_AUTO_TEST_CASE(link_prop_cost_sums_direct_and_indirect_hurdle_costs)
 {
     fill();
 
-    const auto row = FindRow(table, "prop_cost", "area1_area2");
+    const auto row = FindRow(table, "prop_cost", "area1@area2");
     BOOST_REQUIRE(row.has_value());
     BOOST_CHECK_CLOSE(row->value, 0.5 * 120. + 0.7 * 0., 1e-9);
 }
@@ -679,7 +679,7 @@ BOOST_AUTO_TEST_CASE(capacity_shadow_price_is_the_absolute_flow_dissociation_dua
 
     const auto rows = RowsForOutput(table, "capacity_shadow_price");
     BOOST_REQUIRE_EQUAL(rows.size(), 1);
-    BOOST_CHECK_EQUAL(rows[0].component, "area1_area2");
+    BOOST_CHECK_EQUAL(rows[0].component, "area1@area2");
     BOOST_CHECK_EQUAL(rows[0].value, 3.); // |-3|
 }
 
@@ -689,8 +689,8 @@ BOOST_AUTO_TEST_CASE(hurdle_cost_outputs_are_skipped_for_links_without_hurdle_co
 
     // Link 1 is not managed with hurdle costs: no flow decomposition
     // variables, no FlowDissociation constraint.
-    BOOST_CHECK(!FindRow(table, "prop_cost", "area2_area3").has_value());
-    BOOST_CHECK(!FindRow(table, "capacity_shadow_price", "area2_area3").has_value());
+    BOOST_CHECK(!FindRow(table, "prop_cost", "area2@area3").has_value());
+    BOOST_CHECK(!FindRow(table, "capacity_shadow_price", "area2@area3").has_value());
 }
 
 // --- Suppression of the entire row set for a link flagged all-zero (both
@@ -700,18 +700,18 @@ BOOST_AUTO_TEST_CASE(hurdle_cost_outputs_are_skipped_for_links_without_hurdle_co
 BOOST_AUTO_TEST_CASE(link_outputs_are_entirely_suppressed_when_flagged_all_zero)
 {
     auto analyzer = std::make_shared<Antares::Data::InactiveComponentsAnalyzer>();
-    analyzer->setLinkAllZero(0, true); // area1_area2
+    analyzer->setLinkAllZero(0, true); // area1@area2
     inactiveComponents = analyzer;
     fill();
 
-    BOOST_CHECK(!FindRow(table, "abs_flow", "area1_area2").has_value());
-    BOOST_CHECK(!FindRow(table, "minus_flow", "area1_area2").has_value());
-    BOOST_CHECK(!FindRow(table, "out_port.flow", "area1_area2").has_value());
-    BOOST_CHECK(!FindRow(table, "in_port.flow", "area1_area2").has_value());
-    BOOST_CHECK(!FindRow(table, "prop_cost", "area1_area2").has_value());
-    BOOST_CHECK(!FindRow(table, "capacity_shadow_price", "area1_area2").has_value());
+    BOOST_CHECK(!FindRow(table, "abs_flow", "area1@area2").has_value());
+    BOOST_CHECK(!FindRow(table, "minus_flow", "area1@area2").has_value());
+    BOOST_CHECK(!FindRow(table, "out_port.flow", "area1@area2").has_value());
+    BOOST_CHECK(!FindRow(table, "in_port.flow", "area1@area2").has_value());
+    BOOST_CHECK(!FindRow(table, "prop_cost", "area1@area2").has_value());
+    BOOST_CHECK(!FindRow(table, "capacity_shadow_price", "area1@area2").has_value());
     // The other link (index 1) is unaffected.
-    BOOST_CHECK(FindRow(table, "abs_flow", "area2_area3").has_value());
+    BOOST_CHECK(FindRow(table, "abs_flow", "area2@area3").has_value());
 }
 
 BOOST_AUTO_TEST_CASE(link_outputs_are_kept_when_the_all_zero_flag_is_false)
@@ -721,7 +721,7 @@ BOOST_AUTO_TEST_CASE(link_outputs_are_kept_when_the_all_zero_flag_is_false)
     inactiveComponents = analyzer;
     fill();
 
-    BOOST_CHECK(FindRow(table, "abs_flow", "area1_area2").has_value());
+    BOOST_CHECK(FindRow(table, "abs_flow", "area1@area2").has_value());
 }
 
 BOOST_AUTO_TEST_CASE(hydro_shadow_price_is_the_final_stock_expression_dual)
@@ -851,10 +851,10 @@ BOOST_AUTO_TEST_CASE(port_field_link_flows_are_the_signed_flow_and_its_negation)
 {
     fill();
 
-    BOOST_CHECK_EQUAL(FindRow(table, "out_port.flow", "area1_area2")->value, 120.);
-    BOOST_CHECK_EQUAL(FindRow(table, "in_port.flow", "area1_area2")->value, -120.);
-    BOOST_CHECK_EQUAL(FindRow(table, "out_port.flow", "area2_area3")->value, -30.);
-    BOOST_CHECK_EQUAL(FindRow(table, "in_port.flow", "area2_area3")->value, 30.);
+    BOOST_CHECK_EQUAL(FindRow(table, "out_port.flow", "area1@area2")->value, 120.);
+    BOOST_CHECK_EQUAL(FindRow(table, "in_port.flow", "area1@area2")->value, -120.);
+    BOOST_CHECK_EQUAL(FindRow(table, "out_port.flow", "area2@area3")->value, -30.);
+    BOOST_CHECK_EQUAL(FindRow(table, "in_port.flow", "area2@area3")->value, 30.);
 }
 
 BOOST_AUTO_TEST_CASE(port_field_flows_cover_thermal_storage_and_input_generation)
