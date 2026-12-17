@@ -179,4 +179,33 @@ BOOST_AUTO_TEST_CASE(calendar_blocks_count_weeks_from_the_first_simulated_hour)
     BOOST_CHECK_EQUAL(lines[1 + 240], "240,1,2018-01-11 00:00:00");
 }
 
+BOOST_AUTO_TEST_CASE(calendar_file_of_a_year_starting_in_july_starts_the_year_before)
+{
+    // 2017-2018 with first-month-in-year = july: hour 0 is 1 July 2017. 10 weeks from day 0.
+    const auto lines = calendarLines(calendarParameters("2017-2018", july, monday, false), 0, 70);
+    BOOST_REQUIRE_EQUAL(lines.size(), 1u + 1680u);
+    BOOST_CHECK_EQUAL(lines[1], "0,0,2017-07-01 00:00:00");
+    BOOST_CHECK_EQUAL(lines[1 + 1511], "1511,8,2017-09-01 23:00:00");
+    BOOST_CHECK_EQUAL(lines[1 + 1512], "1512,9,2017-09-02 00:00:00");
+    BOOST_CHECK_EQUAL(lines.back(), "1679,9,2017-09-08 23:00:00");
+}
+
+BOOST_AUTO_TEST_CASE(calendar_file_goes_through_the_29th_of_february_of_a_leap_year)
+{
+    // Days 56 to 62 of 2024, a leap year starting on a Monday: day 59 is 29 February.
+    const auto lines = calendarLines(calendarParameters("2024", january, monday, true), 56, 63);
+    BOOST_REQUIRE_EQUAL(lines.size(), 1u + 1512u);
+    BOOST_CHECK_EQUAL(lines[1 + 59 * 24], "1416,0,2024-02-29 00:00:00");
+    BOOST_CHECK_EQUAL(lines[1 + 60 * 24], "1440,0,2024-03-01 00:00:00");
+    BOOST_CHECK_EQUAL(lines.back(), "1511,0,2024-03-03 23:00:00");
+}
+
+BOOST_AUTO_TEST_CASE(calendar_file_of_a_year_starting_on_a_tuesday)
+{
+    const auto lines = calendarLines(calendarParameters("2019", january, tuesday, false), 0, 7);
+    BOOST_REQUIRE_EQUAL(lines.size(), 1u + 168u);
+    BOOST_CHECK_EQUAL(lines[1], "0,0,2019-01-01 00:00:00");
+    BOOST_CHECK_EQUAL(lines.back(), "167,0,2019-01-07 23:00:00");
+}
+
 BOOST_AUTO_TEST_SUITE_END()

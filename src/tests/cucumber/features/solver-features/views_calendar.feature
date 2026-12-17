@@ -36,6 +36,18 @@ Feature: Views calendar
       | 8     | 336  |
 
   @short
+  Scenario: The views calendar of a year starting in july starts the year before
+    # 1 January 2018 is a Monday and 2018 is not a leap year, as the study says: hour 0 is 1 July 2017.
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    And the first month of the year is "july"
+    And the horizon is "2017-2018"
+    And the simulation runs one week from day 4
+    When I run antares simulator with --output=simulation-tables
+    Then the simulation succeeds
+    And the views calendar has 240 rows starting on "2017-07-01 00:00:00"
+    And every time step of the simulation tables is in the views calendar
+
+  @short
   Scenario: No views calendar without simulation tables
     Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
     When I run antares simulator
