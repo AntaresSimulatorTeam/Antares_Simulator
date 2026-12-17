@@ -264,7 +264,6 @@ BOOST_FIXTURE_TEST_CASE(porfieldsum_no_connection_expr_throw, Fixture)
                       "(variable location: master, expression location: subproblems)"));
 }
 
-
 BOOST_FIXTURE_TEST_CASE(stacks_errors_in_nested_connected_port_fields, Fixture)
 {
     PortField field("field");
