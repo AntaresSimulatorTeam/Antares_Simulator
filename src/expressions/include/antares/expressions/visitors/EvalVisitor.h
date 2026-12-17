@@ -323,6 +323,8 @@ public:
 
     [[nodiscard]] const ModelerStudy::SystemModel::Component& component() const;
 
+    [[nodiscard]] const LinearProblem::OptimEntityContainer& optimEntityContainer() const;
+
     /// Same context (data, scenario, fill context...) but bound to another component.
     [[nodiscard]] EvalVisitor forComponent(
       const ModelerStudy::SystemModel::Component& component) const;

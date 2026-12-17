@@ -72,6 +72,18 @@ def no_simulation_table_expected(context):
     tables_path = simulation_table_directory(output_path)
     assert not tables_path.exists(), f"Unexpected simulation-tables directory: {tables_path}"
 
+@step('the modeler outputs contain rows at the following time indices')
+def modeler_output_rows_at_time_indices(context):
+    for row in context.table:
+        component, output = row["component"], row["output"]
+        absolute, block, block_time = (int(row[key]) for key in
+                                       ("absolute_time_index", "block", "block_time_index"))
+        assert context.simu_table.has_row_at(component, output, absolute, block, block_time), (
+            f"No row for {component}.{output} with absolute_time_index={absolute}, "
+            f"block={block}, block_time_index={block_time}"
+        )
+
+
 @step('the modeler outputs from stage "{stage}" contain the following entries')
 def modeler_output_values_for_stage(context, stage):
     check_simulation_table_content(context, read_stage_simulation_table(context, stage), 1e-6)

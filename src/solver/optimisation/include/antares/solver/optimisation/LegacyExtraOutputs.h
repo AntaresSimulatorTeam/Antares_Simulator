@@ -11,6 +11,11 @@
 
 struct PROBLEME_HEBDO;
 
+namespace Antares::IO::Outputs
+{
+struct BlockOrigin;
+}
+
 namespace Antares::Data
 {
 class InactiveComponentsAnalyzer;
@@ -32,12 +37,6 @@ struct LegacySolution
     const std::vector<double>& duals;
 };
 
-/// \brief Block-relative time index of an absolute hour, empty when the hour
-/// falls outside the block's global time window. Shared by the raw and derived
-/// legacy rows so both use the same row conventions.
-std::optional<unsigned> LegacyBlockTimeIndex(const LinearProblem::Api::FillContext& fillContext,
-                                             unsigned timeIndex);
-
 /**
  * \brief Add the derived "extra outputs" of the legacy solver to the simulation
  * table.
@@ -54,7 +53,7 @@ void AddLegacyExtraOutputs(IO::Outputs::SimulationTable& simulationTable,
                            PROBLEME_HEBDO& problemeHebdo,
                            const LegacySolution& solution,
                            const LinearProblem::Api::FillContext& fillContext,
-                           unsigned currentBlock,
+                           const IO::Outputs::BlockOrigin& blockOrigin,
                            const Data::InactiveComponentsAnalyzer* inactiveComponents = nullptr);
 
 } // namespace Antares::Optimization

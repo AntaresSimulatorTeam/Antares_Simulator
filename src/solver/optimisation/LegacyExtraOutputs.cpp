@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <antares/utils/utils.h>
+#include "antares/io/outputs/SimulationTableGenerator.h"
 #include "antares/solver/optimisation/HebdoAreaPriceProvider.h"
 #include "antares/solver/optimisation/opt_rename_problem.h"
 #include "antares/solver/optimisation/opt_structure_probleme_a_resoudre.h"
@@ -18,23 +19,15 @@
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
 #include "antares/study/InactiveComponentsAnalyzer.h"
 
+using Antares::IO::Outputs::BlockOrigin;
 using Antares::IO::Outputs::SimulationTable;
+using Antares::IO::Outputs::toTimeBlock;
 using Antares::LinearProblem::Api::FillContext;
 
 namespace Antares::Optimization
 {
 
 using Data::InactiveComponentsAnalyzer;
-
-std::optional<unsigned> LegacyBlockTimeIndex(const FillContext& fillContext, unsigned timeIndex)
-{
-    if (timeIndex >= fillContext.getGlobalFirstTimeStep()
-        && timeIndex <= fillContext.getGlobalLastTimeStep())
-    {
-        return timeIndex - fillContext.getGlobalFirstTimeStep();
-    }
-    return std::nullopt;
-}
 
 namespace
 {
@@ -62,7 +55,7 @@ public:
                              PROBLEME_HEBDO& problemeHebdo,
                              const LegacySolution& solution,
                              const FillContext& fillContext,
-                             unsigned currentBlock,
+                             const BlockOrigin& blockOrigin,
                              const InactiveComponentsAnalyzer* inactiveComponents):
         table_(simulationTable),
         problemeHebdo_(problemeHebdo),
@@ -71,7 +64,7 @@ public:
         duals_(solution.duals),
         variableManager_(VariableManagerFromProblemHebdo(&problemeHebdo)),
         fillContext_(fillContext),
-        block_(currentBlock),
+        blockOrigin_(blockOrigin),
         inactiveComponents_(inactiveComponents)
     {
         // Component names are used for every time step of the week: build them
@@ -182,7 +175,7 @@ private:
     const std::vector<double>& duals_;
     VariableManagement::VariableManager variableManager_;
     const FillContext& fillContext_;
-    unsigned block_;
+    BlockOrigin blockOrigin_;
     const InactiveComponentsAnalyzer* inactiveComponents_;
 
     // Component names, precomputed once per week (see constructor).
@@ -197,12 +190,12 @@ void LegacyExtraOutputEmitter::emit(const std::string& output,
                                     int pdt,
                                     double value) const
 {
-    const unsigned hour = fillContext_.getGlobalFirstTimeStep() + static_cast<unsigned>(pdt);
-    table_.addEntry({.block = block_,
+    const auto time = toTimeBlock(fillContext_, blockOrigin_, static_cast<unsigned>(pdt));
+    table_.addEntry({.block = time.block,
                      .component = component,
                      .output = output,
-                     .absolute_time_index = hour,
-                     .block_time_index = LegacyBlockTimeIndex(fillContext_, hour),
+                     .absolute_time_index = time.absoluteTimeIndex,
+                     .block_time_index = time.blockTimeIndex,
                      .scenario_index = fillContext_.getYear(),
                      .value = value,
                      .status = std::nullopt});
@@ -699,14 +692,14 @@ void AddLegacyExtraOutputs(SimulationTable& simulationTable,
                            PROBLEME_HEBDO& problemeHebdo,
                            const LegacySolution& solution,
                            const FillContext& fillContext,
-                           unsigned currentBlock,
+                           const BlockOrigin& blockOrigin,
                            const InactiveComponentsAnalyzer* inactiveComponents)
 {
     LegacyExtraOutputEmitter emitter(simulationTable,
                                      problemeHebdo,
                                      solution,
                                      fillContext,
-                                     currentBlock,
+                                     blockOrigin,
                                      inactiveComponents);
 
     for (int pdt = 0; pdt < problemeHebdo.NombreDePasDeTempsPourUneOptimisation; ++pdt)

@@ -24,7 +24,7 @@ using Antares::Solver::Optimization::Simplex::SimplexOrchestrator;
 namespace Antares::Solver::Optimization
 {
 
-bool OPT_AppelDuSimplexe(const Antares::Optimization::SingleOptimOptions& options,
+bool OPT_AppelDuSimplexe(const Antares::Optimization::LinearOptimOptions& options,
                          PROBLEME_HEBDO& problemeHebdo,
                          int NumIntervalle,
                          int optimizationNumber,
