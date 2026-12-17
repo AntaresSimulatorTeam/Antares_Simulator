@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <fmt/format.h>
 #include <optional>
 #include <vector>
 
@@ -168,40 +169,59 @@ std::string calendarDate(sys_days firstDay, unsigned hour)
     return buffer;
 }
 
+namespace
+{
+std::string calendarRow(sys_days firstDay, unsigned index, unsigned block)
+{
+    return fmt::format("{},{},{}\n", index, block, calendarDate(firstDay, index));
+}
+
+// Hours before the first simulated week: no table row uses them, they are all in block 0.
+std::string rowsBeforeFirstWeek(sys_days firstDay, unsigned firstHour)
+{
+    std::string rows;
+    for (unsigned hour = 0; hour < firstHour; ++hour)
+    {
+        rows += calendarRow(firstDay, hour, 0);
+    }
+    return rows;
+}
+
+// The fill context and block origin of a weekly optimisation (LpFiller::buildFillContext,
+// LegacyBlockOrigin), so the rows carry the same indices as the simulation tables.
+std::string rowsOfWeek(sys_days firstDay, unsigned firstHour, unsigned week)
+{
+    using Constants::nbHoursInAWeek;
+    const unsigned weekStart = firstHour + week * nbHoursInAWeek;
+    const LinearProblem::Api::FillContext fillContext(0,
+                                                      nbHoursInAWeek - 1,
+                                                      weekStart,
+                                                      weekStart + nbHoursInAWeek - 1,
+                                                      0);
+    const IO::Outputs::BlockOrigin origin{.block = week, .firstTimeStep = weekStart};
+
+    std::string rows;
+    for (unsigned hour = 0; hour < nbHoursInAWeek; ++hour)
+    {
+        const auto time = IO::Outputs::toTimeBlock(fillContext, origin, hour);
+        rows += calendarRow(firstDay, static_cast<unsigned>(*time.absoluteTimeIndex), time.block);
+    }
+    return rows;
+}
+} // namespace
+
 void exportCalendar(const Data::Parameters& parameters,
                     sys_days firstDay,
                     Solver::IResultWriter& resultWriter)
 {
-    using Constants::nbHoursInAWeek;
     std::string csv = "absolute_time_index,block,granular_date\n";
-    auto addRow = [&csv, firstDay](unsigned index, unsigned block)
-    {
-        csv += std::to_string(index) + ',' + std::to_string(block) + ','
-               + calendarDate(firstDay, index) + '\n';
-    };
 
     // First hour of the first simulated week, as pStartTime in the solver's week loop.
     const unsigned firstHour = 24 * parameters.simulationDays.first;
-    for (unsigned hour = 0; hour < firstHour; ++hour)
-    {
-        addRow(hour, 0);
-    }
+    csv += rowsBeforeFirstWeek(firstDay, firstHour);
     for (unsigned week = 0; week < parameters.simulationDays.numberOfWeeks(); ++week)
     {
-        // The fill context and block origin of a weekly optimisation (LpFiller::buildFillContext,
-        // LegacyBlockOrigin), so the rows carry the same indices as the simulation tables.
-        const unsigned weekStart = firstHour + week * nbHoursInAWeek;
-        const LinearProblem::Api::FillContext fillContext(0,
-                                                          nbHoursInAWeek - 1,
-                                                          weekStart,
-                                                          weekStart + nbHoursInAWeek - 1,
-                                                          0);
-        const IO::Outputs::BlockOrigin origin{.block = week, .firstTimeStep = weekStart};
-        for (unsigned hour = 0; hour < nbHoursInAWeek; ++hour)
-        {
-            const auto time = IO::Outputs::toTimeBlock(fillContext, origin, hour);
-            addRow(static_cast<unsigned>(*time.absoluteTimeIndex), time.block);
-        }
+        csv += rowsOfWeek(firstDay, firstHour, week);
     }
     resultWriter.addEntryFromBuffer("views/input/calendar.csv", csv);
 }
