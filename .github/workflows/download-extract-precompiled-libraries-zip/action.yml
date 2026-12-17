@@ -21,5 +21,5 @@ runs:
            mkdir "${{inputs.ortools-dir}}"
            cd "${{inputs.ortools-dir}}"
            curl -Ls -o ortools.zip ${{inputs.ortools-url}}
-           unzip ortools.zip
+           pwsh -NoProfile -Command "Expand-Archive -Path ortools.zip -DestinationPath . -Force"
            rm ortools.zip

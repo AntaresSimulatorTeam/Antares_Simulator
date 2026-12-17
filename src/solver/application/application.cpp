@@ -243,12 +243,6 @@ void Application::readDataForTheStudy(Data::StudyLoadOptions& options)
 
     Antares::Solver::initializeSignalHandlers(resultWriter);
 
-    // Name of the simulation (again, if the value has been overwritten)
-    if (!pSettings.simulationName.empty())
-    {
-        study.simulationName = pSettings.simulationName;
-    }
-
     logs.info();
 
     if (pSettings.outputSelection == Antares::Data::OutputSelection::None)
@@ -462,8 +456,16 @@ void Application::execute()
     pStudy->saveAboutTheStudy(*resultWriter);
 
     ViewBuilder::exportSystemForView(*pStudy, resultWriter.get());
-    logs.info()
-      << "system-for-views.yml has been generated in the output folder's views/input subfolder.";
+    logs.info() << "system-for-views.yml has been generated in the output folder's views/input "
+                   "subfolder.";
+    for (const auto type: {ViewBuilder::ViewType::AREA,
+                           ViewBuilder::ViewType::LINK,
+                           ViewBuilder::ViewType::THERMAL,
+                           ViewBuilder::ViewType::STORAGE,
+                           ViewBuilder::ViewType::RENEWABLE})
+    {
+        ViewBuilder::exportViewConfig(*pStudy, resultWriter.get(), type);
+    }
 
     SystemMemoryLogger memoryReport;
     memoryReport.interval(1000 * 60 * 5); // 5 minutes

@@ -4,6 +4,7 @@
 #include "antares/solver/optim-model-filler/ReadLinearExpressionVisitor.h"
 
 #include <cmath>
+#include <optional>
 
 #include <antares/expressions/visitors/NodeVisitor.h>
 #include <antares/expressions/visitors/TimeSumUtils.h>
@@ -200,18 +201,18 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(
 
     TimeDependentLinearExpression to_return(nbtimeSteps_);
 
-    for (const auto connexion_end: component_.componentConnectionsViaPort(portId))
+    for (const auto& connexion_end: component_.componentConnectionsViaPort(portId))
     {
-        auto* component = connexion_end.component();
-        auto* port = connexion_end.port();
+        const auto& component = connexion_end.component();
+        const auto& port = connexion_end.port();
 
         ReadLinearExpressionVisitor visitor(optimEntityContainer_,
                                             fillContext_,
-                                            *component,
+                                            component,
                                             data_,
                                             scenarioGroupRepo_);
 
-        const Nodes::Node* node = component->nodeAtPortField(port->Id(), fieldId);
+        const Nodes::Node* node = component.nodeAtPortField(port.Id(), fieldId);
         to_return += visitor.dispatch(node);
     }
 
@@ -221,35 +222,36 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeShiftNode* node)
 {
     auto expression = dispatch(node->left());
+    const auto timeShift = Visitors::resolveTimeShift(node->right(), evalVisitor_);
     if (expression.isConstant())
     {
         return expression;
     }
-    // it must be single value:  expression[IHaveTobeEvaluatedAsSingleValue]
-    const auto timeIndex = static_cast<int>(evalVisitor_.dispatch(node->right()).valueAsDouble());
-    expression.rotate(timeIndex);
+    expression.rotate(timeShift);
     return expression;
 }
 
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeIndexNode* node)
 {
     auto expression = dispatch(node->left());
+    Visitors::VariabilityVisitor variabilityVisitor(optimEntityContainer_, component_);
+    const auto timeIndex = Antares::Expressions::Visitors::resolveTimeIndex(node->right(),
+                                                                            evalVisitor_,
+                                                                            variabilityVisitor);
 
+    const auto indexableSize = expression.isConstant() ? nbtimeSteps_ : expression.size();
+    if (timeIndex < 0 || static_cast<std::size_t>(timeIndex) >= indexableSize)
+    {
+        Expressions::Visitors::PrintVisitor visitor;
+        throw Error::LoadingError(
+          fmt::format("TimeIndexNode: index {} is out of range in expression '{}' ({} time steps)",
+                      timeIndex,
+                      visitor.dispatch(node),
+                      indexableSize));
+    }
     if (expression.isConstant())
     {
         return expression;
-    }
-    // it must be single value:  expression[IHaveTobeEvaluatedAsSingleValue]
-    const auto timeIndex = static_cast<int>(evalVisitor_.dispatch(node->right()).valueAsDouble());
-
-    if (timeIndex < 0 || static_cast<std::size_t>(timeIndex) >= expression.size())
-    {
-        Expressions::Visitors::PrintVisitor visitor;
-        throw Error::LoadingError(fmt::format(
-          "TimeIndexNode: index {} is out of range in expression '{}' (expression size: {})",
-          timeIndex,
-          visitor.dispatch(node),
-          expression.size()));
     }
     return TimeDependentLinearExpression(std::move(expression[timeIndex]));
 }
@@ -264,6 +266,9 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
     Antares::Expressions::Visitors::checkTimeSumBoundVariability(node->from(), variabilityVisitor);
     Antares::Expressions::Visitors::checkTimeSumBoundVariability(node->to(), variabilityVisitor);
 
+    // Block length as an int, to compare with the (signed) resolved bounds
+    const auto nbSteps = static_cast<int>(nbtimeSteps_);
+
     if (expression.isConstant())
     {
         TimeDependentLinearExpression ret(nbtimeSteps_);
@@ -271,14 +276,19 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
         {
             const auto from = Antares::Expressions::Visitors::resolveTimeSumBound(node->from(),
                                                                                   evalVisitor_,
-                                                                                  localTimeStep);
+                                                                                  localTimeStep,
+                                                                                  nbSteps);
             const auto to = Antares::Expressions::Visitors::resolveTimeSumBound(node->to(),
                                                                                 evalVisitor_,
-                                                                                localTimeStep);
+                                                                                localTimeStep,
+                                                                                nbSteps);
             if (from <= to)
             {
+                // Constant expression: a single term, so there is nothing to cancel and it can
+                // be scaled directly by the window length.
                 auto term = expression[0];
-                term *= static_cast<double>(to - from + 1);
+                // Computed in 64 bits: to - from + 1 can exceed INT_MAX
+                term *= static_cast<double>(static_cast<long long>(to) - from + 1);
                 ret[localTimeStep] += term;
             }
         }
@@ -286,20 +296,47 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
     }
 
     TimeDependentLinearExpression ret(nbtimeSteps_);
+    const int size = static_cast<int>(nbtimeSteps_);
+
+    // Sum of one full cycle of the block: independent of the time step, computed on first use.
+    // Complete cycles are summed once and scaled afterwards, so that cancelling coefficients do
+    // not turn into inf - inf = NaN.
+    std::optional<LinearExpression> cycleSum;
+    const auto getCycleSum = [&]() -> const LinearExpression&
+    {
+        if (!cycleSum)
+        {
+            cycleSum.emplace();
+            for (int i = 0; i < size; ++i)
+            {
+                *cycleSum += expression[i];
+            }
+        }
+        return *cycleSum;
+    };
+
     for (unsigned localTimeStep = 0; localTimeStep < nbtimeSteps_; ++localTimeStep)
     {
         const auto from = Antares::Expressions::Visitors::resolveTimeSumBound(node->from(),
                                                                               evalVisitor_,
-                                                                              localTimeStep);
+                                                                              localTimeStep,
+                                                                              nbSteps);
         const auto to = Antares::Expressions::Visitors::resolveTimeSumBound(node->to(),
                                                                             evalVisitor_,
-                                                                            localTimeStep);
-        Antares::Expressions::Visitors::forEachTimeSumIndex(
-          from,
-          to,
-          static_cast<int>(nbtimeSteps_),
-          [&ret, &expression, localTimeStep](int timeIndex)
-          { ret[localTimeStep] += expression[timeIndex]; });
+                                                                            localTimeStep,
+                                                                            nbSteps);
+        const auto window = Antares::Expressions::Visitors::splitTimeSumWindow(from, to, size);
+        if (window.fullCycles > 0)
+        {
+            auto cycles = getCycleSum();
+            cycles *= static_cast<double>(window.fullCycles);
+            ret[localTimeStep] += cycles;
+        }
+        for (long long offset = 0; offset < window.remainder; ++offset)
+        {
+            ret[localTimeStep] += expression
+              [Antares::Expressions::Visitors::wrapTimeSumIndex(window.first, offset, size)];
+        }
     }
     return ret;
 }

@@ -6,8 +6,9 @@ add_boost_test(tests-adq-patch
         LIBS
         model_antares
         array
+        Antares::tests::in-memory-study
         antares-study-system-model
-        Antares::linear-problem-mpsolver-impl
+        mock-modeler-objects
         Antares::structured-linear-problem
         Antares::optim-model-filler
         Antares::linear-problem-data-impl

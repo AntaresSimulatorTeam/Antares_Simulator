@@ -7,6 +7,7 @@ Currently, Antares modeler outputs the simulation table and optionally MPS files
 It also exports the system definition used by views to
 `<timestamp output>/views/input/system-for-views.yml`. In a modeler-only run, this file is a copy of
 `input/system.yml`.
+See [View builder](../viewbuilder.md) for details about the system and view configuration files.
 
 ## MPS Files
 
@@ -61,7 +62,7 @@ Code
     block:
         This is an integer representing the time block solved within the year.
         If the resolution is weekly, the value is "1" for all lines of the first week, "2" for all lines of the second week, etc.
-        If the resolution is daily, the value is "1" for all lines of the first day, "2" for the second day, etc.
+        If the resolution is daily, the value is "1" for all lines of the first day, "2" for the second day, etc., counted from the first simulated day.
         In pure Modeler mode, the resolution is currently annual, so the value is always "1".
 
     component:

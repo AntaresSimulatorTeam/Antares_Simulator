@@ -207,6 +207,55 @@ Feature: hybrid (simulator+modeler) studies
 	Then for first week, area balance RHS (for area unique) is first -12, -13, -14, -15, -16, then equals constant -11
 
   @short
+  Scenario: Hybrid CSR does not add GEMS load twice to DENS
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/adequacy-patch-CSR-variable-bound"
+    And the adequacy patch price-taking order is "DENS"
+    And the CSR initiation threshold is 0
+    And in input "bindingconstraints/bindingconstraints.ini" section "0" variable "enabled" is set to "false"
+    And in input "bindingconstraints/bindingconstraints.ini" section "2" variable "enabled" is set to "false"
+    And in input "load/series/load_areain-1.txt" the time series is emptied
+    And in input "links/areain-1/capacities/areaout-1_direct.txt" the time series is emptied
+    And in input "links/areain-1/capacities/areaout-1_indirect.txt" the time series is emptied
+    And in input "links/areain-1/capacities/virtual-1_direct.txt" the time series is emptied
+    And in input "links/areain-1/capacities/virtual-1_indirect.txt" the time series is emptied
+    And in input "links/areain-2/capacities/areaout-2_direct.txt" the time series is emptied
+    And in input "links/areain-2/capacities/areaout-2_indirect.txt" the time series is emptied
+    When I run antares simulator with --output=simulation-tables
+    Then the simulation succeeds
+    # Area 1 has a surplus and DENS is zero; it must not shed energy to spill
+    # more while area 2 is in deficit. CSR is forced on by the threshold above.
+    And the modeler outputs from stage "adq-patch" contain the following entries with relative tolerance 1e-4
+      | block | component | output                     | timestep | scenario | value |
+      | 0     | areain-1  | domestic_unsupplied_energy | 0        | 0        | 0     |
+      | 0     | areain-1  | unsupplied_energy          | 0        | 0        | 0     |
+      | 0     | areain-2  | domestic_unsupplied_energy | 0        | 0        | 200   |
+      | 0     | areain-2  | unsupplied_energy          | 0        | 0        | 100   |
+
+  @short
+  Scenario: Hybrid CSR uses variable GEMS bounds at the triggered hour
+    # The GEMS load is 10 MW at the first hour and 100 MW afterwards. At hour 5,
+    # CSR can allocate 300 MW of ENS to areain-1; reading hour 0 instead would
+    # cap it at 210 MW (the 200 MW legacy load plus the wrong 10 MW bound).
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/adequacy-patch-CSR-variable-bound"
+    And the adequacy patch price-taking order is "DENS"
+    And the CSR initiation threshold is 0
+    And in input "bindingconstraints/bindingconstraints.ini" section "0" variable "enabled" is set to "false"
+    And in input "bindingconstraints/bindingconstraints.ini" section "2" variable "enabled" is set to "false"
+    And in input "links/areain-1/capacities/areaout-1_direct.txt" the time series is emptied
+    And in input "links/areain-1/capacities/areaout-1_indirect.txt" the time series is emptied
+    And in input "links/areain-1/capacities/virtual-1_direct.txt" the time series is emptied
+    And in input "links/areain-1/capacities/virtual-1_indirect.txt" the time series is emptied
+    And in input "links/areain-2/capacities/areaout-2_direct.txt" the time series is emptied
+    And in input "links/areain-2/capacities/areaout-2_indirect.txt" the time series is emptied
+    When I run antares simulator with --output=simulation-tables
+    Then the simulation succeeds
+    And the modeler outputs from stage "adq-patch" contain the following entries with relative tolerance 1e-4
+      | block | component | output            | timestep | scenario | value |
+      | 0     | areain-1  | unsupplied_energy | 0        | 0        | 210   |
+      | 0     | areain-1  | unsupplied_energy | 5        | 0        | 300   |
+      | 0     | areain-1  | unsupplied_energy | 30       | 0        | 100   |
+
+  @short
   Scenario: Scenario-independent GEMS time-series ignores scenario builder
 
     Given the solver study path is "Antares_Simulator_Tests_NR/hybrid/parameter-scenario-independent/"
@@ -226,6 +275,34 @@ Feature: hybrid (simulator+modeler) studies
       |       | gen1      | generation.flow_field  | 168-335   | 0        | 100   |
       |       | load1     | consumption.flow_field | 168-335 | 0        | -100  |
     And the objective value is 5040
+
+  @short
+  Scenario Outline: Simulation table time indices count from the first simulated hour
+    # simulation.start = <start>: the first simulated hour is the real hour <hour>.
+    # It is block 0 and block time index 0, for GEMS rows (gen1 variable and port)
+    # as for legacy rows (raw variables and extra outputs), in every stage.
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    And the simulation runs one week from day <start>
+    When I run antares simulator with --output=simulation-tables
+    Then the simulation succeeds
+    And the modeler outputs contain rows at the following time indices
+      | component            | output                | absolute_time_index | block | block_time_index |
+      | gen1                 | p                     | <hour>              | 0     | 0                |
+      | gen1                 | generation.flow_field | <hour>              | 0     | 0                |
+      | node                 | unsupplied_energy     | <hour>              | 0     | 0                |
+      | node_thermal_default | generation_power      | <hour>              | 0     | 0                |
+      | node                 | imbalance_cost        | <hour>              | 0     | 0                |
+    And the modeler outputs are read from stage "peak-shaving"
+    And the modeler outputs contain rows at the following time indices
+      | component | output            | absolute_time_index | block | block_time_index |
+      | gen1      | p                 | <hour>              | 0     | 0                |
+      | node      | unsupplied_energy | <hour>              | 0     | 0                |
+      | node      | imbalance_cost    | <hour>              | 0     | 0                |
+
+    Examples:
+      | start | hour |
+      | 4     | 72   |
+      | 8     | 168  |
 
   @fast @short
   Scenario: MILP with thermal heuristic - two MILP iterations with heuristic in between

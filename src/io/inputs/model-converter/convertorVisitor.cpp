@@ -51,7 +51,10 @@ void validateTimeArgument(const Node* node, std::string_view context)
         throw InputError(
           fmt::format("{} cannot contain '{}' operators.", context, functionNode->typeToString()));
     }
-    if (const auto* parentNode = dynamic_cast<const ParentNode*>(node))
+    // A PortFieldSumNode is a ParentNode (its no_connection_expr is an operand), but it is not
+    // allowed in a time argument, whatever its operands.
+    if (const auto* parentNode = dynamic_cast<const ParentNode*>(node);
+        parentNode && !dynamic_cast<const PortFieldSumNode*>(node))
     {
         for (const auto* operand: parentNode->getConstOperands())
         {
