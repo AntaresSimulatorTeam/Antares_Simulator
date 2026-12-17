@@ -25,4 +25,5 @@ target_link_libraries(view-builder
     yaml-cpp::yaml-cpp
     PRIVATE
     Antares::modeler-lib
+    Antares::simu-table-generator
 )

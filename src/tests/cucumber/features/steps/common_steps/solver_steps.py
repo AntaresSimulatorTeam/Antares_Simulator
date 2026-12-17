@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import parse
 from behave import *
 from common_steps.solver_input_handler import solver_input_handler
@@ -66,6 +67,13 @@ def set_horizon(context, horizon):
     """Set `horizon` in generaldata.ini. Use it on a *copy* of a study."""
     assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
     context.sih.set_parameter_value("horizon", horizon, "general")
+
+
+@given('the simplex range is "{simplex_range}"')
+def set_simplex_range(context, simplex_range):
+    """Set `simplex-range` in generaldata.ini. Use it on a *copy* of a study."""
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("simplex-range", simplex_range, "general")
 
 
 @given('the first month of the year is "{month}"')
@@ -161,7 +169,9 @@ def set_quadratic_solver(context, solver_name):
 def parse_options(context, options):
     context.named_mps_problems = False
     context.parallel = False
+    context.force = False
     if options is not None:
+        context.force = "--force" in options.split()
         if options.count("--named-mps-problems") > 0 or options.count("-s") > 0:
             context.named_mps_problems = True
 
@@ -543,6 +553,8 @@ def build_antares_solver_command(context):
         command.append('--named-mps-problems')
     if context.parallel:
         command.append('--force-parallel=4')
+    if getattr(context, "force", False):
+        command.append('--force')
     if hasattr(context, "output_selection"):
         command.append(f'--output={context.output_selection}')
     if hasattr(context, "simulation_table_stages"):
@@ -643,6 +655,43 @@ def ckeck_log_exists(context, log):
         if log in log_line:
             return
     raise AssertionError(f"Log '{log}' is not reported in the logs")
+
+
+@step('the message "{log}" is not reported in the logs')
+def check_log_absent(context, log):
+    for log_line in (context.logs_out + context.logs_err).splitlines():
+        assert log not in log_line, f"Log '{log}' is unexpectedly reported: {log_line}"
+
+
+def read_views_calendar(context) -> pd.DataFrame:
+    path = context.soh.output_dir() / "views" / "input" / "calendar.csv"
+    assert path.is_file(), f"Missing views calendar: {path}"
+    return pd.read_csv(path)
+
+
+@then('the views calendar has {rows:d} rows starting on "{first_date}"')
+def check_views_calendar(context, rows, first_date):
+    calendar = read_views_calendar(context)
+    assert list(calendar.columns) == ["absolute_time_index", "block", "granular_date"], list(calendar.columns)
+    assert len(calendar) == rows, f"Expected {rows} rows, got {len(calendar)}"
+    assert (calendar["absolute_time_index"] == range(rows)).all(), "absolute_time_index is not 0, 1, ..., H-1"
+    dates = pd.to_datetime(calendar["granular_date"], format="%Y-%m-%d %H:%M:%S")
+    assert dates.iloc[0] == pd.Timestamp(first_date), f"First date is {dates.iloc[0]}"
+    assert (dates.diff().iloc[1:] == pd.Timedelta(hours=1)).all(), "Dates do not go up by one hour"
+
+
+@then('every time step of the simulation tables is in the views calendar')
+def check_tables_in_views_calendar(context):
+    calendar = read_views_calendar(context)
+    known = set(zip(calendar["absolute_time_index"], calendar["block"]))
+    tables = list(simulation_table_directory(context.soh.output_dir()).glob("simulation-table-*.csv"))
+    assert tables, "No simulation table written"
+    for table_path in tables:
+        table = pd.read_csv(table_path).dropna(subset=["absolute_time_index"])
+        pairs = set(zip(table["absolute_time_index"].astype(int), table["block"].astype(int)))
+        missing = pairs - known
+        assert not missing, f"{table_path.name}: {len(missing)} (absolute_time_index, block) pairs " \
+                            f"not in the views calendar, e.g. {sorted(missing)[:5]}"
 
 
 def _initialize_multi_study_context(context):
