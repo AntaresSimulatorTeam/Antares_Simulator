@@ -242,6 +242,20 @@ BOOST_DATA_TEST_CASE(
      "system:\n  thermal-capacity-connections:\n    - component: c\n      port: p\n"
      "      thermal-component: null\n",
      "expected a YAML mapping"},
+    {"link_capacity_connection_is_a_scalar",
+     "system:\n  link-capacity-connections:\n    - scalar\n",
+     "expected a YAML mapping"},
+    {"link_component_is_null",
+     "system:\n  link-capacity-connections:\n    - component: c\n      port: p\n"
+     "      link-component: null\n",
+     "expected a YAML mapping"},
+    {"link_capacity_connection_with_wrong_field_count",
+     "system:\n  link-capacity-connections:\n    - component: c1\n      port: p1\n",
+     ""},
+    {"link_component_with_wrong_field_count",
+     "system:\n  link-capacity-connections:\n    - component: c1\n      port: p1\n"
+     "      link-component:\n        from: fr\n",
+     ""},
     {"connection_with_missing_field",
      "system:\n  connections:\n    - component1: N\n      port1: p1\n      component2: M\n",
      ""},
