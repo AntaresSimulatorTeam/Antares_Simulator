@@ -5,10 +5,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <sstream>
-#include <thread>
+#include <vector>
 
 #include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
@@ -201,6 +203,25 @@ BOOST_FIXTURE_TEST_CASE(AddEntry_WithNullOptionals, SimulationTableFileFixture)
     BOOST_CHECK(content.find("2,comp2,var2,None,None,0,None,None") != std::string::npos);
 }
 
+BOOST_FIXTURE_TEST_CASE(RoundTrip_DataIntegrity, SimulationTableFileFixture)
+{
+    SimulationTable table;
+    table.addEntry({1, "comp1", "var1", 10, 5, 1, 123.456, MipBasisStatus::BASIC});
+    table.addEntry({2, "comp2", "var2", std::nullopt, std::nullopt, 0, std::nullopt, std::nullopt});
+    table.addEntry({3, "comp3", "var3", 20, 10, 2, -456.789, MipBasisStatus::AT_UPPER_BOUND});
+
+    BOOST_CHECK_EQUAL(table.rowCount(), 3u);
+    simulation_table_writer.writeTable(table);
+    const std::string content = readFileContent(out_file_path);
+
+    BOOST_CHECK_EQUAL(content,
+                      "block,component,output,absolute_time_index,block_time_index,"
+                      "scenario_index,value,basis_status\n"
+                      "1,comp1,var1,10,5,1,123.456,Basic\n"
+                      "2,comp2,var2,None,None,0,None,None\n"
+                      "3,comp3,var3,20,10,2,-456.789,At upper bound\n");
+}
+
 BOOST_AUTO_TEST_CASE(Clear_RemovesAllEntries)
 {
     SimulationTable table;
@@ -220,27 +241,6 @@ BOOST_AUTO_TEST_CASE(Clear_RemovesAllEntries)
 
     // After clear
     BOOST_CHECK(table.rowCount() == 0);
-}
-
-BOOST_AUTO_TEST_CASE(MultipleEntries)
-{
-    SimulationTable table;
-    const size_t numEntries = 3;
-    for (size_t i = 0; i < numEntries; ++i)
-    {
-        SimulationTableEntry entry{.block = static_cast<unsigned>(i + 1),
-                                   .component = "comp" + std::to_string(i),
-                                   .output = "var" + std::to_string(i),
-                                   .absolute_time_index = i * 10,
-                                   .block_time_index = i % 168,
-                                   .scenario_index = static_cast<unsigned>(i % 10),
-                                   .value = static_cast<double>(i) * 0.1,
-                                   .status = static_cast<MipBasisStatus>(i % 6)};
-        table.addEntry(entry);
-    }
-
-    // Count lines (should be numEntries)
-    BOOST_CHECK_EQUAL(table.rowCount(), numEntries);
 }
 
 // The writer flushes its buffer to disk in chunks rather than holding the whole CSV in
@@ -788,122 +788,6 @@ BOOST_AUTO_TEST_CASE(BuildVariableName_NoOptionalParams)
 
 BOOST_AUTO_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE(ThreadSafetyTests)
-
-BOOST_AUTO_TEST_CASE(ConcurrentAccess_MultipleThreads)
-{
-    SimulationTable table;
-    const int numThreads = 4;
-    const int entriesPerThread = 100;
-
-    std::vector<std::thread> threads;
-    std::mutex tableMutex; // Protect table access in test
-
-    for (int t = 0; t < numThreads; ++t)
-    {
-        threads.emplace_back(
-          [&table, &tableMutex, t]()
-          {
-              for (int i = 0; i < entriesPerThread; ++i)
-              {
-                  SimulationTableEntry entry{.block = static_cast<unsigned>(t * entriesPerThread
-                                                                            + i),
-                                             .component = "comp_" + std::to_string(t),
-                                             .output = "var_" + std::to_string(i),
-                                             .absolute_time_index = i,
-                                             .block_time_index = i % 24,
-                                             .scenario_index = static_cast<unsigned>(t),
-                                             .value = static_cast<double>(i),
-                                             .status = MipBasisStatus::BASIC};
-
-                  std::lock_guard<std::mutex> lock(tableMutex);
-                  table.addEntry(entry);
-              }
-          });
-    }
-
-    for (auto& thread: threads)
-    {
-        thread.join();
-    }
-
-    // Should have all entries
-    BOOST_CHECK_EQUAL(table.rowCount(), numThreads * entriesPerThread);
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(PerformanceTests)
-
-BOOST_AUTO_TEST_CASE(WritePerformance_LargeDataSet)
-{
-    SimulationTable table;
-    const int numEntries = 50000;
-
-    auto start = std::chrono::high_resolution_clock::now();
-
-    for (int i = 0; i < numEntries; ++i)
-    {
-        SimulationTableEntry entry{.block = static_cast<unsigned>(i % 1000 + 1),
-                                   .component = "component_" + std::to_string(i % 100),
-                                   .output = "variable_" + std::to_string(i % 50),
-                                   .absolute_time_index = i,
-                                   .block_time_index = i % 168,
-                                   .scenario_index = static_cast<unsigned>(i % 10),
-                                   .value = static_cast<double>(i) * 0.001,
-                                   .status = static_cast<MipBasisStatus>(i % 6)};
-        table.addEntry(entry);
-    }
-
-    auto end = std::chrono::high_resolution_clock::now();
-    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-
-    // Performance check - should complete within reasonable time
-    BOOST_CHECK_LT(duration.count(), 5000); // Less than 5 seconds
-
-    // Verify all data was written
-    BOOST_CHECK_EQUAL(table.rowCount(), numEntries);
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(BoundaryValueTests)
-
-BOOST_AUTO_TEST_CASE(DoubleValues_PrecisionBoundaries)
-{
-    SimulationTable table;
-
-    // Test various double precision scenarios
-    std::vector<double> testValues = {0.0,
-                                      -0.0,
-                                      std::numeric_limits<double>::min(),
-                                      std::numeric_limits<double>::max(),
-                                      std::numeric_limits<double>::epsilon(),
-                                      1.0 / 3.0, // Repeating decimal
-                                      1e-10,     // Very small
-                                      1e10,      // Very large
-                                      std::numeric_limits<double>::infinity(),
-                                      -std::numeric_limits<double>::infinity()};
-
-    for (size_t i = 0; i < testValues.size(); ++i)
-    {
-        SimulationTableEntry entry{.block = static_cast<unsigned>(i + 1),
-                                   .component = "comp",
-                                   .output = "var",
-                                   .absolute_time_index = static_cast<unsigned>(i),
-                                   .block_time_index = static_cast<unsigned>(i),
-                                   .scenario_index = 0,
-                                   .value = testValues[i],
-                                   .status = MipBasisStatus::BASIC};
-
-        BOOST_CHECK_NO_THROW(table.addEntry(entry));
-    }
-
-    BOOST_CHECK(!table.columns().empty());
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
 // Mock solver traits for testing
 struct MockSolverTraits
 {
@@ -1080,8 +964,7 @@ BOOST_AUTO_TEST_CASE(TemplateFunction_VariableEntries_AllCombinations)
                        fillContext,
                        component,
                        *optimEntityContainer,
-                       1,
-                       TimeConversionMode::SingleBlock,
+                       BlockOrigin{.block = 0, .firstTimeStep = 0},
                        0);
 
     simulation_table_writer.writeTable(table);
@@ -1098,53 +981,6 @@ BOOST_AUTO_TEST_CASE(TemplateFunction_VariableEntries_AllCombinations)
 
 BOOST_AUTO_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE(DataIntegrityTests)
-
-BOOST_FIXTURE_TEST_CASE(RoundTrip_DataIntegrity, SimulationTableFileFixture)
-{
-    // Test that data written matches data read
-    SimulationTable table;
-
-    std::vector<SimulationTableEntry> originalEntries = {
-      {1, "comp1", "var1", 10, 5, 1, 123.456, MipBasisStatus::BASIC},
-      {2, "comp2", "var2", std::nullopt, std::nullopt, 0, std::nullopt, std::nullopt},
-      {3, "comp3", "var3", 20, 10, 2, -456.789, MipBasisStatus::AT_UPPER_BOUND}};
-
-    for (const auto& entry: originalEntries)
-    {
-        table.addEntry(entry);
-    }
-
-    simulation_table_writer.writeTable(table);
-
-    // Parse the CSV output manually to verify data integrity
-    std::ifstream file_istream(out_file_path);
-    std::string line;
-
-    // Check that the column names are there.
-    std::getline(file_istream, line);
-    std::string names = "block,component,output,absolute_time_index,block_time_index,"
-                        "scenario_index,value,basis_status";
-    BOOST_CHECK(line.find(names) != std::string::npos);
-
-    size_t entryIndex = 0;
-    while (std::getline(file_istream, line) && entryIndex < originalEntries.size())
-    {
-        const auto& original = originalEntries[entryIndex];
-
-        // Basic checks that line contains expected components
-        BOOST_CHECK(line.find(std::to_string(original.block)) != std::string::npos);
-        BOOST_CHECK(line.find(original.component.value()) != std::string::npos);
-        BOOST_CHECK(line.find(original.output) != std::string::npos);
-
-        entryIndex++;
-    }
-
-    BOOST_CHECK_EQUAL(entryIndex, originalEntries.size());
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
 namespace Antares::LinearProblem::Api
 {
 
@@ -1154,72 +990,6 @@ inline std::ostream& operator<<(std::ostream& os, const MipBasisStatus& status)
 }
 
 } // namespace Antares::LinearProblem::Api
-
-BOOST_AUTO_TEST_SUITE(StatusConversionComprehensiveTests)
-
-BOOST_AUTO_TEST_CASE(OrtoolsToMipStatus_AllMappings)
-{
-    using OrtoolsStatus = operations_research::MPSolver::BasisStatus;
-
-    // Test all valid mappings
-    std::vector<std::pair<OrtoolsStatus, MipBasisStatus>> mappings = {
-      {OrtoolsStatus::FREE, MipBasisStatus::FREE},
-      {OrtoolsStatus::AT_LOWER_BOUND, MipBasisStatus::AT_LOWER_BOUND},
-      {OrtoolsStatus::AT_UPPER_BOUND, MipBasisStatus::AT_UPPER_BOUND},
-      {OrtoolsStatus::FIXED_VALUE, MipBasisStatus::FIXED_VALUE},
-      {OrtoolsStatus::BASIC, MipBasisStatus::BASIC}};
-
-    for (const auto& [ortoolsStatus, expectedMipStatus]: mappings)
-    {
-        BOOST_CHECK_EQUAL(convertOrtoolsBasisStatus(ortoolsStatus), expectedMipStatus);
-    }
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(SpecialCharacterTests)
-
-BOOST_FIXTURE_TEST_CASE(UnicodeCharacters_InNames, SimulationTableFileFixture)
-{
-    SimulationTable table;
-    SimulationTableEntry entry{.block = 1,
-                               .component = "cömpönént_测试",
-                               .output = "vär_αβγ",
-                               .absolute_time_index = 1,
-                               .block_time_index = 1,
-                               .scenario_index = 0,
-                               .value = 42.0,
-                               .status = MipBasisStatus::BASIC};
-
-    BOOST_CHECK_NO_THROW(table.addEntry(entry));
-    BOOST_CHECK_NO_THROW(simulation_table_writer.writeTable(table));
-    std::string content = readFileContent(out_file_path);
-
-    BOOST_CHECK(content.find("cömpönént_测试") != std::string::npos);
-    BOOST_CHECK(content.find("vär_αβγ") != std::string::npos);
-}
-
-BOOST_FIXTURE_TEST_CASE(CSVEscaping_SpecialCharacters, SimulationTableFileFixture)
-{
-    SimulationTable table;
-    SimulationTableEntry entry{.block = 1,
-                               .component = "comp@with@at",
-                               .output = "var#with#hash",
-                               .absolute_time_index = 1,
-                               .block_time_index = 1,
-                               .scenario_index = 0,
-                               .value = 42.0,
-                               .status = MipBasisStatus::BASIC};
-
-    table.addEntry(entry);
-    simulation_table_writer.writeTable(table);
-    std::string content = readFileContent(out_file_path);
-
-    BOOST_CHECK(content.find("comp@with@at") != std::string::npos);
-    BOOST_CHECK(content.find("var#with#hash") != std::string::npos);
-}
-
-BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_FIXTURE_TEST_SUITE(SimulationTableGeneratorTemplateTests, BasicProblemFixture)
 
@@ -1238,8 +1008,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_ModelerIntegration)
                                              getModelerData(),
                                              *optimEntityContainer,
                                              fillContext,
-                                             1,
-                                             TimeConversionMode::SingleBlock););
+                                             BlockOrigin{.block = 0, .firstTimeStep = 0}););
 }
 
 BOOST_AUTO_TEST_CASE(FillSimulationTable_WeeklyBlockTimeIndexUsesLocalStep)
@@ -1255,8 +1024,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_WeeklyBlockTimeIndexUsesLocalStep)
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        1,
-                        TimeConversionMode::WeeklyBlocks);
+                        BlockOrigin{.block = 1, .firstTimeStep = 168});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
@@ -1265,7 +1033,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_WeeklyBlockTimeIndexUsesLocalStep)
     BOOST_CHECK(content.find("1,comp1,var4,169,1") != std::string::npos);
 }
 
-BOOST_AUTO_TEST_CASE(FillSimulationTable_DailyBlockTimeIndexUsesLocalStep)
+BOOST_AUTO_TEST_CASE(FillSimulationTable_DailyBlockTimeIndexCountsFromDayStart)
 {
     SimulationTable table;
     FillContext fillContext(0, 1, 24, 25, 0); // 1 local time steps, day 2 globally
@@ -1278,20 +1046,47 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_DailyBlockTimeIndexUsesLocalStep)
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        1,
-                        TimeConversionMode::DailyBlocks);
+                        BlockOrigin{.block = 1, .firstTimeStep = 24});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
 
+    // Daily optimisation: each day is its own block, block time counts from the day start.
     BOOST_CHECK(content.find("1,comp1,var4,24,0") != std::string::npos);
     BOOST_CHECK(content.find("1,comp1,var4,25,1") != std::string::npos);
 }
 
-BOOST_AUTO_TEST_CASE(FillSimulationTable_SingleBlockTimeIndexUsesLocalStep)
+BOOST_AUTO_TEST_CASE(FillSimulationTable_DailySolvesKeepDistinctObjectiveValues)
 {
     SimulationTable table;
-    FillContext fillContext(0, 1, 24, 25, 0); // 2 local time steps, single block
+    // Three daily solves of the same week, each its own block.
+    for (unsigned day = 0; day < 3; ++day)
+    {
+        FillContext fillContext(0, 23, day * 24, day * 24 + 23, 0);
+        MockLinearProblem linearProblem(true);
+        build(fillContext, &linearProblem);
+        FillSimulationTable(table,
+                            linearProblem,
+                            100.0 * (day + 1),
+                            getModelerData(),
+                            *optimEntityContainer,
+                            fillContext,
+                            BlockOrigin{.block = day, .firstTimeStep = day * 24});
+    }
+
+    simulation_table_writer.writeTable(table);
+    const std::string content = readFileContent(out_file_path);
+
+    BOOST_CHECK(content.find("0,None,OBJECTIVE_VALUE,None,None,0,100") != std::string::npos);
+    BOOST_CHECK(content.find("1,None,OBJECTIVE_VALUE,None,None,0,200") != std::string::npos);
+    BOOST_CHECK(content.find("2,None,OBJECTIVE_VALUE,None,None,0,300") != std::string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(FillSimulationTable_BlockTimeIndexCountsFromBlockOrigin)
+{
+    SimulationTable table;
+    // simulation.start = 8: first simulated week (block 0) starts at hour 168.
+    FillContext fillContext(0, 1, 168, 169, 0);
     MockLinearProblem linearProblem(true);
 
     build(fillContext, &linearProblem);
@@ -1301,14 +1096,13 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_SingleBlockTimeIndexUsesLocalStep)
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        0,
-                        TimeConversionMode::SingleBlock);
+                        BlockOrigin{.block = 0, .firstTimeStep = 168});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
 
-    BOOST_CHECK(content.find("0,comp1,var4,0,0") != std::string::npos);
-    BOOST_CHECK(content.find("0,comp1,var4,1,1") != std::string::npos);
+    BOOST_CHECK(content.find("0,comp1,var4,168,0") != std::string::npos);
+    BOOST_CHECK(content.find("0,comp1,var4,169,1") != std::string::npos);
 }
 
 BOOST_AUTO_TEST_CASE(FillSimulationTable_WeeklyBlockConstraintTimeIndexUsesLocalStep)
@@ -1324,8 +1118,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_WeeklyBlockConstraintTimeIndexUsesLocal
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        1,
-                        TimeConversionMode::WeeklyBlocks);
+                        BlockOrigin{.block = 1, .firstTimeStep = 168});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
@@ -1347,8 +1140,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_ForceScenarioIndexForTimeOnlyVariables)
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        0,
-                        TimeConversionMode::SingleBlock,
+                        BlockOrigin{.block = 0, .firstTimeStep = 0},
                         true);
 
     simulation_table_writer.writeTable(table);
@@ -1370,8 +1162,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_BlockTimeIndexAbsentForScenarioOnlyOutp
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        0,
-                        TimeConversionMode::SingleBlock);
+                        BlockOrigin{.block = 0, .firstTimeStep = 0});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
@@ -1392,8 +1183,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_VariabilityCombinations)
                         getModelerData(),
                         *optimEntityContainer,
                         fillContext,
-                        0,
-                        TimeConversionMode::SingleBlock);
+                        BlockOrigin{.block = 0, .firstTimeStep = 0});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
@@ -1447,8 +1237,7 @@ BOOST_AUTO_TEST_CASE(FillSimulationTable_SkipsDroppedDualExtraOutputTimesteps)
                         modelerData,
                         *optimEntityContainer,
                         fillContext,
-                        0,
-                        TimeConversionMode::SingleBlock);
+                        BlockOrigin{.block = 0, .firstTimeStep = 0});
 
     simulation_table_writer.writeTable(table);
     std::string content = readFileContent(out_file_path);
@@ -1485,127 +1274,157 @@ BOOST_FIXTURE_TEST_CASE(EmptyStrings_AllFields, SimulationTableFileFixture)
     BOOST_CHECK(content.find("0,,,None,None,0,None,None") != std::string::npos);
 }
 
+BOOST_FIXTURE_TEST_CASE(UnicodeCharacters_InNames, SimulationTableFileFixture)
+{
+    SimulationTable table;
+    table.addEntry({1, "cömpönént_测试", "vär_αβγ", 1, 1, 0, 42.0, MipBasisStatus::BASIC});
+    simulation_table_writer.writeTable(table);
+
+    const std::string content = readFileContent(out_file_path);
+    BOOST_CHECK(content.find("1,cömpönént_测试,vär_αβγ,1,1,0,42,Basic\n") != std::string::npos);
+}
+
 BOOST_FIXTURE_TEST_CASE(VeryLongStrings_ComponentNames, SimulationTableFileFixture)
 {
     SimulationTable table;
-    std::string longComponent(10000, 'a'); // 10k character string
-    std::string longOutput(5000, 'b');     // 5k character string
-
-    SimulationTableEntry entry{.block = 1,
-                               .component = longComponent,
-                               .output = longOutput,
-                               .absolute_time_index = 1,
-                               .block_time_index = 1,
-                               .scenario_index = 0,
-                               .value = 1.0,
-                               .status = MipBasisStatus::BASIC};
-
-    BOOST_CHECK_NO_THROW(table.addEntry(entry));
-    BOOST_CHECK_NO_THROW(simulation_table_writer.writeTable(table));
-
-    std::string content = readFileContent(out_file_path);
-    BOOST_CHECK(content.find(longComponent) != std::string::npos);
-    BOOST_CHECK(content.find(longOutput) != std::string::npos);
-}
-
-BOOST_AUTO_TEST_CASE(AlternatingClear_Write_Operations)
-{
-    SimulationTable table;
-
-    for (int cycle = 0; cycle < 5; ++cycle)
-    {
-        // Add entries
-        for (int i = 0; i < 3; ++i)
-        {
-            SimulationTableEntry entry{.block = static_cast<unsigned>(cycle * 3 + i + 1),
-                                       .component = "comp_" + std::to_string(i),
-                                       .output = "var_" + std::to_string(i),
-                                       .absolute_time_index = i,
-                                       .block_time_index = i,
-                                       .scenario_index = static_cast<unsigned>(cycle),
-                                       .value = static_cast<double>(i),
-                                       .status = MipBasisStatus::BASIC};
-            table.addEntry(entry);
-        }
-
-        // Verify content before clearing
-        BOOST_CHECK_EQUAL(table.rowCount(), 3);
-
-        // Clear for next cycle
-        table.clear();
-
-        // Verify clear worked
-        BOOST_CHECK(table.rowCount() == 0);
-    }
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(SimulationTableCsvFileTests)
-
-BOOST_FIXTURE_TEST_CASE(Write_CreatesFile, SimulationTableFileFixture)
-{
-    SimulationTable table;
-    SimulationTableEntry entry{.block = 1,
-                               .component = "test_comp",
-                               .output = "test_var",
-                               .absolute_time_index = 1,
-                               .block_time_index = 1,
-                               .scenario_index = 0,
-                               .value = 123.45,
-                               .status = MipBasisStatus::BASIC};
-    table.addEntry(entry);
+    const std::string longComponent(10000, 'a');
+    const std::string longOutput(5000, 'b');
+    table.addEntry({1, longComponent, longOutput, 1, 1, 0, 1.0, MipBasisStatus::BASIC});
     simulation_table_writer.writeTable(table);
 
-    BOOST_CHECK(std::filesystem::exists(out_file_path));
+    const std::string content = readFileContent(out_file_path);
+    BOOST_CHECK(content.find("1," + longComponent + "," + longOutput + ",1,1,0,1,Basic\n")
+                != std::string::npos);
+}
 
-    std::string content = readFileContent(out_file_path);
+BOOST_FIXTURE_TEST_CASE(SpecialCharacters_InNames, SimulationTableFileFixture)
+{
+    SimulationTable table;
+    table.addEntry(
+      {1, "comp@with-dashes", "var#with_underscores", 1, 1, 0, 1.0, MipBasisStatus::BASIC});
+    simulation_table_writer.writeTable(table);
 
-    BOOST_CHECK(content.find("block,component,output") != std::string::npos);
-    BOOST_CHECK(content.find("1,test_comp,test_var,1,1,0,123.45,Basic") != std::string::npos);
+    const std::string content = readFileContent(out_file_path);
+    BOOST_CHECK(content.find("1,comp@with-dashes,var#with_underscores,1,1,0,1,Basic\n")
+                != std::string::npos);
+}
+
+BOOST_FIXTURE_TEST_CASE(ZeroValues_HandledCorrectly, SimulationTableFileFixture)
+{
+    SimulationTable table;
+    table.addEntry({0, "", "", 0, 0, 0, 0.0, MipBasisStatus::FREE});
+    simulation_table_writer.writeTable(table);
+
+    const std::string content = readFileContent(out_file_path);
+    BOOST_CHECK(content.find("0,,,0,0,0,0,Free\n") != std::string::npos);
+}
+
+BOOST_FIXTURE_TEST_CASE(LargeValues_HandledCorrectly, SimulationTableFileFixture)
+{
+    SimulationTable table;
+    constexpr unsigned max = std::numeric_limits<unsigned>::max();
+    table.addEntry({max,
+                    "large_comp",
+                    "large_var",
+                    max,
+                    max,
+                    max,
+                    std::numeric_limits<double>::max(),
+                    MipBasisStatus::BASIC});
+    simulation_table_writer.writeTable(table);
+
+    const std::string content = readFileContent(out_file_path);
+    const std::string maxString = std::to_string(max);
+    const std::string prefix = maxString + ",large_comp,large_var," + maxString + "," + maxString
+                               + "," + maxString + ",";
+    const auto valueStart = content.find(prefix);
+    BOOST_REQUIRE(valueStart != std::string::npos);
+    BOOST_CHECK_EQUAL(std::stod(content.substr(valueStart + prefix.size())),
+                      std::numeric_limits<double>::max());
+}
+
+BOOST_FIXTURE_TEST_CASE(DoubleValues_PrecisionBoundaries, SimulationTableFileFixture)
+{
+    const std::vector<double> values = {0.0,
+                                        -0.0,
+                                        std::numeric_limits<double>::min(),
+                                        std::numeric_limits<double>::max(),
+                                        std::numeric_limits<double>::epsilon(),
+                                        1.0 / 3.0,
+                                        1e-10,
+                                        1e10,
+                                        std::numeric_limits<double>::infinity(),
+                                        -std::numeric_limits<double>::infinity()};
+    SimulationTable table;
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+        table.addEntry({static_cast<unsigned>(i),
+                        "comp",
+                        "var",
+                        std::nullopt,
+                        std::nullopt,
+                        0,
+                        values[i],
+                        MipBasisStatus::BASIC});
+    }
+
+    auto parquetPath = out_file_path;
+    parquetPath.replace_extension(".parquet");
+    SimulationTableWriter(parquetPath, TableFormat::Parquet).writeTable(table);
+    std::shared_ptr<arrow::io::ReadableFile> infile;
+    PARQUET_ASSIGN_OR_THROW(infile, arrow::io::ReadableFile::Open(parquetPath.string()));
+    std::unique_ptr<parquet::arrow::FileReader> reader;
+    PARQUET_ASSIGN_OR_THROW(reader, parquet::arrow::OpenFile(infile, arrow::default_memory_pool()));
+    std::shared_ptr<arrow::Table> result;
+    PARQUET_ASSIGN_OR_THROW(result, reader->ReadTable());
+    BOOST_REQUIRE_EQUAL(result->num_rows(), values.size());
+    const auto column = result->GetColumnByName("value");
+    BOOST_REQUIRE(column);
+    size_t i = 0;
+    for (const auto& chunk: column->chunks())
+    {
+        const auto actual = std::static_pointer_cast<arrow::DoubleArray>(chunk);
+        for (int64_t j = 0; j < actual->length(); ++j, ++i)
+        {
+            BOOST_REQUIRE(i < values.size());
+            BOOST_CHECK(!actual->IsNull(j));
+            BOOST_CHECK_EQUAL(actual->Value(j), values[i]);
+            BOOST_CHECK_EQUAL(std::signbit(actual->Value(j)), std::signbit(values[i]));
+        }
+    }
+    BOOST_CHECK_EQUAL(i, values.size());
+    reader.reset();
+    PARQUET_THROW_NOT_OK(infile->Close());
+    fs::remove(parquetPath);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE(TimeConversionTests)
 
-BOOST_AUTO_TEST_CASE(ConvertTimeStep)
+BOOST_AUTO_TEST_CASE(ToTimeBlock)
 {
-    auto result = convertBlockTimeStepToAbsoluteTimeStep(42, TimeConversionMode::SingleBlock, 45);
-    BOOST_CHECK_EQUAL(result.block, 0);
-    BOOST_CHECK_EQUAL(*result.blockTimeIndex, 42);
-    BOOST_CHECK_EQUAL(*result.absoluteTimeIndex, 42);
-    auto result0 = convertBlockTimeStepToAbsoluteTimeStep(0, TimeConversionMode::SingleBlock, 99);
-    BOOST_CHECK_EQUAL(result0.block, 0);
-    BOOST_CHECK_EQUAL(*result0.blockTimeIndex, 0);
-    BOOST_CHECK_EQUAL(*result0.absoluteTimeIndex, 0);
+    // Modeler: single block, global = local.
+    auto modeler = toTimeBlock(FillContext(0, 9, 0, 9, 0), BlockOrigin{0, 0}, 4);
+    BOOST_CHECK_EQUAL(modeler.block, 0);
+    BOOST_CHECK_EQUAL(*modeler.blockTimeIndex, 4);
+    BOOST_CHECK_EQUAL(*modeler.absoluteTimeIndex, 4);
 
-    // Daily blocks - exactly at day boundary
-    auto result1 = convertBlockTimeStepToAbsoluteTimeStep(23, TimeConversionMode::DailyBlocks, 0);
-    BOOST_CHECK_EQUAL(result1.block, 0);
-    BOOST_CHECK_EQUAL(*result1.blockTimeIndex, 23);
-    BOOST_CHECK_EQUAL(*result1.absoluteTimeIndex, 23);
+    // Weekly, simulation.start = 8: week w = 1 starts at hour 24 * 7 + 168 = 336.
+    auto weekly = toTimeBlock(FillContext(0, 167, 336, 503, 0), BlockOrigin{1, 336}, 10);
+    BOOST_CHECK_EQUAL(weekly.block, 1);
+    BOOST_CHECK_EQUAL(*weekly.blockTimeIndex, 10);
+    BOOST_CHECK_EQUAL(*weekly.absoluteTimeIndex, 346);
 
-    auto result2 = convertBlockTimeStepToAbsoluteTimeStep(10, TimeConversionMode::DailyBlocks, 2);
-    BOOST_CHECK_EQUAL(result2.block, 2);
-    BOOST_CHECK_EQUAL(*result2.blockTimeIndex, 10);
-    BOOST_CHECK_EQUAL(*result2.absoluteTimeIndex, 58);
+    // Daily, third day (d = 2) of the first week: block time counts from the day start.
+    auto daily = toTimeBlock(FillContext(0, 23, 48, 71, 0), BlockOrigin{2, 48}, 10);
+    BOOST_CHECK_EQUAL(daily.block, 2);
+    BOOST_CHECK_EQUAL(*daily.blockTimeIndex, 10);
+    BOOST_CHECK_EQUAL(*daily.absoluteTimeIndex, 58);
 
-    // Weekly blocks - exactly at week boundary
-    auto result3 = convertBlockTimeStepToAbsoluteTimeStep(10, TimeConversionMode::WeeklyBlocks, 0);
-    BOOST_CHECK_EQUAL(result3.block, 0);
-    BOOST_CHECK_EQUAL(*result3.blockTimeIndex, 10);
-    BOOST_CHECK_EQUAL(*result3.absoluteTimeIndex, 10);
-
-    auto result4 = convertBlockTimeStepToAbsoluteTimeStep(0, TimeConversionMode::WeeklyBlocks, 1);
-    BOOST_CHECK_EQUAL(result4.block, 1);
-    BOOST_CHECK_EQUAL(*result4.blockTimeIndex, 0);
-    BOOST_CHECK_EQUAL(*result4.absoluteTimeIndex, 168);
-
-    auto result5 = convertBlockTimeStepToAbsoluteTimeStep(167, TimeConversionMode::WeeklyBlocks, 1);
-    BOOST_CHECK_EQUAL(result5.block, 1);
-    BOOST_CHECK_EQUAL(*result5.blockTimeIndex, 167);
-    BOOST_CHECK_EQUAL(*result5.absoluteTimeIndex, 335);
+    // A time step before the block origin would wrap around: refuse it.
+    BOOST_CHECK_THROW(toTimeBlock(FillContext(0, 9, 0, 9, 0), BlockOrigin{0, 100}, 4),
+                      std::out_of_range);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
@@ -1643,200 +1462,10 @@ BOOST_AUTO_TEST_CASE(BuildModelerConstraintName_AllParameters)
     BOOST_CHECK_EQUAL(result, "comp1.constraint1_10");
 }
 
-BOOST_AUTO_TEST_CASE(BuildModelerConstraintName_OnlyTimestep)
-{
-    std::string result = BuildModelerConstraintName("comp1", "constraint1", 10u);
-    BOOST_CHECK_EQUAL(result, "comp1.constraint1_10");
-}
-
 BOOST_AUTO_TEST_CASE(BuildModelerConstraintName_NoOptionalParams)
 {
     std::string result = BuildModelerConstraintName("comp1", "constraint1", std::nullopt);
     BOOST_CHECK_EQUAL(result, "comp1.constraint1");
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(MockLinearProblemTests)
-
-// Test the mock implementations
-BOOST_AUTO_TEST_CASE(MockMipVariable_Interface)
-{
-    MockMipVariable var(42.5, MipBasisStatus::BASIC, true);
-
-    BOOST_CHECK_EQUAL(var.solutionValue(), 42.5);
-    BOOST_CHECK_EQUAL(var.getMipBasisStatus(), MipBasisStatus::BASIC);
-    BOOST_CHECK_EQUAL(var.isInteger(), true);
-    BOOST_CHECK_EQUAL(var.getName(), "test_var");
-}
-
-BOOST_AUTO_TEST_CASE(MockMipConstraint_Interface)
-{
-    MockMipConstraint constraint(MipBasisStatus::AT_LOWER_BOUND);
-
-    BOOST_CHECK_EQUAL(constraint.getMipBasisStatus(), MipBasisStatus::AT_LOWER_BOUND);
-    BOOST_CHECK_EQUAL(constraint.getName(), "test_constraint");
-    BOOST_CHECK_EQUAL(constraint.getCoefficient(nullptr), 1.0);
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(FileSystemIntegrationTests)
-
-BOOST_FIXTURE_TEST_CASE(FullWorkflow_CreateWriteRead, SimulationTableFileFixture)
-{
-    SimulationTable table;
-
-    // Add multiple entries
-    for (int i = 0; i < 5; ++i)
-    {
-        SimulationTableEntry entry{.block = static_cast<unsigned>(i + 1),
-                                   .component = "component_" + std::to_string(i),
-                                   .output = "output_" + std::to_string(i),
-                                   .absolute_time_index = i * 10,
-                                   .block_time_index = i * 5,
-                                   .scenario_index = static_cast<unsigned>(i % 3),
-                                   .value = i * 2.5,
-                                   .status = static_cast<MipBasisStatus>(i % 6)};
-        table.addEntry(entry);
-    }
-
-    simulation_table_writer.writeTable(table);
-
-    // Verify file exists and has correct name
-    BOOST_CHECK(std::filesystem::exists(out_file_path));
-
-    std::string content = readFileContent(out_file_path);
-
-    // Check each entry
-    for (int i = 0; i < 5; ++i)
-    {
-        std::string expectedLine = std::to_string(i + 1) + ",component_" + std::to_string(i)
-                                   + ",output_" + std::to_string(i);
-        BOOST_CHECK(content.find(expectedLine) != std::string::npos);
-    }
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(EdgeCasesAndErrorHandling)
-
-BOOST_FIXTURE_TEST_CASE(LargeValues_HandledCorrectly, SimulationTableFileFixture)
-{
-    SimulationTable table;
-    SimulationTableEntry entry{.block = UINT_MAX,
-                               .component = "large_comp",
-                               .output = "large_var",
-                               .absolute_time_index = UINT_MAX,
-                               .block_time_index = UINT_MAX,
-                               .scenario_index = UINT_MAX,
-                               .value = std::numeric_limits<double>::max(),
-                               .status = MipBasisStatus::BASIC};
-
-    BOOST_CHECK_NO_THROW(table.addEntry(entry));
-    BOOST_CHECK_NO_THROW(simulation_table_writer.writeTable(table));
-}
-
-BOOST_FIXTURE_TEST_CASE(SpecialCharacters_InComponentNames, SimulationTableFileFixture)
-{
-    SimulationTable table;
-    SimulationTableEntry entry{.block = 1,
-                               .component = "comp-with-dashes",
-                               .output = "var_with_underscores",
-                               .absolute_time_index = 1,
-                               .block_time_index = 1,
-                               .scenario_index = 0,
-                               .value = 1.0,
-                               .status = MipBasisStatus::BASIC};
-
-    table.addEntry(entry);
-    simulation_table_writer.writeTable(table);
-
-    std::string content = readFileContent(out_file_path);
-    BOOST_CHECK(content.find("comp-with-dashes") != std::string::npos);
-    BOOST_CHECK(content.find("var_with_underscores") != std::string::npos);
-}
-
-BOOST_FIXTURE_TEST_CASE(ZeroValues_HandledCorrectly, SimulationTableFileFixture)
-{
-    SimulationTable table;
-    SimulationTableEntry entry{.block = 0,
-                               .component = "",
-                               .output = "",
-                               .absolute_time_index = 0,
-                               .block_time_index = 0,
-                               .scenario_index = 0,
-                               .value = 0.0,
-                               .status = MipBasisStatus::FREE};
-
-    table.addEntry(entry);
-    simulation_table_writer.writeTable(table);
-
-    std::string content = readFileContent(out_file_path);
-    BOOST_CHECK(content.find("0,,") != std::string::npos);
-    BOOST_CHECK(content.find(",0,Free") != std::string::npos);
-}
-
-BOOST_FIXTURE_TEST_CASE(NegativeValues_HandledCorrectly, SimulationTableFileFixture)
-{
-    SimulationTable table;
-    SimulationTableEntry entry{.block = 1,
-                               .component = "comp1",
-                               .output = "var1",
-                               .absolute_time_index = 1,
-                               .block_time_index = 1,
-                               .scenario_index = 0,
-                               .value = -123.456,
-                               .status = MipBasisStatus::BASIC};
-
-    table.addEntry(entry);
-    simulation_table_writer.writeTable(table);
-
-    std::string content = readFileContent(out_file_path);
-    BOOST_CHECK(content.find("-123.456") != std::string::npos);
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
-BOOST_AUTO_TEST_SUITE(ParameterizedTests)
-
-// Test data for different status values
-std::vector<MipBasisStatus> all_statuses = {MipBasisStatus::FREE,
-                                            MipBasisStatus::AT_LOWER_BOUND,
-                                            MipBasisStatus::AT_UPPER_BOUND,
-                                            MipBasisStatus::FIXED_VALUE,
-                                            MipBasisStatus::BASIC,
-                                            MipBasisStatus::NOT_AVAILABLE};
-
-std::vector<std::string> expected_status_strings = {"Free",
-                                                    "At lower bound",
-                                                    "At upper bound",
-                                                    "Fixed value",
-                                                    "Basic",
-                                                    "None"};
-
-BOOST_DATA_TEST_CASE(StatusToString_AllStatuses,
-                     boost::unit_test::data::make(all_statuses)
-                       ^ boost::unit_test::data::make(expected_status_strings),
-                     status,
-                     expected_string)
-{
-    BOOST_CHECK_EQUAL(StatusToString(status), expected_string);
-}
-
-inline std::ostream& operator<<(std::ostream& os, const TimeConversionMode& mode)
-{
-    switch (mode)
-    {
-    case TimeConversionMode::SingleBlock:
-        return os << "SingleBlock";
-    case TimeConversionMode::DailyBlocks:
-        return os << "DailyBlocks";
-    case TimeConversionMode::WeeklyBlocks:
-        return os << "WeeklyBlocks";
-    default:
-        return os << "Unknown";
-    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

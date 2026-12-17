@@ -138,12 +138,33 @@ BOOST_AUTO_TEST_CASE(thermal_capacity_connection_should_have_exactly_one_field)
     BOOST_REQUIRE_THROW(parse(yaml), InputError);
 }
 
+BOOST_AUTO_TEST_CASE(link_capacity_connection_should_have_both_fields)
+{
+    const auto yaml = library({.portTypes = R"(
+        - id: capacity_port
+          fields:
+            - id: capacity_direct
+          link-capacity-connection:
+            capacity-direct-field: capacity_direct)"});
+    BOOST_REQUIRE_THROW(parse(yaml), InputError);
+}
+
+BOOST_AUTO_TEST_CASE(link_capacity_connection_empty_block_is_rejected)
+{
+    const auto yaml = library({.portTypes = R"(
+        - id: capacity_port
+          fields:
+            - id: capacity_direct
+          link-capacity-connection: {})"});
+    BOOST_REQUIRE_THROW(parse(yaml), InputError);
+}
+
 BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_missing_keys_and_tree)
 {
     const auto node = YAML::Load("a: 1\nc: 3\n");
     CaptureAntaresLogs logs;
     BOOST_CHECK_EXCEPTION(
-      (YmlUtils::checkFields(node, std::vector<YmlUtils::Field>{{"a", true}, {"b", true}})),
+      (YmlUtils::checkFields(node, {"", true, {{"a", true}, {"b", true}}, YmlUtils::Shape::Map})),
       InputError,
       [](const InputError& e)
       {
@@ -156,19 +177,40 @@ BOOST_AUTO_TEST_CASE(checkFields_reports_unexpected_missing_keys_and_tree)
     BOOST_CHECK(logs.getWarnings().empty());
 }
 
+BOOST_AUTO_TEST_CASE(checkFields_rejects_unexpected_keys)
+{
+    const auto node = YAML::Load(R"(
+        a: 1
+        c: 3
+    )");
+    CaptureAntaresLogs logs;
+    BOOST_CHECK_EXCEPTION(
+      (YmlUtils::checkFields(node, {"", true, {{"a", true}}, YmlUtils::Shape::Map})),
+      InputError,
+      [](const InputError& e)
+      {
+          const std::string message = e.what();
+          BOOST_CHECK(message.find("Unrecognised field: c") != std::string::npos);
+          BOOST_CHECK(message.find("|__X c at line 3") != std::string::npos);
+          return true;
+      });
+    BOOST_CHECK(logs.getWarnings().empty());
+}
+
 BOOST_AUTO_TEST_CASE(checkFields_accepts_absent_optional_fields_without_warning)
 {
     const auto node = YAML::Load("a: 1\n");
     CaptureAntaresLogs logs;
     BOOST_CHECK_NO_THROW(
-      (YmlUtils::checkFields(node, std::vector<YmlUtils::Field>{{"a", true}, {"b"}})));
+      (YmlUtils::checkFields(node, {"", true, {{"a", true}, {"b"}}, YmlUtils::Shape::Map})));
     BOOST_CHECK(logs.getWarnings().empty());
 }
 
 BOOST_AUTO_TEST_CASE(checkFields_rejects_duplicated_keys)
 {
     const auto node = YAML::Load("id: supply\nid: demand\n");
-    BOOST_CHECK_EXCEPTION((YmlUtils::checkFields(node, std::vector<YmlUtils::Field>{{"id", true}})),
+    BOOST_CHECK_EXCEPTION((YmlUtils::checkFields(node,
+                                                 {"", true, {{"id", true}}, YmlUtils::Shape::Map})),
                           InputError,
                           containsMessage("Duplicated field: id"));
 }
@@ -249,8 +291,30 @@ BOOST_AUTO_TEST_CASE(port_types_with_empty_thermal_capacity_connection_field)
     BOOST_CHECK_EQUAL(portType.thermal_capacity_connection_field, "");
 }
 
-namespace
+BOOST_AUTO_TEST_CASE(port_types_with_link_capacity_connection_properly_parsed)
 {
+    const auto portType = parseSinglePortType(R"(
+        - id: link_capacity_port
+          fields:
+            - id: capacity_direct
+            - id: capacity_indirect
+          link-capacity-connection:
+            capacity-direct-field: capacity_direct
+            capacity-indirect-field: capacity_indirect)");
+    BOOST_CHECK_EQUAL(portType.link_capacity_connection_direct_field, "capacity_direct");
+    BOOST_CHECK_EQUAL(portType.link_capacity_connection_indirect_field, "capacity_indirect");
+}
+
+BOOST_AUTO_TEST_CASE(port_type_without_link_capacity_connection_has_empty_fields)
+{
+    const auto portType = parseSinglePortType(R"(
+        - id: plain_port
+          fields:
+            - id: f)");
+    BOOST_CHECK_EQUAL(portType.link_capacity_connection_direct_field, "");
+    BOOST_CHECK_EQUAL(portType.link_capacity_connection_indirect_field, "");
+}
+
 struct AreaConnectionCase
 {
     std::string name;
@@ -265,7 +329,6 @@ std::ostream& operator<<(std::ostream& os, const AreaConnectionCase& c)
 {
     return os << c.name;
 }
-} // namespace
 
 BOOST_DATA_TEST_CASE(
   area_connection_fields_are_parsed,

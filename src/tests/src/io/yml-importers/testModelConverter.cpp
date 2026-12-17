@@ -24,9 +24,9 @@ using namespace Antares::Solver::Config;
 
 namespace
 {
-YmlModel::Model makeModel(std::string id, std::string description = "description")
+Model makeModel(std::string id, std::string description = "description")
 {
-    YmlModel::Model model;
+    Model model;
     model.id = std::move(id);
     model.description = std::move(description);
     return model;
@@ -35,7 +35,7 @@ YmlModel::Model makeModel(std::string id, std::string description = "description
 
 struct Fixture
 {
-    YmlModel::Library library;
+    Library library;
 };
 
 // Test empty library
@@ -62,8 +62,8 @@ BOOST_FIXTURE_TEST_CASE(library_id_description_properly_translated, Fixture)
 // Test library with port types and fields
 BOOST_FIXTURE_TEST_CASE(portType_with_fields_properly_translated, Fixture)
 {
-    YmlModel::PortType portType1{"port1", "flow port", {"field1", "field2"}, "", {}};
-    YmlModel::PortType portType2{"port2", "impedance port", {"field3", "field4"}, "", {}};
+    PortType portType1{"port1", "flow port", {"field1", "field2"}, "", "", "", {}};
+    PortType portType2{"port2", "impedance port", {"field3", "field4"}, "", "", "", {}};
     library.port_types = {portType1, portType2};
     SystemModel::Library lib = ModelConverter::convert(library);
     BOOST_REQUIRE_EQUAL(lib.PortTypes().at("port1").Fields().size(), 2);
@@ -89,13 +89,13 @@ bool portTypeAlreadyExists(const InputError& ex)
 // Test port types for exceptions
 BOOST_FIXTURE_TEST_CASE(port_type_error_cases, Fixture)
 {
-    YmlModel::PortType portType1{"port1", "empty port", {}, "", {}};
+    PortType portType1{"port1", "empty port", {}, "", "", "", {}};
     library.port_types = {portType1};
     BOOST_CHECK_EXCEPTION(ModelConverter::convert(library), InputError, emptyFields);
 
     // same name
-    YmlModel::PortType portType2{"port2", "flow port", {"field1", "field2"}, "", {}};
-    YmlModel::PortType portType3{"port2", "impedance port", {"field3", "field4"}, "", {}};
+    PortType portType2{"port2", "flow port", {"field1", "field2"}, "", "", "", {}};
+    PortType portType3{"port2", "impedance port", {"field3", "field4"}, "", "", "", {}};
     library.port_types = {portType2, portType3};
     BOOST_CHECK_EXCEPTION(ModelConverter::convert(library), InputError, portTypeAlreadyExists);
 }
@@ -233,7 +233,7 @@ BOOST_FIXTURE_TEST_CASE(variable_bound_with_max_min_on_a_variable_is_rejected, F
 // Test library with models and ports
 BOOST_FIXTURE_TEST_CASE(model_ports_properly_translated, Fixture)
 {
-    YmlModel::PortType portType1{"flow", "description", {"abc"}, "", {}};
+    PortType portType1{"flow", "description", {"abc"}, "", "", "", {}};
     library.port_types = {portType1};
 
     auto model1 = makeModel("model1");
@@ -265,7 +265,7 @@ bool typeNotFound(const InputError& ex)
 BOOST_FIXTURE_TEST_CASE(ports_errors_cases, Fixture)
 {
     // test port already exists
-    YmlModel::PortType portType1{"flow", "description", {"abc"}, "", {}};
+    PortType portType1{"flow", "description", {"abc"}, "", "", "", {}};
     library.port_types = {portType1};
 
     // test port type not found
@@ -365,7 +365,7 @@ BOOST_FIXTURE_TEST_CASE(multiple_models_properly_translated, Fixture)
 // Test library with ports field definitions
 BOOST_FIXTURE_TEST_CASE(model_port_field_definitions_properly_translated, Fixture)
 {
-    YmlModel::PortType portType1{"flow", "description", {"field1"}, "", {}};
+    PortType portType1{"flow", "description", {"field1"}, "", "", "", {}};
     library.port_types = {portType1};
 
     auto model1 = makeModel("model1");
@@ -384,7 +384,7 @@ BOOST_FIXTURE_TEST_CASE(model_port_field_definitions_properly_translated, Fixtur
 
 BOOST_FIXTURE_TEST_CASE(port_fields_definitions_forbid_usage_of_sum_connections, Fixture)
 {
-    YmlModel::PortType portType{"my-port-type", "description", {"field"}, "", {}};
+    PortType portType{"my-port-type", "description", {"field"}, "", "", "", {}};
     library.port_types = {portType};
 
     auto model = makeModel("my-model");
@@ -406,34 +406,20 @@ struct SumConnectionsCase
     std::vector<std::string> ports; // all of type my-port-type
     std::string definedPort;        // port-field-definition: <definedPort>.field1
     std::string constraint;         // binding constraint expression
-    std::string conflictingPort;    // empty: no conflict expected
-    std::string conflictingField;
+    std::string conflictingPort;    // only used by conflict cases
+    std::string conflictingField;   // only used by conflict cases
 };
 
 std::ostream& operator<<(std::ostream& os, const SumConnectionsCase& c)
 {
     return os << c.name;
 }
-} // namespace
 
-BOOST_DATA_TEST_CASE_F(
-  Fixture,
-  port_field_definition_vs_sum_connections_conflicts,
-  boost::unit_test::data::make<SumConnectionsCase>({
-    {"same_port", {"port"}, "port", "sum_connections(port.field1) = 0", "port", "field1"},
-    {"other_port_names",
-     {"port1", "port2"},
-     "port1",
-     "sum_connections(port1.field1) = 0",
-     "port1",
-     "field1"},
-    {"different_field", {"port"}, "port", "sum_connections(port.field2) = 0", "", ""},
-    {"different_port", {"port1", "port2"}, "port1", "sum_connections(port2.field1) = 0", "", ""},
-  }),
-  c)
+Library makeLibraryWithSumConnections(const SumConnectionsCase& c)
 {
+    Library library;
     library.port_types = {
-      YmlModel::PortType{"my-port-type", "description", {"field1", "field2"}, "", {}}};
+      PortType{"my-port-type", "description", {"field1", "field2"}, "", "", "", {}}};
 
     auto model = makeModel("my-model");
     for (const auto& port: c.ports)
@@ -444,12 +430,24 @@ BOOST_DATA_TEST_CASE_F(
     model.binding_constraints = {
       {"constraint1", ExpressionLineNumber{c.constraint, 0}, "subproblems", ""}};
     library.models = {model};
+    return library;
+}
+} // namespace
 
-    if (c.conflictingPort.empty())
-    {
-        BOOST_CHECK_NO_THROW(ModelConverter::convert(library));
-        return;
-    }
+BOOST_DATA_TEST_CASE(
+  port_field_definition_conflicts_with_sum_connections,
+  boost::unit_test::data::make<SumConnectionsCase>({
+    {"same_port", {"port"}, "port", "sum_connections(port.field1) = 0", "port", "field1"},
+    {"other_port_names",
+     {"port1", "port2"},
+     "port1",
+     "sum_connections(port1.field1) = 0",
+     "port1",
+     "field1"},
+  }),
+  c)
+{
+    const auto library = makeLibraryWithSumConnections(c);
     const std::string err_msg = "In model 'my-model', field '" + c.conflictingField + "' of port '"
                                 + c.conflictingPort
                                 + "' is defined in a port-field-definition and also used in a "
@@ -459,18 +457,31 @@ BOOST_DATA_TEST_CASE_F(
     BOOST_CHECK_EXCEPTION(ModelConverter::convert(library), InputError, containsMessage(err_msg));
 }
 
+BOOST_DATA_TEST_CASE(
+  port_field_definition_no_conflict_with_sum_connections,
+  boost::unit_test::data::make<SumConnectionsCase>({
+    {"different_field", {"port"}, "port", "sum_connections(port.field2) = 0", "", ""},
+    {"different_port", {"port1", "port2"}, "port1", "sum_connections(port2.field1) = 0", "", ""},
+  }),
+  c)
+{
+    BOOST_CHECK_NO_THROW(ModelConverter::convert(makeLibraryWithSumConnections(c)));
+}
+
 BOOST_FIXTURE_TEST_CASE(
   area_connection_price_field_forbidden_in_sum_connections_in_binding_constraint,
   Fixture)
 {
-    YmlModel::PortType portType{"my-port-type",
-                                "description",
-                                {"flow", "price"},
-                                "",
-                                YmlModel::AreaConnection{.inject_to_balance = "flow",
-                                                         .spillage_bound = "",
-                                                         .unsupplied_energy_bound = "",
-                                                         .price = "price"}};
+    PortType portType{"my-port-type",
+                      "description",
+                      {"flow", "price"},
+                      "",
+                      "",
+                      "",
+                      AreaConnection{.inject_to_balance = "flow",
+                                     .spillage_bound = "",
+                                     .unsupplied_energy_bound = "",
+                                     .price = "price"}};
     library.port_types = {portType};
 
     auto model = makeModel("my-model");
@@ -489,14 +500,16 @@ BOOST_FIXTURE_TEST_CASE(
 
 BOOST_FIXTURE_TEST_CASE(area_connection_price_field_allowed_in_extra_output, Fixture)
 {
-    YmlModel::PortType portType{"my-port-type",
-                                "description",
-                                {"flow", "price"},
-                                "",
-                                YmlModel::AreaConnection{.inject_to_balance = "flow",
-                                                         .spillage_bound = "",
-                                                         .unsupplied_energy_bound = "",
-                                                         .price = "price"}};
+    PortType portType{"my-port-type",
+                      "description",
+                      {"flow", "price"},
+                      "",
+                      "",
+                      "",
+                      AreaConnection{.inject_to_balance = "flow",
+                                     .spillage_bound = "",
+                                     .unsupplied_energy_bound = "",
+                                     .price = "price"}};
     library.port_types = {portType};
 
     auto model = makeModel("my-model");
@@ -509,7 +522,7 @@ BOOST_FIXTURE_TEST_CASE(area_connection_price_field_allowed_in_extra_output, Fix
 
 BOOST_FIXTURE_TEST_CASE(in_port_fields_definitions__min_operator_accepts_a_variable, Fixture)
 {
-    YmlModel::PortType portType{"my-port-type", "description", {"field"}, "", {}};
+    PortType portType{"my-port-type", "description", {"field"}, "", "", "", {}};
     library.port_types = {portType};
 
     std::string location = "master-and-subproblems";
@@ -563,7 +576,7 @@ bool portInDef(const InputError& ex)
 // Test library ports field definitions errors
 BOOST_FIXTURE_TEST_CASE(port_field_definition_error_cases, Fixture)
 {
-    YmlModel::PortType portType1{"flow", "description", {"field1"}, "", {}};
+    PortType portType1{"flow", "description", {"field1"}, "", "", "", {}};
     library.port_types = {portType1};
 
     auto model1 = makeModel("model1");

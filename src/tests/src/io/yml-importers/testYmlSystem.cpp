@@ -176,6 +176,31 @@ BOOST_AUTO_TEST_CASE(component_properties)
     BOOST_CHECK_EQUAL(prop2.value, "2");
 }
 
+BOOST_AUTO_TEST_CASE(link_capacity_connections_are_parsed)
+{
+    YmlSystem::Parser parser;
+    const auto system = R"(
+        system:
+            id: base_system
+            components:
+                - id: link-addon
+                  model: invest.link
+            link-capacity-connections:
+                - component: link-addon
+                  port: capacity_port
+                  link-component:
+                    from: de
+                    to: fr
+    )"s;
+    YmlSystem::System systemObj = parser.parse(system, "");
+    BOOST_REQUIRE_EQUAL(systemObj.linkCapacityConnections.size(), 1);
+    const auto& connection = systemObj.linkCapacityConnections[0];
+    BOOST_CHECK_EQUAL(connection.componentId, "link-addon");
+    BOOST_CHECK_EQUAL(connection.portId, "capacity_port");
+    BOOST_CHECK_EQUAL(connection.linkComponent.from, "de");
+    BOOST_CHECK_EQUAL(connection.linkComponent.to, "fr");
+}
+
 // --------------------------------------------------------------------------
 // Decoder error-path coverage: requireMap / requireSize / System::decode
 // --------------------------------------------------------------------------

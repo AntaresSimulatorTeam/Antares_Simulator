@@ -8,6 +8,7 @@
 
 #include "antares/io/outputs/OptimisationsSimulationTable.h"
 #include "antares/io/outputs/SimulationTable.h"
+#include "antares/io/outputs/SimulationTableGenerator.h"
 #include "antares/optimisation/linear-problem-api/ILinearProblemData.h"
 
 #include "LegacyExtraOutputs.h"
@@ -34,22 +35,6 @@ namespace Antares::Optimization
 {
 
 /**
- * \brief The modeler side of a week's last optimisation pass, kept alive past
- * the solve so a post-process dump can re-emit the modeler component rows.
- *
- * Cheap to hold: the MPSolver owning the problem data stays in
- * PROBLEME_ANTARES_A_RESOUDRE::ProblemesSpx meanwhile, so this only adds the
- * wrapper objects. OPT_TryToCallSimplex drops the previous value before the next
- * problem, so two are never alive at once.
- */
-struct SolvedModelerProblem
-{
-    std::shared_ptr<const LinearProblem::Api::ILinearProblem> problem;
-    std::shared_ptr<const LinearProblem::OptimEntityContainer> entities;
-    double objectiveValue = 0.;
-};
-
-/**
  * \brief Write the legacy solver's contribution to the simulation table.
  *
  * One raw row per named optimisation variable (value `solution.primal[i]`, name
@@ -63,13 +48,14 @@ void FillLegacySimulationTable(
   const LegacySolution& solution,
   const LinearProblem::Api::FillContext& fillContext,
   const LegacyNameMapper& nameMapper,
-  unsigned currentBlock,
+  const IO::Outputs::BlockOrigin& blockOrigin,
   const Data::InactiveComponentsAnalyzer* inactiveComponents = nullptr);
 
-/// \brief Block index of the week problemeHebdo currently holds. Same expression
-/// as the weekly branch of OPT_TryToCallSimplex, for callers that run once per
-/// week rather than once per optimisation interval.
-unsigned LegacyWeeklyBlock(const PROBLEME_HEBDO& problemeHebdo);
+/// \brief Block solved by optimisation `interval` of the week problemeHebdo holds, and
+/// its first hour. Weekly range: the week counter from the simulation start, from
+/// HeureDansLAnnee (`interval` is ignored). Daily range: the day counter from the
+/// simulation start, from the first hour of that day.
+IO::Outputs::BlockOrigin LegacyBlockOrigin(const PROBLEME_HEBDO& problemeHebdo, int interval);
 
 /**
  * \brief Publish the results as they stand *after* post-processing.
@@ -78,8 +64,8 @@ unsigned LegacyWeeklyBlock(const PROBLEME_HEBDO& problemeHebdo);
  * through the solver's address tables (post-processes mutate the legacy result
  * structures in place, never ProblemeAResoudre::X), then fills from those
  * locals -- the solver state is never touched, so this is observation-only. In
- * hybrid mode the modeler component rows are re-emitted first, from
- * PROBLEME_HEBDO::lastSolvedModelerProblem; those keep the values the solver
+ * hybrid mode the modeler component rows are re-emitted first, from the LP and
+ * entity container retained on PROBLEME_HEBDO; those keep the values the solver
  * left, as post-processing cannot move a modeler variable.
  *
  * No-op with a one-time warning when the simplex range is daily: the address
@@ -92,7 +78,7 @@ void DumpSimulationTableAfterPostProcess(
 
   PROBLEME_HEBDO& problemeHebdo,
   const LinearProblem::Api::FillContext& fillContext,
-  unsigned currentBlock,
+  const IO::Outputs::BlockOrigin& blockOrigin,
   const Data::InactiveComponentsAnalyzer* inactiveComponents = nullptr);
 
 /**

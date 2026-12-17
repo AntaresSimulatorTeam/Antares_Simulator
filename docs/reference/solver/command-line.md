@@ -7,6 +7,25 @@ hide:
 
 **Executable**: antares-solver
 
+## Using jemalloc on Linux
+
+For Linux simulations, we recommend installing and using [jemalloc](https://jemalloc.net/), an alternative memory allocator that can improve performance and reduce memory fragmentation. The benefit depends on the study and system.
+
+On Ubuntu, install the runtime library with:
+
+```bash
+sudo apt update
+sudo apt install libjemalloc2
+```
+
+On other Linux distributions, install the jemalloc runtime library from the appropriate package repository. Then preload it when launching the solver:
+
+```bash
+LD_PRELOAD=libjemalloc.so.2 antares-solver -i /path/to/study
+```
+
+This applies jemalloc to that invocation. If the library is not in the dynamic linker's search path, replace `libjemalloc.so.2` with its full installed path. You can locate registered libraries with `ldconfig -p | grep jemalloc`.
+
 ## Simulation
 
 | command                             | usage                                                                                                                                                                                               |
@@ -24,7 +43,7 @@ hide:
 | --use-optim-1-basis-next-week       | Use basis of first optimization in next week's first optimization                                                                                                                                   |
 | --use-optim-1-basis-optim-2         | Use basis of first optimization in second optimization                                                                                                                                              |
 | --quadratic-solver=VALUE            | The optimization solver to use for quadratic problems. Possible values are: `sirius` (default), `pdlp`, `xpress`, `gurobi`                                                                          |
-| --quadratic-solver-param=VALUE      | Quadratic solver-specific parameters. Syntax is solver-dependent.                                                                                                                                   |
+| --quadratic-solver-param=VALUE      | MathOpt parameters in text-proto format for adequacy-patch quadratic solves, e.g. `"threads: 2 presolve: EMPHASIS_HIGH"`. See [parameters](parameters.md#quadratic-solver-param). |
 
 ## Parameters
 
@@ -53,7 +72,7 @@ hide:
 | -s, --named-mps-problems | Export named MPS, weekly or daily optimal UC+dispatch linear                                                                                                                                                                                                                              |
 | --solver-logs            | Print solver logs                                                                                                                                                                                                                                                                         |
 | --linear-solver-param    | Set solver-specific parameters for linear problems, for instance `--linear-solver-param="THREADS 1 PRESOLVE 1"` for XPRESS or `--linear-solver-parameters="parallel/maxnthreads 1, lp/presolving TRUE"` for SCIP. Syntax is solver-dependent, and only supported for SCIP, XPRESS & PDLP. |
-| --quadratic-solver-param | Set solver-specific parameters for quadratic problems.                                                                                                                                                                                                                                    |
+| --quadratic-solver-param | Set MathOpt parameters in text-proto format for adequacy-patch quadratic solves. Sirius and flow recalculation ignore them and warn when the parsed parameters differ from MathOpt defaults. |
 
 ## Misc.
 
