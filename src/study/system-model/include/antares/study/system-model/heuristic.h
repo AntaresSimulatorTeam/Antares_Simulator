@@ -7,6 +7,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -208,29 +209,30 @@ inline constexpr std::array<std::pair<HeuristicElement, std::string_view>, 10>
 }
 
 /// Mandatory inputs of each heuristic (fixed schema)
-[[nodiscard]] inline std::vector<HeuristicElement> mandatoryInputs(HeuristicType type)
+[[nodiscard]] inline std::span<const HeuristicElement> mandatoryInputs(HeuristicType type) noexcept
 {
     using enum HeuristicElement;
-    if (type == HeuristicType::Accurate)
-    {
-        return {NumUnitsOnOpt, NumUnitsMax, MinUpDuration, MinDownDuration};
-    }
-    return {GenerationPower,
-            ClusterMaxGeneration,
-            MinPowerPerUnit,
-            MaxPowerPerUnit,
-            MinUpDuration,
-            MinDownDuration};
+    static constexpr std::array accurate = {NumUnitsOnOpt,
+                                            NumUnitsMax,
+                                            MinUpDuration,
+                                            MinDownDuration};
+    static constexpr std::array fast = {GenerationPower,
+                                        ClusterMaxGeneration,
+                                        MinPowerPerUnit,
+                                        MaxPowerPerUnit,
+                                        MinUpDuration,
+                                        MinDownDuration};
+    return type == HeuristicType::Accurate ? std::span<const HeuristicElement>(accurate)
+                                           : std::span<const HeuristicElement>(fast);
 }
 
 /// Mandatory outputs of each heuristic (fixed schema)
-[[nodiscard]] inline std::vector<HeuristicElement> mandatoryOutputs(HeuristicType type)
+[[nodiscard]] inline std::span<const HeuristicElement> mandatoryOutputs(HeuristicType type) noexcept
 {
-    if (type == HeuristicType::Accurate)
-    {
-        return {HeuristicElement::MinimumNumUnitsOn};
-    }
-    return {HeuristicElement::MinimumGenerationPower};
+    static constexpr std::array accurate = {HeuristicElement::MinimumNumUnitsOn};
+    static constexpr std::array fast = {HeuristicElement::MinimumGenerationPower};
+    return type == HeuristicType::Accurate ? std::span<const HeuristicElement>(accurate)
+                                           : std::span<const HeuristicElement>(fast);
 }
 
 [[nodiscard]] inline HeuristicElementTimeDependency expectedTimeDependency(HeuristicElement element)
