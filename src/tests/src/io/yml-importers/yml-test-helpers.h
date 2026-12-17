@@ -3,10 +3,12 @@
 #pragma once
 
 #include <algorithm>
+#include <exception>
 #include <ostream>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <boost/test/unit_test.hpp>
