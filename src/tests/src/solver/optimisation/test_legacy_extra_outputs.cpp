@@ -17,8 +17,8 @@ using Antares::IO::Outputs::SimulationTable;
 using Antares::LinearProblem::Api::FillContext;
 using Antares::Optimization::AddLegacyExtraOutputs;
 using Antares::Optimization::DumpSimulationTableAfterPostProcess;
-using Antares::Optimization::LegacyNameMapper;
 using Antares::Optimization::LegacyBlockOrigin;
+using Antares::Optimization::LegacyNameMapper;
 using Antares::Optimization::LegacyVariableInfo;
 
 namespace
