@@ -23,9 +23,9 @@ namespace
 void checkConstantParameterInput(const SystemModel::Component& component,
                                  const SystemModel::HeuristicInput& input)
 {
-    if (input.source != SystemModel::HeuristicInputSource::Parameter
+    if (input.source != SystemModel::HeuristicInputSource::PARAMETER
         || SystemModel::expectedTimeDependency(input.element)
-             != SystemModel::HeuristicElementTimeDependency::Constant)
+             != SystemModel::HeuristicElementTimeDependency::CONSTANT)
     {
         return;
     }

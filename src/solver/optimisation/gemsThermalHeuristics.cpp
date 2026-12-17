@@ -46,13 +46,13 @@ auto* capturedValues(State& state, HeuristicInputSource source)
     using Values = decltype(&state.solutions);
     switch (source)
     {
-    case HeuristicInputSource::VariableSolution:
+    case HeuristicInputSource::VARIABLE_SOLUTION:
         return &state.solutions;
-    case HeuristicInputSource::VariableLowerBound:
+    case HeuristicInputSource::VARIABLE_LOWER_BOUND:
         return &state.lowerBounds;
-    case HeuristicInputSource::VariableUpperBound:
+    case HeuristicInputSource::VARIABLE_UPPER_BOUND:
         return &state.upperBounds;
-    case HeuristicInputSource::Parameter:
+    case HeuristicInputSource::PARAMETER:
     default:
         return static_cast<Values>(nullptr);
     }
@@ -62,9 +62,9 @@ double readVariable(const LinearProblem::Api::IMipVariable& variable, HeuristicI
 {
     switch (source)
     {
-    case HeuristicInputSource::VariableLowerBound:
+    case HeuristicInputSource::VARIABLE_LOWER_BOUND:
         return variable.getLb();
-    case HeuristicInputSource::VariableUpperBound:
+    case HeuristicInputSource::VARIABLE_UPPER_BOUND:
         return variable.getUb();
     default:
         return variable.solutionValue();
@@ -107,7 +107,7 @@ std::vector<double> inputValues(const GemsHeuristicsState& state,
                                 const HeuristicInput& input,
                                 unsigned year)
 {
-    if (input.source != HeuristicInputSource::Parameter)
+    if (input.source != HeuristicInputSource::PARAMETER)
     {
         return capturedInput(state, component, input);
     }
@@ -141,7 +141,7 @@ double scalarInputValue(const GemsHeuristicsState& state,
                         const HeuristicInput& input,
                         unsigned year)
 {
-    if (input.source != HeuristicInputSource::Parameter)
+    if (input.source != HeuristicInputSource::PARAMETER)
     {
         return capturedInput(state, component, input).front();
     }
@@ -200,7 +200,7 @@ void setOutput(GemsHeuristicsState& state,
                const HeuristicOutput& output,
                std::vector<double> values)
 {
-    if (output.target == HeuristicOutputTarget::VariableLowerBound)
+    if (output.target == HeuristicOutputTarget::VARIABLE_LOWER_BOUND)
     {
         state.boundOverrides.setLowerBounds(component.Id(), output.id, std::move(values));
     }
@@ -235,18 +235,18 @@ void runHeuristic(GemsHeuristicsState& state,
     const int minUpDownDuration = std::max(toDuration(scalar(heuristic.minUpDuration),
                                                       state.nbTimeSteps,
                                                       component,
-                                                      HeuristicElement::MinUpDuration),
+                                                      HeuristicElement::MIN_UP_DURATION),
                                            toDuration(scalar(heuristic.minDownDuration),
                                                       state.nbTimeSteps,
                                                       component,
-                                                      HeuristicElement::MinDownDuration));
+                                                      HeuristicElement::MIN_DOWN_DURATION));
 
     // The legacy guide computes ceil(production / maxPowerPerUnit) as an int
     for (const double power: production)
     {
         checkedCeilToInt(maxPowerPerUnit > ZERO_PMIN ? power / maxPowerPerUnit : power,
                          component,
-                         HeuristicElement::GenerationPower);
+                         HeuristicElement::GENERATION_POWER);
     }
 
     const int nbTimeSteps = static_cast<int>(state.nbTimeSteps);
@@ -293,11 +293,11 @@ void runHeuristic(GemsHeuristicsState& state,
     const int minUpDuration = toDuration(scalar(heuristic.minUpDuration),
                                          state.nbTimeSteps,
                                          component,
-                                         HeuristicElement::MinUpDuration);
+                                         HeuristicElement::MIN_UP_DURATION);
     const int minDownDuration = toDuration(scalar(heuristic.minDownDuration),
                                            state.nbTimeSteps,
                                            component,
-                                           HeuristicElement::MinDownDuration);
+                                           HeuristicElement::MIN_DOWN_DURATION);
 
     std::vector<int> minNumUnits(state.nbTimeSteps);
     std::vector<int> maxNumUnits(state.nbTimeSteps);
@@ -305,10 +305,10 @@ void runHeuristic(GemsHeuristicsState& state,
     {
         minNumUnits[t] = checkedCeilToInt(numUnitsOn[t],
                                           component,
-                                          HeuristicElement::NumUnitsOnOpt);
+                                          HeuristicElement::NUM_UNITS_ON_OPT);
         maxNumUnits[t] = std::max(checkedCeilToInt(numUnitsMax[t],
                                                    component,
-                                                   HeuristicElement::NumUnitsMax),
+                                                   HeuristicElement::NUM_UNITS_MAX),
                                   minNumUnits[t]);
     }
 

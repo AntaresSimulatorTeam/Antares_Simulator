@@ -24,8 +24,8 @@ namespace Antares::ModelerStudy::SystemModel
  */
 enum class HeuristicType
 {
-    Fast,
-    Accurate
+    FAST,
+    ACCURATE
 };
 
 /**
@@ -35,47 +35,47 @@ enum class HeuristicType
 enum class HeuristicElement
 {
     // accurate
-    NumUnitsOnOpt,
-    NumUnitsMax,
-    MinimumNumUnitsOn,
+    NUM_UNITS_ON_OPT,
+    NUM_UNITS_MAX,
+    MINIMUM_NUM_UNITS_ON,
     // fast
-    GenerationPower,
-    ClusterMaxGeneration,
-    MinPowerPerUnit,
-    MaxPowerPerUnit,
-    MinimumGenerationPower,
+    GENERATION_POWER,
+    CLUSTER_MAX_GENERATION,
+    MIN_POWER_PER_UNIT,
+    MAX_POWER_PER_UNIT,
+    MINIMUM_GENERATION_POWER,
     // both
-    MinUpDuration,
-    MinDownDuration
+    MIN_UP_DURATION,
+    MIN_DOWN_DURATION
 };
 
 enum class HeuristicInputSource
 {
-    Parameter,
-    VariableSolution,
-    VariableLowerBound,
-    VariableUpperBound
+    PARAMETER,
+    VARIABLE_SOLUTION,
+    VARIABLE_LOWER_BOUND,
+    VARIABLE_UPPER_BOUND
 };
 
 enum class HeuristicOutputTarget
 {
-    VariableLowerBound,
-    VariableUpperBound
+    VARIABLE_LOWER_BOUND,
+    VARIABLE_UPPER_BOUND
 };
 
 /// Time dependency expected by the heuristic for a given element
 enum class HeuristicElementTimeDependency
 {
-    Constant,
-    TimeDependent,
-    Any
+    CONSTANT,
+    TIME_DEPENDENT,
+    ANY
 };
 
 struct HeuristicInput
 {
     HeuristicElement element;
     std::string id; ///< parameter or variable id in the model
-    HeuristicInputSource source = HeuristicInputSource::Parameter;
+    HeuristicInputSource source = HeuristicInputSource::PARAMETER;
 };
 
 struct HeuristicOutput
@@ -147,40 +147,40 @@ using HeuristicsByModel = std::map<std::string, std::vector<HeuristicDefinition>
 
 [[nodiscard]] inline HeuristicType typeOf(const HeuristicDefinition& heuristic)
 {
-    return std::holds_alternative<FastHeuristic>(heuristic) ? HeuristicType::Fast
-                                                            : HeuristicType::Accurate;
+    return std::holds_alternative<FastHeuristic>(heuristic) ? HeuristicType::FAST
+                                                            : HeuristicType::ACCURATE;
 }
 
 [[nodiscard]] inline std::optional<HeuristicType> heuristicTypeFromString(std::string_view value)
 {
     if (value == "fast")
     {
-        return HeuristicType::Fast;
+        return HeuristicType::FAST;
     }
     if (value == "accurate")
     {
-        return HeuristicType::Accurate;
+        return HeuristicType::ACCURATE;
     }
     return std::nullopt;
 }
 
 [[nodiscard]] constexpr std::string_view toString(HeuristicType type) noexcept
 {
-    return type == HeuristicType::Fast ? "fast" : "accurate";
+    return type == HeuristicType::FAST ? "fast" : "accurate";
 }
 
 /// Name of each heuristic element in optim-config.yml
 inline constexpr std::array<std::pair<HeuristicElement, std::string_view>, 10>
-  heuristicElementNames{{{HeuristicElement::NumUnitsOnOpt, "num_units_on_opt"},
-                         {HeuristicElement::NumUnitsMax, "num_units_max"},
-                         {HeuristicElement::MinimumNumUnitsOn, "minimum_num_units_on"},
-                         {HeuristicElement::GenerationPower, "generation_power"},
-                         {HeuristicElement::ClusterMaxGeneration, "cluster_max_generation"},
-                         {HeuristicElement::MinPowerPerUnit, "min_power_per_unit"},
-                         {HeuristicElement::MaxPowerPerUnit, "max_power_per_unit"},
-                         {HeuristicElement::MinimumGenerationPower, "minimum_generation_power"},
-                         {HeuristicElement::MinUpDuration, "min_up_duration"},
-                         {HeuristicElement::MinDownDuration, "min_down_duration"}}};
+  heuristicElementNames{{{HeuristicElement::NUM_UNITS_ON_OPT, "num_units_on_opt"},
+                         {HeuristicElement::NUM_UNITS_MAX, "num_units_max"},
+                         {HeuristicElement::MINIMUM_NUM_UNITS_ON, "minimum_num_units_on"},
+                         {HeuristicElement::GENERATION_POWER, "generation_power"},
+                         {HeuristicElement::CLUSTER_MAX_GENERATION, "cluster_max_generation"},
+                         {HeuristicElement::MIN_POWER_PER_UNIT, "min_power_per_unit"},
+                         {HeuristicElement::MAX_POWER_PER_UNIT, "max_power_per_unit"},
+                         {HeuristicElement::MINIMUM_GENERATION_POWER, "minimum_generation_power"},
+                         {HeuristicElement::MIN_UP_DURATION, "min_up_duration"},
+                         {HeuristicElement::MIN_DOWN_DURATION, "min_down_duration"}}};
 
 [[nodiscard]] constexpr std::string_view toString(HeuristicElement element) noexcept
 {
@@ -212,26 +212,26 @@ inline constexpr std::array<std::pair<HeuristicElement, std::string_view>, 10>
 [[nodiscard]] inline std::span<const HeuristicElement> mandatoryInputs(HeuristicType type) noexcept
 {
     using enum HeuristicElement;
-    static constexpr std::array accurate = {NumUnitsOnOpt,
-                                            NumUnitsMax,
-                                            MinUpDuration,
-                                            MinDownDuration};
-    static constexpr std::array fast = {GenerationPower,
-                                        ClusterMaxGeneration,
-                                        MinPowerPerUnit,
-                                        MaxPowerPerUnit,
-                                        MinUpDuration,
-                                        MinDownDuration};
-    return type == HeuristicType::Accurate ? std::span<const HeuristicElement>(accurate)
+    static constexpr std::array accurate = {NUM_UNITS_ON_OPT,
+                                            NUM_UNITS_MAX,
+                                            MIN_UP_DURATION,
+                                            MIN_DOWN_DURATION};
+    static constexpr std::array fast = {GENERATION_POWER,
+                                        CLUSTER_MAX_GENERATION,
+                                        MIN_POWER_PER_UNIT,
+                                        MAX_POWER_PER_UNIT,
+                                        MIN_UP_DURATION,
+                                        MIN_DOWN_DURATION};
+    return type == HeuristicType::ACCURATE ? std::span<const HeuristicElement>(accurate)
                                            : std::span<const HeuristicElement>(fast);
 }
 
 /// Mandatory outputs of each heuristic (fixed schema)
 [[nodiscard]] inline std::span<const HeuristicElement> mandatoryOutputs(HeuristicType type) noexcept
 {
-    static constexpr std::array accurate = {HeuristicElement::MinimumNumUnitsOn};
-    static constexpr std::array fast = {HeuristicElement::MinimumGenerationPower};
-    return type == HeuristicType::Accurate ? std::span<const HeuristicElement>(accurate)
+    static constexpr std::array accurate = {HeuristicElement::MINIMUM_NUM_UNITS_ON};
+    static constexpr std::array fast = {HeuristicElement::MINIMUM_GENERATION_POWER};
+    return type == HeuristicType::ACCURATE ? std::span<const HeuristicElement>(accurate)
                                            : std::span<const HeuristicElement>(fast);
 }
 
@@ -240,20 +240,20 @@ inline constexpr std::array<std::pair<HeuristicElement, std::string_view>, 10>
     using enum HeuristicElement;
     switch (element)
     {
-    case MinUpDuration:
-    case MinDownDuration:
-    case MinPowerPerUnit:
-    case MaxPowerPerUnit:
-        return HeuristicElementTimeDependency::Constant;
-    case NumUnitsOnOpt:
-    case GenerationPower:
-    case MinimumNumUnitsOn:
-    case MinimumGenerationPower:
-        return HeuristicElementTimeDependency::TimeDependent;
-    case NumUnitsMax:
-    case ClusterMaxGeneration:
+    case MIN_UP_DURATION:
+    case MIN_DOWN_DURATION:
+    case MIN_POWER_PER_UNIT:
+    case MAX_POWER_PER_UNIT:
+        return HeuristicElementTimeDependency::CONSTANT;
+    case NUM_UNITS_ON_OPT:
+    case GENERATION_POWER:
+    case MINIMUM_NUM_UNITS_ON:
+    case MINIMUM_GENERATION_POWER:
+        return HeuristicElementTimeDependency::TIME_DEPENDENT;
+    case NUM_UNITS_MAX:
+    case CLUSTER_MAX_GENERATION:
     default:
-        return HeuristicElementTimeDependency::Any;
+        return HeuristicElementTimeDependency::ANY;
     }
 }
 

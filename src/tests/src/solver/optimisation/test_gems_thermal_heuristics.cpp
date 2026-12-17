@@ -113,28 +113,28 @@ FastHeuristic fastHeuristic()
 {
     using enum HeuristicElement;
     using enum HeuristicInputSource;
-    return {.generationPower = {GenerationPower, "generation", VariableSolution},
-            .clusterMaxGeneration = {ClusterMaxGeneration, "p_max_cluster", Parameter},
-            .minPowerPerUnit = {MinPowerPerUnit, "p_min_unit", Parameter},
-            .maxPowerPerUnit = {MaxPowerPerUnit, "p_max_unit", Parameter},
-            .minUpDuration = {MinUpDuration, "invested", VariableUpperBound},
-            .minDownDuration = {MinDownDuration, "d_min_down", Parameter},
-            .minimumGenerationPower = {MinimumGenerationPower,
+    return {.generationPower = {GENERATION_POWER, "generation", VARIABLE_SOLUTION},
+            .clusterMaxGeneration = {CLUSTER_MAX_GENERATION, "p_max_cluster", PARAMETER},
+            .minPowerPerUnit = {MIN_POWER_PER_UNIT, "p_min_unit", PARAMETER},
+            .maxPowerPerUnit = {MAX_POWER_PER_UNIT, "p_max_unit", PARAMETER},
+            .minUpDuration = {MIN_UP_DURATION, "invested", VARIABLE_UPPER_BOUND},
+            .minDownDuration = {MIN_DOWN_DURATION, "d_min_down", PARAMETER},
+            .minimumGenerationPower = {MINIMUM_GENERATION_POWER,
                                        "generation",
-                                       HeuristicOutputTarget::VariableLowerBound}};
+                                       HeuristicOutputTarget::VARIABLE_LOWER_BOUND}};
 }
 
 AccurateHeuristic accurateHeuristic()
 {
     using enum HeuristicElement;
     using enum HeuristicInputSource;
-    return {.numUnitsOnOpt = {NumUnitsOnOpt, "nb_units_on", VariableSolution},
-            .numUnitsMax = {NumUnitsMax, "nb_units_on", VariableLowerBound},
-            .minUpDuration = {MinUpDuration, "invested", VariableSolution},
-            .minDownDuration = {MinDownDuration, "d_min_down_scenario", Parameter},
-            .minimumNumUnitsOn = {MinimumNumUnitsOn,
+    return {.numUnitsOnOpt = {NUM_UNITS_ON_OPT, "nb_units_on", VARIABLE_SOLUTION},
+            .numUnitsMax = {NUM_UNITS_MAX, "nb_units_on", VARIABLE_LOWER_BOUND},
+            .minUpDuration = {MIN_UP_DURATION, "invested", VARIABLE_SOLUTION},
+            .minDownDuration = {MIN_DOWN_DURATION, "d_min_down_scenario", PARAMETER},
+            .minimumNumUnitsOn = {MINIMUM_NUM_UNITS_ON,
                                   "nb_units_on",
-                                  HeuristicOutputTarget::VariableUpperBound}};
+                                  HeuristicOutputTarget::VARIABLE_UPPER_BOUND}};
 }
 
 /// Hybrid-like setup: a 4 time step problem holding the GEMS components G and H, solved as a
@@ -366,9 +366,9 @@ BOOST_AUTO_TEST_CASE(missing_first_optimisation_values)
 BOOST_AUTO_TEST_CASE(fast_does_nothing_without_minimum_power)
 {
     auto heuristic = fastHeuristic();
-    heuristic.minPowerPerUnit = {HeuristicElement::MinPowerPerUnit,
+    heuristic.minPowerPerUnit = {HeuristicElement::MIN_POWER_PER_UNIT,
                                  "invested",
-                                 HeuristicInputSource::VariableLowerBound}; // = 0
+                                 HeuristicInputSource::VARIABLE_LOWER_BOUND}; // = 0
     setHeuristics({heuristic, accurateHeuristic()});
 
     solveFirstOptimisation();
@@ -551,13 +551,13 @@ AccurateHeuristic coupledAccurateHeuristic()
 {
     using enum HeuristicElement;
     using enum HeuristicInputSource;
-    return {.numUnitsOnOpt = {NumUnitsOnOpt, "nb_units_on", VariableSolution},
-            .numUnitsMax = {NumUnitsMax, "nb_units_on", VariableUpperBound},
-            .minUpDuration = {MinUpDuration, "d_min", Parameter},
-            .minDownDuration = {MinDownDuration, "d_min", Parameter},
-            .minimumNumUnitsOn = {MinimumNumUnitsOn,
+    return {.numUnitsOnOpt = {NUM_UNITS_ON_OPT, "nb_units_on", VARIABLE_SOLUTION},
+            .numUnitsMax = {NUM_UNITS_MAX, "nb_units_on", VARIABLE_UPPER_BOUND},
+            .minUpDuration = {MIN_UP_DURATION, "d_min", PARAMETER},
+            .minDownDuration = {MIN_DOWN_DURATION, "d_min", PARAMETER},
+            .minimumNumUnitsOn = {MINIMUM_NUM_UNITS_ON,
                                   "nb_units_on",
-                                  HeuristicOutputTarget::VariableLowerBound}};
+                                  HeuristicOutputTarget::VARIABLE_LOWER_BOUND}};
 }
 
 /// One component of the coupled model, solved twice as in a hybrid study: a relaxed first

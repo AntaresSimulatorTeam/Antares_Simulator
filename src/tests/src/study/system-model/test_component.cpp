@@ -744,11 +744,11 @@ BOOST_AUTO_TEST_CASE(integer_strategy_relaxed_and_heuristic)
     auto accurate = component_builder.withId("accurate")
                       .withModel(&model)
                       .withIntegerStrategy({.kind = IntegerStrategyKind::HEURISTIC,
-                                            .heuristic = HeuristicType::Accurate})
+                                            .heuristic = HeuristicType::ACCURATE})
                       .build();
     BOOST_CHECK(accurate.hasRelaxedIntegerVariables());
     BOOST_REQUIRE(accurate.heuristicType().has_value());
-    BOOST_CHECK(accurate.heuristicType().value() == HeuristicType::Accurate);
+    BOOST_CHECK(accurate.heuristicType().value() == HeuristicType::ACCURATE);
 
     // The builder is reset after build(): the strategy must not leak into the next component
     auto exact = component_builder.withId("exact").withModel(&model).build();

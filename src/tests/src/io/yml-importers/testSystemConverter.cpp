@@ -114,7 +114,7 @@ BOOST_FIXTURE_TEST_CASE(integer_strategy_is_converted, LibraryObjects)
     const auto heuristic = getComponent(components, "heuristic_component");
     BOOST_CHECK(heuristic->hasRelaxedIntegerVariables());
     BOOST_REQUIRE(heuristic->heuristicType().has_value());
-    BOOST_CHECK(heuristic->heuristicType().value() == SystemModel::HeuristicType::Accurate);
+    BOOST_CHECK(heuristic->heuristicType().value() == SystemModel::HeuristicType::ACCURATE);
 }
 
 namespace

@@ -236,11 +236,11 @@ SystemModel::HeuristicType convertHeuristicType(const std::string& id,
 {
     if (id == "fast")
     {
-        return SystemModel::HeuristicType::Fast;
+        return SystemModel::HeuristicType::FAST;
     }
     if (id == "accurate")
     {
-        return SystemModel::HeuristicType::Accurate;
+        return SystemModel::HeuristicType::ACCURATE;
     }
     throw Error::InvalidArgumentError(errorPrefix
                                       + "unknown heuristic (expected 'fast' or "
@@ -262,19 +262,19 @@ SystemModel::HeuristicInputSource convertHeuristicInputSource(const std::string&
 {
     if (type == "parameter")
     {
-        return SystemModel::HeuristicInputSource::Parameter;
+        return SystemModel::HeuristicInputSource::PARAMETER;
     }
     if (type == "variable-solution")
     {
-        return SystemModel::HeuristicInputSource::VariableSolution;
+        return SystemModel::HeuristicInputSource::VARIABLE_SOLUTION;
     }
     if (type == "variable-lower-bound")
     {
-        return SystemModel::HeuristicInputSource::VariableLowerBound;
+        return SystemModel::HeuristicInputSource::VARIABLE_LOWER_BOUND;
     }
     if (type == "variable-upper-bound")
     {
-        return SystemModel::HeuristicInputSource::VariableUpperBound;
+        return SystemModel::HeuristicInputSource::VARIABLE_UPPER_BOUND;
     }
     throw Error::InvalidArgumentError(errorPrefix + "unknown heuristic input type '" + type + "'");
 }
@@ -284,11 +284,11 @@ SystemModel::HeuristicOutputTarget convertHeuristicOutputTarget(const std::strin
 {
     if (type == "variable-lower-bound")
     {
-        return SystemModel::HeuristicOutputTarget::VariableLowerBound;
+        return SystemModel::HeuristicOutputTarget::VARIABLE_LOWER_BOUND;
     }
     if (type == "variable-upper-bound")
     {
-        return SystemModel::HeuristicOutputTarget::VariableUpperBound;
+        return SystemModel::HeuristicOutputTarget::VARIABLE_UPPER_BOUND;
     }
     throw Error::InvalidArgumentError(errorPrefix + "unknown heuristic output type '" + type + "'");
 }
@@ -331,7 +331,7 @@ void checkHeuristicElementBinding(const YmlModel::Model& model,
 
     switch (SystemModel::expectedTimeDependency(element))
     {
-    case SystemModel::HeuristicElementTimeDependency::Constant:
+    case SystemModel::HeuristicElementTimeDependency::CONSTANT:
         // Model parameters are time-dependent by default: the value given by each component is
         // checked when the system is loaded (see checkIntegerStrategies)
         if (timeDependent && !isParameter)
@@ -339,13 +339,13 @@ void checkHeuristicElementBinding(const YmlModel::Model& model,
             throw Error::InvalidArgumentError(prefix + "'" + id + "' must not be time-dependent");
         }
         break;
-    case SystemModel::HeuristicElementTimeDependency::TimeDependent:
+    case SystemModel::HeuristicElementTimeDependency::TIME_DEPENDENT:
         if (!timeDependent)
         {
             throw Error::InvalidArgumentError(prefix + "'" + id + "' must be time-dependent");
         }
         break;
-    case SystemModel::HeuristicElementTimeDependency::Any:
+    case SystemModel::HeuristicElementTimeDependency::ANY:
     default:
         break;
     }
@@ -359,8 +359,8 @@ void checkInputBoundIsDefined(const YmlModel::Model& model,
                               const std::string& id,
                               SystemModel::HeuristicInputSource source)
 {
-    const bool isLower = source == SystemModel::HeuristicInputSource::VariableLowerBound;
-    if (!isLower && source != SystemModel::HeuristicInputSource::VariableUpperBound)
+    const bool isLower = source == SystemModel::HeuristicInputSource::VARIABLE_LOWER_BOUND;
+    if (!isLower && source != SystemModel::HeuristicInputSource::VARIABLE_UPPER_BOUND)
     {
         return;
     }
@@ -405,7 +405,7 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
                                      errorPrefix,
                                      element,
                                      ymlInput.id,
-                                     source == SystemModel::HeuristicInputSource::Parameter);
+                                     source == SystemModel::HeuristicInputSource::PARAMETER);
         checkInputBoundIsDefined(model, errorPrefix, element, ymlInput.id, source);
         inputs.try_emplace(element,
                            SystemModel::HeuristicInput{.element = element,
@@ -456,22 +456,22 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
     }
 
     using enum SystemModel::HeuristicElement;
-    if (type == SystemModel::HeuristicType::Fast)
+    if (type == SystemModel::HeuristicType::FAST)
     {
-        return SystemModel::FastHeuristic{.generationPower = inputs.at(GenerationPower),
-                                          .clusterMaxGeneration = inputs.at(ClusterMaxGeneration),
-                                          .minPowerPerUnit = inputs.at(MinPowerPerUnit),
-                                          .maxPowerPerUnit = inputs.at(MaxPowerPerUnit),
-                                          .minUpDuration = inputs.at(MinUpDuration),
-                                          .minDownDuration = inputs.at(MinDownDuration),
+        return SystemModel::FastHeuristic{.generationPower = inputs.at(GENERATION_POWER),
+                                          .clusterMaxGeneration = inputs.at(CLUSTER_MAX_GENERATION),
+                                          .minPowerPerUnit = inputs.at(MIN_POWER_PER_UNIT),
+                                          .maxPowerPerUnit = inputs.at(MAX_POWER_PER_UNIT),
+                                          .minUpDuration = inputs.at(MIN_UP_DURATION),
+                                          .minDownDuration = inputs.at(MIN_DOWN_DURATION),
                                           .minimumGenerationPower = outputs.at(
-                                            MinimumGenerationPower)};
+                                            MINIMUM_GENERATION_POWER)};
     }
-    return SystemModel::AccurateHeuristic{.numUnitsOnOpt = inputs.at(NumUnitsOnOpt),
-                                          .numUnitsMax = inputs.at(NumUnitsMax),
-                                          .minUpDuration = inputs.at(MinUpDuration),
-                                          .minDownDuration = inputs.at(MinDownDuration),
-                                          .minimumNumUnitsOn = outputs.at(MinimumNumUnitsOn)};
+    return SystemModel::AccurateHeuristic{.numUnitsOnOpt = inputs.at(NUM_UNITS_ON_OPT),
+                                          .numUnitsMax = inputs.at(NUM_UNITS_MAX),
+                                          .minUpDuration = inputs.at(MIN_UP_DURATION),
+                                          .minDownDuration = inputs.at(MIN_DOWN_DURATION),
+                                          .minimumNumUnitsOn = outputs.at(MINIMUM_NUM_UNITS_ON)};
 }
 
 /// Converts the heuristics of optim-config.yml and checks them against the models they refer to
