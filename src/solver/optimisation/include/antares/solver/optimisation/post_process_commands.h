@@ -28,13 +28,11 @@ public:
     RemixHydroPostProcessCmd(PROBLEME_HEBDO* problemeHebdo,
                              AreaList& areas,
                              const Parameters& params,
-                             unsigned int numSpace,
                              IResultWriter& resultWriter);
     void execute(const optRuntimeData& opt_runtime_data) override;
 
 private:
     const AreaList& area_list_;
-    unsigned int numSpace_ = 0;
     const Parameters& params_;
     IResultWriter& resultWriter_;
 };
