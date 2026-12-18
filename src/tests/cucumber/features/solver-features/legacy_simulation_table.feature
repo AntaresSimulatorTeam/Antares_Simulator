@@ -26,6 +26,36 @@ Feature: Legacy variables in simulation table
       | 0     | area      | unsupplied_energy | 33       | 0        | 52    |
 
   @short
+  Scenario: Must-run thermal clusters are exported in the simulation table
+    Given the solver study path is "Antares_Simulator_Tests_NR/short-tests/003 Thermal fleet - Must-run"
+    When I run antares simulator with --output=all
+    Then the simulation succeeds
+    And system-for-views component "area_thermal_non-dispatchable_semi_base" uses model "antares_legacy_models.thermal_must_run"
+    And system-for-views component "area_thermal_semi_base" uses model "antares_legacy_models.thermal"
+    And the modeler outputs from stage "optim-nb-2" contain the following entries with relative tolerance 1e-4
+      | block | component                               | output              | timestep | scenario | value   |
+      | 0     | area_thermal_non-dispatchable_semi_base | generation_power    | 33       | 0        | 300     |
+      | 0     | area_thermal_non-dispatchable_semi_base | minus_generation    | 33       | 0        | -300    |
+      | 0     | area_thermal_non-dispatchable_semi_base | balance_port.flow   | 33       | 0        | 300     |
+      | 0     | area_thermal_non-dispatchable_semi_base | prop_cost           | 33       | 0        | 15000   |
+      | 0     | area_thermal_non-dispatchable_semi_base | actual_num_units_on | 33       | 0        | 1       |
+      | 0     | area_thermal_non-dispatchable_semi_base | non_prop_cost       | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | profit              | 33       | 0        | 2985000 |
+      | 0     | area_thermal_non-dispatchable_semi_base | co2_emissions       | 33       | 0        | 180     |
+      | 0     | area_thermal_non-dispatchable_semi_base | nh3_emissions       | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | so2_emissions       | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | nox_emissions       | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | pm2_5_emissions     | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | pm5_emissions       | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | pm10_emissions      | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | nmvoc_emissions     | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | op1_emissions       | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | op2_emissions       | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | op3_emissions       | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | op4_emissions       | 33       | 0        | 0       |
+      | 0     | area_thermal_non-dispatchable_semi_base | op5_emissions       | 33       | 0        | 0       |
+
+  @short
   Scenario: Extra outputs prop_cost and imbalance_cost are derived from the legacy solution
     # Same study, same shortfall hour (absolute hour 33, block 0). With 52 MW
     # of unsupplied energy every thermal cluster is at its maximum, so:
