@@ -157,6 +157,10 @@ SheddingPolicy StringToSheddingPolicy(const std::string& text)
     {
         return shpShavePeaks;
     }
+    if (s == "smooth unsupplied energy")
+    {
+        return shpSmoothUnsuppliedEnergy;
+    }
 
     return shpUnknown;
 }
@@ -397,7 +401,10 @@ namespace Enum
 template<>
 const std::initializer_list<std::string>& getNames<SheddingPolicy>()
 {
-    static const std::initializer_list<std::string> il = {"none", "shave peaks", "unknown"};
+    static const std::initializer_list<std::string> il = {"none",
+                                                          "shave peaks",
+                                                          "smooth unsupplied energy",
+                                                          "unknown"};
     return il;
 }
 
