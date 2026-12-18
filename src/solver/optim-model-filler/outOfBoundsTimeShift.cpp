@@ -90,6 +90,11 @@ bool checkUncached(const Expressions::Nodes::Node* node,
     if (const auto* portFieldSumNode = dynamic_cast<const Expressions::Nodes::PortFieldSumNode*>(
           node))
     {
+        // The fallback operand is only evaluated when the port is not connected
+        if (!evalVisitor.component().isPortConnected(portFieldSumNode->getPortName()))
+        {
+            return check(portFieldSumNode->noConnectionExpr(), timeStep, ctx, evalVisitor, memo);
+        }
         const auto& connectionEnds = evalVisitor.component().componentConnectionsViaPort(
           portFieldSumNode->getPortName());
         const bool peerOutOfBounds = std::ranges::any_of(
@@ -102,10 +107,8 @@ bool checkUncached(const Expressions::Nodes::Node* node,
                                                                 portFieldSumNode->getFieldName());
               return check(peerExpression, timeStep, ctx, peerVisitor, memo);
           });
-        if (peerOutOfBounds)
-        {
-            return true;
-        }
+        // The generic operand loop below would also visit the (unused) fallback
+        return peerOutOfBounds;
     }
 
     if (const auto* timeSumNode = dynamic_cast<const Expressions::Nodes::TimeSumNode*>(node))
