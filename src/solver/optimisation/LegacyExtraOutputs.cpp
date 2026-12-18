@@ -105,6 +105,7 @@ public:
     void thermalOutputs(uint32_t pays, int index, int pdt);
     void shortTermStorageOutputs(uint32_t pays, int pdt);
     void inputGenerationOutputs(uint32_t pays, int pdt) const;
+    void mustRunThermalOutputs(uint32_t pays, int pdt) const;
     void weeklyHydroOutputs(uint32_t pays);
     void emitReserveHydroParticipations(uint32_t pays,
                                         int pdt,
@@ -543,6 +544,37 @@ void LegacyExtraOutputEmitter::inputGenerationOutputs(uint32_t pays, int pdt) co
     }
 }
 
+void LegacyExtraOutputEmitter::mustRunThermalOutputs(uint32_t pays, int pdt) const
+{
+    if (pays >= problemeHebdo_.MustRunThermalOfArea.size())
+    {
+        return;
+    }
+    for (const auto& entry: problemeHebdo_.MustRunThermalOfArea[pays])
+    {
+        const auto hour = fillContext_.getGlobalFirstTimeStep() - problemeHebdo_.HeureDansLAnnee
+                          + pdt - fillContext_.getLocalFirstTimeStep();
+        const double generation = entry.generation[hour];
+        emit("generation_power", entry.componentName, pdt, generation);
+        emit("minus_generation", entry.componentName, pdt, -generation);
+        emit("balance_port.flow", entry.componentName, pdt, generation);
+        emit("prop_cost", entry.componentName, pdt, generation * entry.operatingCost[hour]);
+        emit("actual_num_units_on", entry.componentName, pdt, entry.unitsOn[hour]);
+        emit("non_prop_cost", entry.componentName, pdt, entry.nonPropCost[hour]);
+        emit("profit",
+             entry.componentName,
+             pdt,
+             generation * (areaPrice(pays, pdt) - entry.marginalCost[hour]));
+        for (std::size_t pollutant = 0; pollutant < emissionOutputNames.size(); ++pollutant)
+        {
+            emit(emissionOutputNames[pollutant],
+                 entry.componentName,
+                 pdt,
+                 generation * entry.emissionFactors[pollutant]);
+        }
+    }
+}
+
 void LegacyExtraOutputEmitter::weeklyHydroOutputs(uint32_t pays)
 {
     if (!problemeHebdo_.CaracteristiquesHydrauliques[pays].AccurateWaterValue)
@@ -695,6 +727,7 @@ void AddLegacyExtraOutputs(SimulationTable& simulationTable,
             emitter.areaOutputs(pays, pdt);
             emitter.shortTermStorageOutputs(pays, pdt);
             emitter.inputGenerationOutputs(pays, pdt);
+            emitter.mustRunThermalOutputs(pays, pdt);
             emitter.reserveOutputs(pays, pdt);
 
             const PALIERS_THERMIQUES& paliers = problemeHebdo.PaliersThermiquesDuPays[pays];
