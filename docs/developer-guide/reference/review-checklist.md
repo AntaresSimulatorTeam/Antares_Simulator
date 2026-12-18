@@ -19,7 +19,6 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 - A check another layer already does (stage selection owned by `OptimisationsSimulationTable`):
   the copies will drift; remove it.
 - New helper that duplicates an existing one: grep before accepting it.
-- Comments longer than the code they justify: the design is probably too heavy.
 
 ## Correctness (HIGH)
 
@@ -76,6 +75,7 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 - Delete dangerous default constructors (a `ThreadPool` with no threads).
 - Scope: no unrelated changes, renames or formatting; split refactors from features (#3483).
 - Abstractions, flags or parameters without a current caller: remove.
+- Comments longer than the code they justify: the design is probably too heavy.
 
 ## C++ idioms
 
