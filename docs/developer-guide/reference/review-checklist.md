@@ -49,7 +49,10 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 
 - Index by `area->index` with a `std::vector`, not `std::map<AreaName, …>` (#4006).
 - One lookup: `if (auto it = m.find(k); it != m.end())`, not `contains` + `at` (#4005).
-- Hoist work out of per-hour or per-`add` loops; cache column handles (#3687).
+- Don't repeat a lookup or computation on every iteration or call when its result does not
+  change. Resolve it once and keep the result: `SimulationTable` finds its columns by name once,
+  in the constructor, and `addEntry()` uses the stored handles instead of searching by name for
+  every row (#3687).
 - Compute only when the feature is enabled; better, don't register the constraint group (#2575).
 - No accidental copies: `for (auto x : c)`, `YAML::Node n = other["k"]` (#3792).
 - No iteration over a temporary empty map built by a ternary (#3719).
