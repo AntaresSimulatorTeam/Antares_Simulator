@@ -31,7 +31,6 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 - Enumerate enum values explicitly (`mode == A || mode == B`, not `mode != C`) (#3999).
 - Combined boolean conditions: write the truth table (#3996). Symmetric features (up/down,
   store/release) get symmetric conditions (#2684).
-- Time-dependent expressions: right time step (not always `0`); handle a constant, not a vector (#3947).
 - Removing a call/check or swapping a library function (`Yuni::trim` vs `boost::trim`) changes
   behaviour: justify it (#3498).
 - Output stability: don't silently stop writing or rename an output file (#3858).
