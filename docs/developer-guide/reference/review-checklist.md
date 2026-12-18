@@ -22,7 +22,8 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 
 ## Correctness (HIGH)
 
-- Unsigned subtraction without a guard wraps (`timeIndex - weekFirstTimeStep`) (#3739).
+- Unsigned subtraction without a guard wraps: check `a >= b` first, as
+  `LegacyExtraOutputs.cpp` does for `timeIndex - getGlobalFirstTimeStep()` (#3739).
 - Sentinel indices (`-1` when a feature is off, e.g. `LayerStorage`) are not valid indices (#3799).
 - No dereferencing `begin()` or calling `front()` without establishing non-emptiness; no `.value()` without establishing engagement; check nullable `timeSumNode->from()` (#3719).
 - Bounds stay consistent: clamp so `Xmax >= Xmin` (#3853).
