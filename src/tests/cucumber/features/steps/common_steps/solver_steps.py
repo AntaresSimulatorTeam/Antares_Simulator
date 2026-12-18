@@ -61,6 +61,20 @@ def set_unit_commitment_mode(context, mode):
                                     file_nick_name="general")
 
 
+@given('the horizon is "{horizon}"')
+def set_horizon(context, horizon):
+    """Set `horizon` in generaldata.ini. Use it on a *copy* of a study."""
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("horizon", horizon, "general")
+
+
+@given('the first month of the year is "{month}"')
+def set_first_month_in_year(context, month):
+    """Set `first-month-in-year` in generaldata.ini. Use it on a *copy* of a study."""
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("first-month-in-year", month, "general")
+
+
 @given('the simulation runs one week from day {start:d}')
 def set_simulation_week(context, start):
     """Set simulation.start / simulation.end in generaldata.ini. Use it on a *copy* of a study."""

@@ -20,6 +20,7 @@ IniFile validINI()
     std::stringstream s;
     s << R"([general]
             mode = Economy
+            horizon = 2029-2030
             nbyears = 5
             simulation.start = 1
             simulation.end = 365
@@ -204,6 +205,7 @@ BOOST_FIXTURE_TEST_CASE(loadValid, Fixture)
     p.fixBadValues();
 
     BOOST_CHECK_EQUAL(p.nbYears, 5);
+    BOOST_CHECK_EQUAL(p.horizon, "2029-2030");
     BOOST_CHECK_EQUAL(p.seed[seedTsGenThermal], 5489);
     BOOST_CHECK_EQUAL(p.include.reserve.dayAhead, true);
     BOOST_CHECK_EQUAL(p.shedding.policy, shpAccurateShavePeaks);
