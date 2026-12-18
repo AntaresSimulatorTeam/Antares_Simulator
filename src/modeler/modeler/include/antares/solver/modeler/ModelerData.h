@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <map>
 #include <string>
 #include <utility>
@@ -37,6 +38,13 @@ struct ModelerData
     LinearProblem::BendersDecomposition bendersDecomposition;
     std::map<std::string, std::vector<ComponentProperty>> componentProperties;
 };
+
+[[nodiscard]] inline bool hasHeuristicComponents(const ModelerData& data)
+{
+    return data.system
+           && std::ranges::any_of(data.system->Components(),
+                                  [](const auto& c) { return c.heuristicType().has_value(); });
+}
 
 // Operator for printing ResolutionMode in logs and tests
 inline std::ostream& operator<<(std::ostream& os, ResolutionMode mode)

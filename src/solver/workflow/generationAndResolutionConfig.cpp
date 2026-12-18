@@ -5,6 +5,7 @@
 
 #include <antares/solver/modeler/ModelerData.h>
 #include <antares/solver/optimisation/MipDetection.h>
+#include <antares/solver/optimisation/gemsThermalHeuristics.h>
 #include <antares/study/system-model/component.h>
 #include <antares/study/system-model/model.h>
 #include <antares/study/system-model/optimConfig.h>
@@ -59,6 +60,7 @@ static void applyModelerConfig(GenerationAndResolutionConfig& config,
     config.resolutionMode = resMode;
     config.master = determineMasterSolverType(resMode, modelerData);
     config.subproblems = determineSubproblemSolverType(ucMode, modelerData);
+    config.useGemsThermalHeuristics = hasHeuristicComponents(*modelerData);
 }
 
 GenerationAndResolutionConfig getWorkflow(const Data::Study& study)
@@ -71,6 +73,14 @@ GenerationAndResolutionConfig getWorkflow(const Data::Study& study)
     if (auto* modelerData = study.getModelerData(); modelerData)
     {
         applyModelerConfig(config, modelerData, ucMode);
+    }
+
+    // The expansion mode runs a single optimisation: the heuristics, run between two
+    // optimisations, would be silently skipped
+    if (config.useGemsThermalHeuristics && study.parameters.mode == Data::SimulationMode::Expansion)
+    {
+        throw GemsHeuristicError("GEMS integer strategy 'heuristic' is not supported in "
+                                 "expansion mode");
     }
     return config;
 }

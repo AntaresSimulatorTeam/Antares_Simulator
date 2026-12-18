@@ -367,6 +367,19 @@ ComponentBuilder& ComponentBuilder::withModel(const Model* model)
 }
 
 /**
+ * \brief Sets the integer strategy of the component.
+ *
+ * \param id The integer strategy: exact, relaxed or heuristic.
+ * \param heuristicId The heuristic (fast or accurate), only when id is heuristic.
+ * \return Reference to the ComponentBuilder object.
+ */
+ComponentBuilder& ComponentBuilder::withIntegerStrategy(IntegerStrategy integerStrategy)
+{
+    data_.integer_strategy = integerStrategy;
+    return *this;
+}
+
+/**
  * \brief Sets the parameter values of the component. The parameters included should be all of the
  * model's parameters.
  *

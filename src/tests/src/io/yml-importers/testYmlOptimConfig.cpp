@@ -9,6 +9,7 @@
 #include <boost/test/unit_test.hpp>
 
 #include <antares/io/inputs/InputError.h>
+#include "antares/io/inputs/yml-optim-config/decoders.h"
 #include "antares/io/inputs/yml-optim-config/parser.h"
 using namespace Antares::IO::Inputs::YmlOptimConfig;
 using namespace std::string_literals;
@@ -556,6 +557,189 @@ models:
 
     Parser parser;
     BOOST_CHECK_THROW(parser.parse(yaml_content), std::runtime_error);
+}
+
+BOOST_AUTO_TEST_CASE(parse_model_heuristics)
+{
+    std::string yaml_content = R"(
+models:
+  - id: antares_legacy_models.thermal
+    heuristics:
+      - id: accurate
+        inputs:
+          - heuristic-element: min_up_duration
+            value: d_min_up
+          - heuristic-element: min_down_duration
+            id: d_min_down
+            type: parameter
+          - heuristic-element: num_units_max
+            value: nb_units_max
+          - heuristic-element: num_units_on_opt
+            value: nb_units_on
+            type: variable-solution
+        outputs:
+          - heuristic-element: minimum_num_units_on
+            id: nb_units_on
+            type: variable-lower-bound
+      - id: fast
+        inputs:
+          - heuristic-element: generation_power
+            value: generation
+            type: variable-solution
+        outputs:
+          - heuristic-element: minimum_generation_power
+            id: generation
+            type: variable-upper-bound
+)";
+
+    Parser parser;
+    OptimConfig config = parser.parse(yaml_content);
+
+    BOOST_REQUIRE_EQUAL(config.models.size(), 1);
+    const auto& heuristics = config.models[0].heuristics;
+    BOOST_REQUIRE_EQUAL(heuristics.size(), 2);
+
+    BOOST_CHECK_EQUAL(heuristics[0].id, "accurate");
+    BOOST_REQUIRE_EQUAL(heuristics[0].inputs.size(), 4);
+    BOOST_CHECK_EQUAL(heuristics[0].inputs[0].heuristic_element, "min_up_duration");
+    BOOST_CHECK_EQUAL(heuristics[0].inputs[0].id, "d_min_up");
+    // The default input type
+    BOOST_CHECK_EQUAL(heuristics[0].inputs[0].type, "parameter");
+    BOOST_CHECK_EQUAL(heuristics[0].inputs[1].id, "d_min_down");
+    BOOST_CHECK_EQUAL(heuristics[0].inputs[3].heuristic_element, "num_units_on_opt");
+    BOOST_CHECK_EQUAL(heuristics[0].inputs[3].type, "variable-solution");
+    BOOST_REQUIRE_EQUAL(heuristics[0].outputs.size(), 1);
+    BOOST_CHECK_EQUAL(heuristics[0].outputs[0].heuristic_element, "minimum_num_units_on");
+    BOOST_CHECK_EQUAL(heuristics[0].outputs[0].id, "nb_units_on");
+    BOOST_CHECK_EQUAL(heuristics[0].outputs[0].type, "variable-lower-bound");
+
+    BOOST_CHECK_EQUAL(heuristics[1].id, "fast");
+    BOOST_CHECK_EQUAL(heuristics[1].outputs[0].type, "variable-upper-bound");
+
+    // No model-decomposition: nothing else is defined
+    BOOST_CHECK(config.models[0].variables.empty());
+    BOOST_CHECK(config.models[0].constraints.empty());
+}
+
+BOOST_AUTO_TEST_CASE(parse_model_with_heuristics_and_model_decomposition)
+{
+    std::string yaml_content = R"(
+models:
+  - id: lib.model
+    model-decomposition:
+      variables:
+        - id: var1
+          location: subproblems
+    heuristics:
+      - id: fast
+)";
+
+    Parser parser;
+    OptimConfig config = parser.parse(yaml_content);
+    BOOST_REQUIRE_EQUAL(config.models.size(), 1);
+    BOOST_CHECK_EQUAL(config.models[0].variables.size(), 1);
+    BOOST_CHECK_EQUAL(config.models[0].heuristics.size(), 1);
+}
+
+BOOST_AUTO_TEST_CASE(parse_heuristic_errors)
+{
+    // The values (heuristic, elements, types) are checked when the libraries are loaded (see
+    // test-load-heuristics.cpp)
+    Parser parser;
+    // Input without id
+    BOOST_CHECK_THROW(parser.parse(R"(
+models:
+  - id: lib.model
+    heuristics:
+      - id: fast
+        inputs:
+          - heuristic-element: generation_power
+)"),
+                      std::runtime_error);
+}
+
+BOOST_AUTO_TEST_CASE(heuristic_input_bindings_are_checked)
+{
+    const auto checkRejected = [](const std::string& input, const std::string& expectedMessage)
+    {
+        Parser parser;
+        BOOST_CHECK_EXCEPTION(parser.parse(R"(
+models:
+  - id: lib.model
+    heuristics:
+      - id: fast
+        inputs:
+          - heuristic-element: generation_power
+)" + input),
+                              Antares::IO::Inputs::InputError,
+                              containsMessage("Heuristic input 'generation_power': "
+                                              + expectedMessage));
+    };
+    const std::string oneOf = "specify exactly one of 'id' and 'value'";
+    checkRejected("", oneOf);
+    checkRejected("            id: generation\n            value: generation\n", oneOf);
+    checkRejected("            id:\n            value: generation\n", oneOf);
+    checkRejected("            id:\n", "'id' must be a non-null scalar");
+    checkRejected("            value: [generation]\n", "'value' must be a non-null scalar");
+    checkRejected("            id: generation\n            type:\n",
+                  "'type' must be a non-null scalar");
+    checkRejected("            id: generation\n            type: {a: b}\n",
+                  "'type' must be a non-null scalar");
+}
+
+BOOST_AUTO_TEST_CASE(heuristics_written_as_a_mapping_is_rejected)
+{
+    const auto yaml_content = R"(
+models:
+  - id: lib.model
+    heuristics:
+      id: fast
+      inputs: []
+      outputs: []
+)"s;
+    Parser parser;
+    BOOST_CHECK_EXCEPTION(parser.parse(yaml_content),
+                          Antares::IO::Inputs::InputError,
+                          containsMessage("expected a YAML sequence"));
+}
+
+BOOST_AUTO_TEST_CASE(null_heuristics_alone_is_rejected)
+{
+    const auto yaml_content = R"(
+models:
+  - id: lib.model
+    heuristics:
+)"s;
+    Parser parser;
+    BOOST_CHECK_EXCEPTION(parser.parse(yaml_content),
+                          Antares::IO::Inputs::InputError,
+                          containsMessage("Missing field: model-decomposition (or heuristics)"));
+}
+
+BOOST_AUTO_TEST_CASE(model_decoder_requires_a_section)
+{
+    // The parser reports it first: the decoder checks it for direct uses
+    BOOST_CHECK_EXCEPTION(YAML::Load("id: lib.model\nheuristics:\n").as<Model>(),
+                          Antares::IO::Inputs::InputError,
+                          containsMessage("Missing field: model-decomposition (or heuristics)"));
+}
+
+BOOST_AUTO_TEST_CASE(null_heuristics_with_model_decomposition_is_an_empty_list)
+{
+    const auto yaml_content = R"(
+models:
+  - id: lib.model
+    model-decomposition:
+      variables:
+        - id: var1
+          location: subproblems
+    heuristics:
+)"s;
+    Parser parser;
+    const OptimConfig config = parser.parse(yaml_content);
+    BOOST_REQUIRE_EQUAL(config.models.size(), 1);
+    BOOST_CHECK_EQUAL(config.models[0].variables.size(), 1);
+    BOOST_CHECK(config.models[0].heuristics.empty());
 }
 
 BOOST_AUTO_TEST_CASE(misspelled_model_field_is_rejected)

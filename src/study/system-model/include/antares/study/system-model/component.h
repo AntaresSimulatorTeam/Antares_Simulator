@@ -10,6 +10,7 @@
 #include <antares/expressions/nodes/PortFieldNode.h>
 #include <antares/study/system-model-base/variabilityType.h>
 #include "antares/study/system-model/connection.h"
+#include "antares/study/system-model/heuristic.h"
 
 #include "model.h"
 
@@ -25,6 +26,27 @@ struct ParameterTypeAndValue
 };
 
 /**
+ * How the integer variables of a component are handled (system.yml, field "integer-strategy"):
+ * - EXACT: the model is used as is (integer variables stay integer)
+ * - RELAXED: integer variables are linearly relaxed
+ * - HEURISTIC: integer variables are linearly relaxed, and a heuristic (fast or accurate) adjusts
+ *   the bounds of some variables between two optimisations
+ */
+enum class IntegerStrategyKind
+{
+    EXACT,
+    RELAXED,
+    HEURISTIC
+};
+
+struct IntegerStrategy
+{
+    IntegerStrategyKind kind = IntegerStrategyKind::EXACT;
+    /// The heuristic applied, used only when kind is HEURISTIC
+    std::optional<HeuristicType> heuristic;
+};
+
+/**
  * Defines the attributes of the Component class
  * Made into a struct to avoid duplication in ComponentBuilder
  */
@@ -35,6 +57,7 @@ public:
     const Model* model = nullptr;
     std::map<std::string, ParameterTypeAndValue> parameter_values;
     std::string scenario_group_id;
+    IntegerStrategy integer_strategy;
 
     void reset()
     {
@@ -42,6 +65,7 @@ public:
         model = nullptr;
         parameter_values.clear();
         scenario_group_id.clear();
+        integer_strategy = {};
     }
 };
 
@@ -74,6 +98,29 @@ public:
     const Model* getModel() const
     {
         return data_.model;
+    }
+
+    [[nodiscard]] bool hasRelaxedIntegerVariables() const
+    {
+        return data_.integer_strategy.kind != IntegerStrategyKind::EXACT;
+    }
+
+    /// The heuristic applied to the component, if its integer strategy is "heuristic"
+    [[nodiscard]] std::optional<HeuristicType> heuristicType() const
+    {
+        if (data_.integer_strategy.kind != IntegerStrategyKind::HEURISTIC)
+        {
+            return std::nullopt;
+        }
+        return data_.integer_strategy.heuristic;
+    }
+
+    /// The heuristic applied to the component, nullptr if its integer strategy is not "heuristic"
+    /// or if the heuristic is not declared for its model
+    [[nodiscard]] const HeuristicDefinition* heuristic() const
+    {
+        const auto type = heuristicType();
+        return type ? data_.model->heuristic(*type) : nullptr;
     }
 
     const std::map<std::string, ParameterTypeAndValue>& getParameterValues() const
@@ -147,6 +194,7 @@ class ComponentBuilder final
 public:
     ComponentBuilder& withId(std::string_view id);
     ComponentBuilder& withModel(const Model* model);
+    ComponentBuilder& withIntegerStrategy(IntegerStrategy integerStrategy);
     ComponentBuilder& withParameterValues(
       std::map<std::string, ParameterTypeAndValue> parameter_values);
     ComponentBuilder& withScenarioGroupId(const std::string& scenario_group_id);

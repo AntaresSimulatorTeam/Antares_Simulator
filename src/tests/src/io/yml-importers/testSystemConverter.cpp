@@ -84,6 +84,86 @@ BOOST_FIXTURE_TEST_CASE(full_model_system, LibraryObjects)
     BOOST_CHECK_EQUAL(std::stod(getComponent(components, "N")->getParameterValue("cost")), 30);
 }
 
+BOOST_FIXTURE_TEST_CASE(integer_strategy_is_converted, LibraryObjects)
+{
+    const auto system = R"(
+        system:
+            id: base_system
+            components:
+                - id: exact_component
+                  model: std.node
+                  parameters:
+                    - id: cost
+                      value: 30
+                - id: heuristic_component
+                  model: std.node
+                  integer-strategy:
+                    id: heuristic
+                    heuristic-id: accurate
+                  parameters:
+                    - id: cost
+                      value: 30
+    )"s;
+
+    auto systemModel = SystemConverter::convert(parser.parse(system, ""), libraries);
+
+    const auto& components = systemModel.Components();
+    const auto exact = getComponent(components, "exact_component");
+    BOOST_CHECK(!exact->hasRelaxedIntegerVariables());
+    BOOST_CHECK(!exact->heuristicType().has_value());
+    const auto heuristic = getComponent(components, "heuristic_component");
+    BOOST_CHECK(heuristic->hasRelaxedIntegerVariables());
+    BOOST_REQUIRE(heuristic->heuristicType().has_value());
+    BOOST_CHECK(heuristic->heuristicType().value() == SystemModel::HeuristicType::ACCURATE);
+}
+
+namespace
+{
+/// System with one component, whose integer-strategy is given
+std::string systemWithIntegerStrategy(const std::string& integerStrategy)
+{
+    return R"(
+        system:
+            id: base_system
+            components:
+                - id: c
+                  model: std.node
+                  integer-strategy:
+)" + integerStrategy
+           + R"(
+                  parameters:
+                    - id: cost
+                      value: 30
+    )";
+}
+} // namespace
+
+BOOST_FIXTURE_TEST_CASE(invalid_integer_strategies, LibraryObjects)
+{
+    const auto checkConversionFails =
+      [this](const std::string& integerStrategy, const std::string& expectedMessage)
+    {
+        BOOST_CHECK_EXCEPTION(
+          SystemConverter::convert(parser.parse(systemWithIntegerStrategy(integerStrategy), ""),
+                                   libraries),
+          std::exception,
+          containsMessage(expectedMessage));
+    };
+    checkConversionFails("                    id: integer",
+                         "Component 'c': invalid integer strategy 'integer'. Expected 'exact', "
+                         "'relaxed' or 'heuristic'");
+    checkConversionFails("                    id: heuristic",
+                         "Component 'c': 'heuristic-id' is mandatory when integer strategy is "
+                         "'heuristic'");
+    checkConversionFails(
+      "                    id: heuristic\n                    heuristic-id: slow",
+      "Component 'c': invalid heuristic-id 'slow'. Expected 'fast' or "
+      "'accurate'");
+    checkConversionFails("                    id: exact\n                    heuristic-id: fast",
+                         "Component 'c': 'heuristic-id' must not be specified when integer "
+                         "strategy is 'exact'");
+}
+
 BOOST_FIXTURE_TEST_CASE(bad_param_name_in_component, LibraryObjects)
 {
     const auto system = R"(

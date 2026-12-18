@@ -1,7 +1,9 @@
 // Copyright 2007-2026, RTE (https://www.rte-france.com)
 // SPDX-License-Identifier: MPL-2.0
 
+#include <algorithm>
 #include <fmt/format.h>
+#include <map>
 #include <string>
 #include <yaml-cpp/yaml.h>
 
@@ -19,6 +21,7 @@
 
 using namespace Antares::ModelerStudy;
 using namespace Antares::IO::Inputs;
+using namespace Antares::IO::Inputs::YmlOptimConfig;
 namespace fs = std::filesystem;
 
 namespace Antares::Solver::LoadFiles
@@ -54,14 +57,16 @@ YmlModel::Library loadSingleLibrary(const fs::path& filePath)
     }
 }
 
-std::vector<SystemModel::Library> convertIntoSystemLibs(const std::vector<YmlModel::Library>& libs)
+std::vector<SystemModel::Library> convertIntoSystemLibs(
+  const std::vector<YmlModel::Library>& libs,
+  const SystemModel::HeuristicsByModel& heuristicsByModel)
 {
     std::vector<SystemModel::Library> libraries;
     for (const auto& lib: libs)
     {
         try
         {
-            libraries.push_back(ModelConverter::convert(lib));
+            libraries.push_back(ModelConverter::convert(lib, heuristicsByModel));
         }
         catch (const std::runtime_error& e)
         {
@@ -99,15 +104,21 @@ std::vector<YmlModel::Library> loadLibrariesFromYaml(const fs::path& studyPath)
     return yml_libs;
 }
 
+/// Splits a model id of optim-config.yml at its first '.', as the model ids of system.yml
 std::pair<std::string, std::string> splitModelId(const std::string& modelId)
 {
-    std::vector<std::string> result;
-    boost::split(result, modelId, boost::is_any_of("."));
-    return {result[0], result[1]}; // We assume the format is always libraryId.modelId
+    const auto pos = modelId.find('.');
+    if (pos == std::string::npos || pos == 0 || pos + 1 == modelId.size())
+    {
+        throw Error::InvalidArgumentError("Invalid model id '" + modelId
+                                          + "' in optim-config.yml: expected libraryId.modelId");
+    }
+    return {modelId.substr(0, pos), modelId.substr(pos + 1)};
 }
 
-YmlModel::Model& fetchModelInLibrairies(const Model& optimConfigModel,
-                                        std::vector<YmlModel::Library>& ymlLibs)
+/// The YAML model a model of optim-config.yml refers to (the libraries may be const or not)
+template<class Libraries>
+auto& fetchModelInLibrairies(const Model& optimConfigModel, Libraries& ymlLibs)
 {
     const auto [libId, modelId] = splitModelId(optimConfigModel.id);
 
@@ -218,6 +229,284 @@ Solver::ScenarioScope convertScenarioScope(const OptimConfig& ymlOptimConfig)
 }
 } // namespace
 
+namespace
+{
+SystemModel::HeuristicType convertHeuristicType(const std::string& id,
+                                                const std::string& errorPrefix)
+{
+    if (id == "fast")
+    {
+        return SystemModel::HeuristicType::FAST;
+    }
+    if (id == "accurate")
+    {
+        return SystemModel::HeuristicType::ACCURATE;
+    }
+    throw Error::InvalidArgumentError(errorPrefix
+                                      + "unknown heuristic (expected 'fast' or "
+                                        "'accurate')");
+}
+
+SystemModel::HeuristicElement convertHeuristicElement(const std::string& name,
+                                                      const std::string& errorPrefix)
+{
+    if (const auto element = SystemModel::heuristicElementFromString(name))
+    {
+        return *element;
+    }
+    throw Error::InvalidArgumentError(errorPrefix + "unknown heuristic element '" + name + "'");
+}
+
+SystemModel::HeuristicInputSource convertHeuristicInputSource(const std::string& type,
+                                                              const std::string& errorPrefix)
+{
+    if (type == "parameter")
+    {
+        return SystemModel::HeuristicInputSource::PARAMETER;
+    }
+    if (type == "variable-solution")
+    {
+        return SystemModel::HeuristicInputSource::VARIABLE_SOLUTION;
+    }
+    if (type == "variable-lower-bound")
+    {
+        return SystemModel::HeuristicInputSource::VARIABLE_LOWER_BOUND;
+    }
+    if (type == "variable-upper-bound")
+    {
+        return SystemModel::HeuristicInputSource::VARIABLE_UPPER_BOUND;
+    }
+    throw Error::InvalidArgumentError(errorPrefix + "unknown heuristic input type '" + type + "'");
+}
+
+SystemModel::HeuristicOutputTarget convertHeuristicOutputTarget(const std::string& type,
+                                                                const std::string& errorPrefix)
+{
+    if (type == "variable-lower-bound")
+    {
+        return SystemModel::HeuristicOutputTarget::VARIABLE_LOWER_BOUND;
+    }
+    if (type == "variable-upper-bound")
+    {
+        return SystemModel::HeuristicOutputTarget::VARIABLE_UPPER_BOUND;
+    }
+    throw Error::InvalidArgumentError(errorPrefix + "unknown heuristic output type '" + type + "'");
+}
+
+/// Checks that the model element bound to a heuristic element exists and has the expected time
+/// dependency
+void checkHeuristicElementBinding(const YmlModel::Model& model,
+                                  const std::string& errorPrefix,
+                                  SystemModel::HeuristicElement element,
+                                  const std::string& id,
+                                  bool isParameter)
+{
+    const auto prefix = errorPrefix + "'" + std::string(SystemModel::toString(element)) + "': ";
+    bool timeDependent = false;
+    if (isParameter)
+    {
+        const auto it = std::ranges::find(model.parameters, id, &YmlModel::Parameter::id);
+        if (it == model.parameters.end())
+        {
+            throw Error::InvalidArgumentError(prefix + "no parameter '" + id + "' in the model");
+        }
+        timeDependent = it->time_dependent;
+    }
+    else
+    {
+        const auto it = std::ranges::find(model.variables, id, &YmlModel::Variable::id);
+        if (it == model.variables.end())
+        {
+            throw Error::InvalidArgumentError(prefix + "no variable '" + id + "' in the model");
+        }
+        // The heuristics read and bound variables of the subproblems
+        if (!boost::iequals(it->location, "subproblems")
+            && !boost::iequals(it->location, "master-and-subproblems"))
+        {
+            throw Error::InvalidArgumentError(prefix + "'" + id
+                                              + "' must be located in the subproblems");
+        }
+        timeDependent = it->time_dependent;
+    }
+
+    switch (SystemModel::expectedTimeDependency(element))
+    {
+    case SystemModel::HeuristicElementTimeDependency::CONSTANT:
+        // Model parameters are time-dependent by default: the value given by each component is
+        // checked when the system is loaded (see checkIntegerStrategies)
+        if (timeDependent && !isParameter)
+        {
+            throw Error::InvalidArgumentError(prefix + "'" + id + "' must not be time-dependent");
+        }
+        break;
+    case SystemModel::HeuristicElementTimeDependency::TIME_DEPENDENT:
+        if (!timeDependent)
+        {
+            throw Error::InvalidArgumentError(prefix + "'" + id + "' must be time-dependent");
+        }
+        break;
+    case SystemModel::HeuristicElementTimeDependency::ANY:
+    default:
+        break;
+    }
+}
+
+/// Checks that a variable bound used as heuristic input is defined in the model (an undefined
+/// bound is infinite)
+void checkInputBoundIsDefined(const YmlModel::Model& model,
+                              const std::string& errorPrefix,
+                              SystemModel::HeuristicElement element,
+                              const std::string& id,
+                              SystemModel::HeuristicInputSource source)
+{
+    const bool isLower = source == SystemModel::HeuristicInputSource::VARIABLE_LOWER_BOUND;
+    if (!isLower && source != SystemModel::HeuristicInputSource::VARIABLE_UPPER_BOUND)
+    {
+        return;
+    }
+    const auto it = std::ranges::find(model.variables, id, &YmlModel::Variable::id);
+    const auto& bound = isLower ? it->lower_bound : it->upper_bound;
+    if (bound.input_expr.empty())
+    {
+        throw Error::InvalidArgumentError(
+          errorPrefix + "'" + std::string(SystemModel::toString(element)) + "': '" + id
+          + "' has no " + (isLower ? "lower" : "upper") + " bound");
+    }
+}
+
+SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristic& ymlHeuristic,
+                                                  const YmlModel::Model& model,
+                                                  const std::string& fullModelId)
+{
+    const auto errorPrefix = fmt::format("optim-config.yml: model '{}', heuristic '{}': ",
+                                         fullModelId,
+                                         ymlHeuristic.id);
+    const auto type = convertHeuristicType(ymlHeuristic.id, errorPrefix);
+
+    std::map<SystemModel::HeuristicElement, SystemModel::HeuristicInput> inputs;
+    const auto expectedInputs = SystemModel::mandatoryInputs(type);
+    for (const auto& ymlInput: ymlHeuristic.inputs)
+    {
+        const auto element = convertHeuristicElement(ymlInput.heuristic_element, errorPrefix);
+        if (std::ranges::find(expectedInputs, element) == expectedInputs.end())
+        {
+            throw Error::InvalidArgumentError(errorPrefix + "'"
+                                              + std::string(SystemModel::toString(element))
+                                              + "' is not an input of this heuristic");
+        }
+        if (inputs.contains(element))
+        {
+            throw Error::InvalidArgumentError(errorPrefix + "input '"
+                                              + std::string(SystemModel::toString(element))
+                                              + "' is defined several times");
+        }
+        const auto source = convertHeuristicInputSource(ymlInput.type, errorPrefix);
+        checkHeuristicElementBinding(model,
+                                     errorPrefix,
+                                     element,
+                                     ymlInput.id,
+                                     source == SystemModel::HeuristicInputSource::PARAMETER);
+        checkInputBoundIsDefined(model, errorPrefix, element, ymlInput.id, source);
+        inputs.try_emplace(element,
+                           SystemModel::HeuristicInput{.element = element,
+                                                       .id = ymlInput.id,
+                                                       .source = source});
+    }
+
+    std::map<SystemModel::HeuristicElement, SystemModel::HeuristicOutput> outputs;
+    const auto expectedOutputs = SystemModel::mandatoryOutputs(type);
+    for (const auto& ymlOutput: ymlHeuristic.outputs)
+    {
+        const auto element = convertHeuristicElement(ymlOutput.heuristic_element, errorPrefix);
+        if (std::ranges::find(expectedOutputs, element) == expectedOutputs.end())
+        {
+            throw Error::InvalidArgumentError(errorPrefix + "'"
+                                              + std::string(SystemModel::toString(element))
+                                              + "' is not an output of this heuristic");
+        }
+        if (outputs.contains(element))
+        {
+            throw Error::InvalidArgumentError(errorPrefix + "output '"
+                                              + std::string(SystemModel::toString(element))
+                                              + "' is defined several times");
+        }
+        checkHeuristicElementBinding(model, errorPrefix, element, ymlOutput.id, false);
+        outputs.try_emplace(element,
+                            SystemModel::HeuristicOutput{
+                              .element = element,
+                              .id = ymlOutput.id,
+                              .target = convertHeuristicOutputTarget(ymlOutput.type, errorPrefix)});
+    }
+
+    for (const auto element: expectedInputs)
+    {
+        if (!inputs.contains(element))
+        {
+            throw Error::InvalidArgumentError(errorPrefix + "missing input '"
+                                              + std::string(SystemModel::toString(element)) + "'");
+        }
+    }
+    for (const auto element: expectedOutputs)
+    {
+        if (!outputs.contains(element))
+        {
+            throw Error::InvalidArgumentError(errorPrefix + "missing output '"
+                                              + std::string(SystemModel::toString(element)) + "'");
+        }
+    }
+
+    using enum SystemModel::HeuristicElement;
+    if (type == SystemModel::HeuristicType::FAST)
+    {
+        return SystemModel::FastHeuristic{.generationPower = inputs.at(GENERATION_POWER),
+                                          .clusterMaxGeneration = inputs.at(CLUSTER_MAX_GENERATION),
+                                          .minPowerPerUnit = inputs.at(MIN_POWER_PER_UNIT),
+                                          .maxPowerPerUnit = inputs.at(MAX_POWER_PER_UNIT),
+                                          .minUpDuration = inputs.at(MIN_UP_DURATION),
+                                          .minDownDuration = inputs.at(MIN_DOWN_DURATION),
+                                          .minimumGenerationPower = outputs.at(
+                                            MINIMUM_GENERATION_POWER)};
+    }
+    return SystemModel::AccurateHeuristic{.numUnitsOnOpt = inputs.at(NUM_UNITS_ON_OPT),
+                                          .numUnitsMax = inputs.at(NUM_UNITS_MAX),
+                                          .minUpDuration = inputs.at(MIN_UP_DURATION),
+                                          .minDownDuration = inputs.at(MIN_DOWN_DURATION),
+                                          .minimumNumUnitsOn = outputs.at(MINIMUM_NUM_UNITS_ON)};
+}
+
+/// Converts the heuristics of optim-config.yml and checks them against the models they refer to
+SystemModel::HeuristicsByModel convertHeuristics(const OptimConfig& ymlOptimConfig,
+                                                 const std::vector<YmlModel::Library>& libraries)
+{
+    SystemModel::HeuristicsByModel heuristicsByModel;
+    for (const auto& optimConfigModel: ymlOptimConfig.models)
+    {
+        if (optimConfigModel.heuristics.empty())
+        {
+            continue;
+        }
+        const auto& model = fetchModelInLibrairies(optimConfigModel, libraries);
+        auto& heuristics = heuristicsByModel[optimConfigModel.id];
+        for (const auto& ymlHeuristic: optimConfigModel.heuristics)
+        {
+            auto heuristic = convertHeuristic(ymlHeuristic, model, optimConfigModel.id);
+            if (std::ranges::any_of(heuristics,
+                                    [&heuristic](const auto& other)
+                                    { return typeOf(other) == typeOf(heuristic); }))
+            {
+                throw Error::InvalidArgumentError(
+                  fmt::format("optim-config.yml: model '{}': heuristic '{}' is defined several "
+                              "times",
+                              optimConfigModel.id,
+                              ymlHeuristic.id));
+            }
+            heuristics.push_back(std::move(heuristic));
+        }
+    }
+    return heuristicsByModel;
+}
+} // namespace
+
 void updateLibrariesWithOptimConfig(std::vector<YmlModel::Library>& ymlLibs,
                                     const OptimConfig& ymlOptimConfig)
 {
@@ -235,7 +524,9 @@ LoadedLibraries loadLibraries(const fs::path& studyPath)
     const auto ymlOptimConfig = loadOptimConfigFromYaml(studyPath);
     updateLibrariesWithOptimConfig(ymlLibraries, ymlOptimConfig);
     LoadedLibraries loadedLibraries;
-    loadedLibraries.libraries = convertIntoSystemLibs(ymlLibraries);
+    loadedLibraries.libraries = convertIntoSystemLibs(ymlLibraries,
+                                                      convertHeuristics(ymlOptimConfig,
+                                                                        ymlLibraries));
     loadedLibraries.resolutionMode = convertResolutionMode(ymlOptimConfig.resolution_mode);
     loadedLibraries.scenarioScope = convertScenarioScope(ymlOptimConfig);
     return loadedLibraries;

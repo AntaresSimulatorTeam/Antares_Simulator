@@ -4,11 +4,13 @@
 #include "antares/io/inputs/yml-optim-config/decoders.h"
 
 #include <antares/io/inputs/InputError.h>
+using namespace Antares::IO::Inputs::YmlOptimConfig;
 
 namespace YAML
 {
 
 // Keep field reads in sync with the validation schema in parser.cpp.
+
 bool convert<Antares::IO::Inputs::YmlOptimConfig::Variable>::decode(
   const Node& node,
   Antares::IO::Inputs::YmlOptimConfig::Variable& rhs)
@@ -46,22 +48,101 @@ bool convert<Antares::IO::Inputs::YmlOptimConfig::Objective>::decode(
     return true;
 }
 
+bool convert<Antares::IO::Inputs::YmlOptimConfig::HeuristicInput>::decode(
+  const Node& node,
+  Antares::IO::Inputs::YmlOptimConfig::HeuristicInput& rhs)
+{
+    rhs.heuristic_element = node["heuristic-element"].as<std::string>();
+    const auto errorPrefix = "Heuristic input '" + rhs.heuristic_element + "': ";
+
+    // The specification uses both "id" and "value" to name the model parameter/variable
+    const auto id = node["id"];
+    const auto value = node["value"];
+    if (id.IsDefined() == value.IsDefined())
+    {
+        throw Antares::IO::Inputs::InputError(errorPrefix
+                                              + "specify exactly one of 'id' and 'value'");
+    }
+    const auto binding = id.IsDefined() ? id : value;
+    if (!binding.IsScalar())
+    {
+        throw Antares::IO::Inputs::InputError(errorPrefix + "'" + (id.IsDefined() ? "id" : "value")
+                                              + "' must be a non-null scalar");
+    }
+    rhs.id = binding.as<std::string>();
+
+    if (const auto type = node["type"]; type.IsDefined())
+    {
+        if (!type.IsScalar())
+        {
+            throw Antares::IO::Inputs::InputError(errorPrefix + "'type' must be a non-null scalar");
+        }
+        rhs.type = type.as<std::string>();
+    }
+
+    return true;
+}
+
+bool convert<Antares::IO::Inputs::YmlOptimConfig::HeuristicOutput>::decode(
+  const Node& node,
+  Antares::IO::Inputs::YmlOptimConfig::HeuristicOutput& rhs)
+{
+    rhs.heuristic_element = node["heuristic-element"].as<std::string>();
+
+    rhs.id = node["id"].as<std::string>();
+
+    rhs.type = node["type"].as<std::string>();
+
+    return true;
+}
+
+bool convert<Antares::IO::Inputs::YmlOptimConfig::Heuristic>::decode(
+  const Node& node,
+  Antares::IO::Inputs::YmlOptimConfig::Heuristic& rhs)
+{
+    // The schema in parser.cpp checks that inputs and outputs are lists
+    rhs.id = node["id"].as<std::string>();
+
+    rhs.inputs = as_fallback_default<
+      std::vector<Antares::IO::Inputs::YmlOptimConfig::HeuristicInput>>(node["inputs"]);
+
+    rhs.outputs = as_fallback_default<
+      std::vector<Antares::IO::Inputs::YmlOptimConfig::HeuristicOutput>>(node["outputs"]);
+
+    return true;
+}
+
 bool convert<Antares::IO::Inputs::YmlOptimConfig::Model>::decode(
   const Node& node,
   Antares::IO::Inputs::YmlOptimConfig::Model& rhs)
 {
     rhs.id = node["id"].as<std::string>();
     const auto& modelDecompositionNode = node["model-decomposition"];
-    rhs.variables = as_fallback_default<std::vector<Antares::IO::Inputs::YmlOptimConfig::Variable>>(
-      modelDecompositionNode["variables"]);
+    // A null section does not count: yaml-cpp nodes are true when defined, even if null
+    const bool hasModelDecomposition = modelDecompositionNode.IsDefined()
+                                       && !modelDecompositionNode.IsNull();
+    const bool hasHeuristics = node["heuristics"].IsDefined() && !node["heuristics"].IsNull();
+    if (!hasModelDecomposition && !hasHeuristics)
+    {
+        // The schema in parser.cpp cannot express "one of": checked here
+        throw Antares::IO::Inputs::InputError("Model '" + rhs.id
+                                              + "': Missing field: model-decomposition (or "
+                                                "heuristics)");
+    }
+    if (hasModelDecomposition)
+    {
+        rhs.variables = as_fallback_default<
+          std::vector<Antares::IO::Inputs::YmlOptimConfig::Variable>>(
+          modelDecompositionNode["variables"]);
 
-    rhs.constraints = as_fallback_default<
-      std::vector<Antares::IO::Inputs::YmlOptimConfig::Constraint>>(
-      modelDecompositionNode["constraints"]);
+        rhs.constraints = as_fallback_default<
+          std::vector<Antares::IO::Inputs::YmlOptimConfig::Constraint>>(
+          modelDecompositionNode["constraints"]);
 
-    rhs.objectives = as_fallback_default<
-      std::vector<Antares::IO::Inputs::YmlOptimConfig::Objective>>(
-      modelDecompositionNode["objective-contributions"]);
+        rhs.objectives = as_fallback_default<
+          std::vector<Antares::IO::Inputs::YmlOptimConfig::Objective>>(
+          modelDecompositionNode["objective-contributions"]);
+    }
 
     const auto& outOfBoundsProcessingNode = node["out-of-bounds-processing"];
     if (outOfBoundsProcessingNode && outOfBoundsProcessingNode["constraints"])
@@ -70,6 +151,9 @@ bool convert<Antares::IO::Inputs::YmlOptimConfig::Model>::decode(
           std::vector<Antares::IO::Inputs::YmlOptimConfig::ConstraintOutOfBoundsProcessing>>(
           outOfBoundsProcessingNode["constraints"]);
     }
+
+    rhs.heuristics = as_fallback_default<
+      std::vector<Antares::IO::Inputs::YmlOptimConfig::Heuristic>>(node["heuristics"]);
 
     return true;
 }
