@@ -22,8 +22,7 @@ struct Exchange
     double amount = 0;
 };
 
-std::set<unsigned> ValidHours(const std::vector<double>& Spillage,
-                              const std::vector<double>& DTG_MRG);
+std::set<unsigned> ValidHours(const std::vector<double>& Spillage);
 
 void updateValidHours(std::set<unsigned>& validHours,
                       const IStorageForRemix& storage,
