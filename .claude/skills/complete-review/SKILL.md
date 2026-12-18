@@ -1,75 +1,63 @@
 ---
 name: complete-review
-description: Full pre-merge review of a branch or PR in Antares Simulator. Runs mechanical gates (format, branch name, commit/PR conventions, build, tests, CI) then several independent review passes (maintainer checklist, bug hunt, project guidelines, tests) and merges them into one verified report. Use for "complete review", "full review", or before marking a PR ready.
+description: Full pre-merge review of a branch or PR in Antares Simulator. Checks the merge gates (branch name, format, PR conventions, diff size, build, tests, CI), reviews the diff against the project checklist and architecture, verifies each finding and reports readiness. Use for "complete review", "full review", or before marking a PR ready. Not for a quick look at a diff or a single question about the code.
 ---
 
 # Complete review (Antares Simulator)
 
-Arguments: optional PR number or branch. Default: current branch against `origin/develop` (run `git fetch origin develop` first: a stale local `develop` gives wrong diffs).
-Never post to GitHub, push or edit code unless asked. Report only.
+Input: a PR number or a branch (default: the current branch). Read-only: never push, post, edit,
+switch branches or modify the user's checkout unless asked.
 
-## 1. Scope
+## 1. Pin the target
 
-- `gh pr view <n> --json title,body,headRefName,headRefOid,baseRefName,isDraft,statusCheckRollup`
-  or `git diff origin/develop...HEAD --stat`.
-- Get the diff once (`gh pr diff <n>` for a PR; otherwise `git diff origin/develop...<branch>`, with `<branch>` defaulting to `HEAD`) and reuse it. Note the reviewed head SHA.
+- PR: `gh pr view <n> --json title,body,headRefName,headRefOid,baseRefName,isDraft`, then
+  `git fetch origin <baseRefName> pull/<n>/head:refs/remotes/origin/pr/<n>`; `<base>` = `origin/<baseRefName>`,
+  `<head>` = `git rev-parse origin/pr/<n>` (must equal `headRefOid`). Don't read `FETCH_HEAD`: it lists the base first.
+  If `gh` is unreachable: fetch `develop` and the PR ref the same way, say the base is assumed to be
+  `develop`, and mark the PR gates and CI UNAVAILABLE.
+  Branch: `git fetch origin develop`; `<base>` = `origin/develop`, `<head>` = `git rev-parse <branch>`.
+- Take the diff from the SHA, never from the PR number: `git diff <base>...<head>`. Reuse it.
+  Every claim in the report is about `<head>`.
+- After gathering PR evidence (body, checks), re-run `gh pr view <n> --json headRefOid`. If it
+  moved, say so and keep reporting on `<head>`; PR-level evidence from after the push is not about it.
 
-## 2. Mechanical gates (run them, do not eyeball)
+## 2. Merge gates
 
-Report each as PASS / FAIL with the evidence.
+Read [gates.md](gates.md) and check each gate. Report PASS / FAIL / UNAVAILABLE / N/A with evidence.
+Missing evidence is UNAVAILABLE, never PASS and never FAIL.
 
-| Gate | How | Rule (source) |
-|---|---|---|
-| Branch name | compare `headRefName` with `.github/workflows/branchNameValidation.yml` | Use the actual `valid-branch-name` rule; inspect each relevant workflow's triggers separately to determine whether CI runs (including `copilot/*`, `dependabot/**` and `tests/*` where configured). |
-| Formatting | `clang-format --dry-run --Werror` on changed `.cpp/.h/.hpp` | CI requires clang-format 18.1.3. `src/format-code.sh` **exits with an error** on any other version: never discard its output (`>/dev/null`). Use `src/format-code-docker.sh` or run `clang-format` directly (18.1.8 gave identical results so far) |
-| Commit messages | `git log origin/develop..HEAD --format=%s` | conventional commits `type(scope): imperative`, subject under 50 chars (advisory; the enforced rule is the PR title below, which becomes the merge commit title, see `docs/developer-guide/6-Contributing.md`) |
-| PR title and description | inspect title and read body | Title must match `^[a-z]+(\([^)]+\))?!?: .+ \[ANT-[0-9]+\]$` (Conventional Commit subject followed by an ANT JIRA key); keep it self-explanatory. Body: Motivation + Method, proportional to size; draft if not ready; docs updated if a documented feature changed (`docs/`) |
-| Diff size | sum added+removed source lines: `git diff origin/develop...HEAD --numstat -- 'src/*' ':!src/tests' \| awk '{s+=$1+$2} END{print s+0}'` (tests, docs and generated files excluded) | FAIL above 300 source lines: ask to split (`AGENTS.md`, "Rules for this repo") |
-| Not-done list | read the PR body | FAIL if it lacks a closing list of what was deliberately NOT done (`AGENTS.md`) |
-| Build | Configure a build directory from the reviewed source tree using the documented CMake options; build affected targets with `cmake --build <build-dir> --target <target>` | Use CMake's generator-independent build command; do not assume a particular path, generator, or session memory (`docs/developer-guide/3-Build.md`) |
-| Tests | run the affected test binaries / `ctest -R` | a changed behaviour needs a test that fails without the change (mutate the fix and check) |
-| CI | `gh pr checks <n>` | list failing checks and read the log of each before concluding |
+## 3. Review the diff
 
-## 3. Independent review passes
-
-Run these as separate subagents in parallel (one message, several Agent calls). Give each only the
-diff, the PR title/description and its own lens, so findings are not anchored on each other.
-Each returns findings as `file:line | severity | claim | evidence`.
-
-1. **Maintainer checklist**: apply `checklist.md` in this skill's directory (correctness, tests, design, idiom, hygiene, docs/CI).
-2. **Bug hunt**: `/code-review high <target>` (correctness bugs only).
-3. **Guidelines**: check the diff against `.github/agents/code-style.md`, `cpp-guidelines.md`,
-   `error-handling.md`, `project-structure.md`, `architecture.md` (naming, includes, `const`, logging levels, exceptions),
-   and the scope rules of `AGENTS.md`: unrelated changes, renames, formatting or refactors in the diff;
-   abstractions, flags or parameters with no current caller; new code that duplicates an existing
+Review inline. Read the files around each hunk, not only the hunk. Apply, in this order:
+1. `docs/developer-guide/reference/review-checklist.md`. Its first section (duplicated data or
+   logic) usually gives the biggest finding. For `src/solver/` changes that add state, also read
+   `architecture.md` in the same folder.
+2. Correctness: wrong results, UB, lifetime issues, missing resets, edge cases of the new branches.
+3. Scope (`AGENTS.md`): unrelated changes, unused abstractions, new code that duplicates an existing
    implementation (grep for it).
-4. **Tests and non-regression**: do tests cover every new branch and error path? Do they assert
-   values, not just "no exception"? Does the change affect results (then a non-regression study in
-   the tests repo is needed)? Are existing tests weakened?
+4. Tests: every new branch and error path covered; values asserted; nothing weakened.
 
-A short run on a small diff may run the passes inline instead of spawning agents, but keep the
-lenses separate.
+Delegate only a bounded, independent question (e.g. "does anything else in `src/` already store X?"
+or one large file's correctness) to a single subagent, with the diff excerpt and the question.
+Do not split the whole review into parallel passes.
 
-## 4. Merge and verify
+## 4. Verify before reporting
 
-- Deduplicate findings reported by several passes (agreement raises confidence).
-- Verify each remaining finding against the code on the PR head: quote the real line, and grep the
-  repo for the convention before keeping a style NIT. Drop or mark "unverified" anything you cannot
-  confirm. In particular:
-  - re-read the cited line on the PR head (`git show <headRefOid>:<path>`); a finding must quote what
-    the code does, not what the hunk suggests (e.g. "copies the element" is false if it is already `const auto&`);
-  - grep the repo for the convention before keeping a style NIT (if sibling files do the same, drop it);
-  - check every spelling variant of a pattern (`connexion_end` vs `connectionEnd`) so lists are complete;
-  - inline comments can only target lines inside the PR diff hunks.
-- Rank: **HIGH** (wrong results, UB, weakened test, failing gate that blocks merge), **MED**, **NIT**.
+For each finding: re-read the cited line at `<head>` (`git show <head>:<path>`) and quote what the
+code actually does. Before keeping a style NIT, grep sibling files; drop it if they do the same.
+Check every spelling variant of a pattern so lists are complete. Drop what you cannot confirm, or
+mark it "unverified".
+Severity: **HIGH** (wrong results, UB, weakened test, failing hard gate), **MED**, **NIT**.
 
-## 5. Output
+## 5. Report
 
-1. Verdict line: ready / ready after fixes / not ready, with the one-sentence reason.
-2. Gate table (PASS/FAIL + evidence).
-3. Findings, most severe first: `file:line — [severity] claim` with a suggested fix. Note which
-   passes agreed.
+1. Verdict, plus one sentence. Failures take precedence:
+   - any hard gate FAIL or HIGH finding: *not ready*; other findings to fix: *ready after fixes*;
+   - otherwise, if a hard gate is UNAVAILABLE: *readiness unverified (<gates>)*;
+   - *ready* only when every hard gate is PASS or N/A.
+2. Gate table at `<head>`.
+3. Findings, most severe first: `file:line — [severity] claim — suggested fix`.
 4. Open questions for the author.
 
-If asked to post: one GitHub review (`gh api repos/<o>/<r>/pulls/<n>/reviews`, `event: COMMENT`)
-with inline comments on lines inside the diff, pinned to the head SHA.
+If asked to post: one GitHub review (`gh api repos/<o>/<r>/pulls/<n>/reviews`, `event: COMMENT`,
+`commit_id: <head>`), with inline comments only on lines inside the diff hunks.
