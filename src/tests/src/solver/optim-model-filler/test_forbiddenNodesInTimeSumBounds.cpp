@@ -36,15 +36,23 @@ enum class ForbiddenTag
 
 static std::ostream& operator<<(std::ostream& os, ForbiddenTag t)
 {
-    static const char* names[] = {"Variable",      "IndexedVariable", "Dual",       "ReducedCost",
-                                  "PortField",     "PortFieldSum",    "Comparison"};
+    static const char* names[] = {"Variable",
+                                  "IndexedVariable",
+                                  "Dual",
+                                  "ReducedCost",
+                                  "PortField",
+                                  "PortFieldSum",
+                                  "Comparison"};
     return os << names[static_cast<int>(t)];
 }
 
-static constexpr ForbiddenTag allTags[] = {
-  ForbiddenTag::Variable,     ForbiddenTag::IndexedVariable, ForbiddenTag::Dual,
-  ForbiddenTag::ReducedCost,  ForbiddenTag::PortField,       ForbiddenTag::PortFieldSum,
-  ForbiddenTag::Comparison};
+static constexpr ForbiddenTag allTags[] = {ForbiddenTag::Variable,
+                                           ForbiddenTag::IndexedVariable,
+                                           ForbiddenTag::Dual,
+                                           ForbiddenTag::ReducedCost,
+                                           ForbiddenTag::PortField,
+                                           ForbiddenTag::PortFieldSum,
+                                           ForbiddenTag::Comparison};
 
 struct F: VisitorFixture<ReadLinearExpressionVisitor>
 {
@@ -59,7 +67,8 @@ struct F: VisitorFixture<ReadLinearExpressionVisitor>
               create<VariableNode>("var1", 0, VariabilityType::VARYING_IN_TIME_ONLY),
               create<LiteralNode>(0.));
         case ForbiddenTag::Dual:
-            return create<FunctionNode>(FunctionNodeType::dual, create<ParameterNode>("param_3"),
+            return create<FunctionNode>(FunctionNodeType::dual,
+                                        create<ParameterNode>("param_3"),
                                         create<LiteralNode>(0));
         case ForbiddenTag::ReducedCost:
             return create<FunctionNode>(FunctionNodeType::reduced_cost,
@@ -80,9 +89,11 @@ BOOST_AUTO_TEST_SUITE(forbidden_nodes_in_time_arguments)
 BOOST_DATA_TEST_CASE_F(F, in_time_sum_bound, bdata::make(allTags), tag)
 {
     ctx = Api::FillContext(0, 2, 0, 2, 0);
-    Node* sum = create<TimeSumNode>(forbidden(tag), create<LiteralNode>(2.),
+    Node* sum = create<TimeSumNode>(forbidden(tag),
+                                    create<LiteralNode>(2.),
                                     create<LiteralNode>(1.));
-    BOOST_CHECK_EXCEPTION(visitor().dispatch(sum), Antares::Error::LoadingError,
+    BOOST_CHECK_EXCEPTION(visitor().dispatch(sum),
+                          Antares::Error::LoadingError,
                           containsMessage("is not allowed"));
 }
 
@@ -90,7 +101,8 @@ BOOST_DATA_TEST_CASE_F(F, in_time_shift_offset, bdata::make(allTags), tag)
 {
     ctx = Api::FillContext(0, 2, 0, 2, 0);
     Node* n = create<TimeShiftNode>(create<VariableNode>("var1", 0), forbidden(tag));
-    BOOST_CHECK_EXCEPTION(visitor().dispatch(n), Antares::Error::LoadingError,
+    BOOST_CHECK_EXCEPTION(visitor().dispatch(n),
+                          Antares::Error::LoadingError,
                           containsMessage("is not allowed"));
 }
 
@@ -98,7 +110,8 @@ BOOST_DATA_TEST_CASE_F(F, in_time_index_arg, bdata::make(allTags), tag)
 {
     ctx = Api::FillContext(0, 2, 0, 2, 0);
     Node* n = create<TimeIndexNode>(create<VariableNode>("var1", 0), forbidden(tag));
-    BOOST_CHECK_EXCEPTION(visitor().dispatch(n), Antares::Error::LoadingError,
+    BOOST_CHECK_EXCEPTION(visitor().dispatch(n),
+                          Antares::Error::LoadingError,
                           containsMessage("is not allowed"));
 }
 
@@ -106,7 +119,8 @@ BOOST_DATA_TEST_CASE_F(F, in_time_index_arg, bdata::make(allTags), tag)
 BOOST_FIXTURE_TEST_CASE(literal_bounds_in_time_sum, F)
 {
     ctx = Api::FillContext(0, 2, 0, 2, 0);
-    Node* sum = create<TimeSumNode>(create<LiteralNode>(0.), create<LiteralNode>(2.),
+    Node* sum = create<TimeSumNode>(create<LiteralNode>(0.),
+                                    create<LiteralNode>(2.),
                                     create<LiteralNode>(1.));
     BOOST_CHECK_NO_THROW(visitor().dispatch(sum));
 }
@@ -114,17 +128,15 @@ BOOST_FIXTURE_TEST_CASE(literal_bounds_in_time_sum, F)
 BOOST_FIXTURE_TEST_CASE(literal_in_time_shift, F)
 {
     ctx = Api::FillContext(0, 2, 0, 2, 0);
-    BOOST_CHECK_NO_THROW(
-      visitor().dispatch(create<TimeShiftNode>(create<VariableNode>("var1", 0),
-                                               create<LiteralNode>(1.))));
+    BOOST_CHECK_NO_THROW(visitor().dispatch(
+      create<TimeShiftNode>(create<VariableNode>("var1", 0), create<LiteralNode>(1.))));
 }
 
 BOOST_FIXTURE_TEST_CASE(literal_in_time_index, F)
 {
     ctx = Api::FillContext(0, 2, 0, 2, 0);
-    BOOST_CHECK_NO_THROW(
-      visitor().dispatch(create<TimeIndexNode>(create<VariableNode>("var1", 0),
-                                               create<LiteralNode>(0.))));
+    BOOST_CHECK_NO_THROW(visitor().dispatch(
+      create<TimeIndexNode>(create<VariableNode>("var1", 0), create<LiteralNode>(0.))));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
