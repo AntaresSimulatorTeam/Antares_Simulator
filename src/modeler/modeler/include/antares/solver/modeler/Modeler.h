@@ -94,6 +94,7 @@ public:
 private:
     LinearProblem::Api::FillContext createFillContext(unsigned year) const;
     ProblemEntity buildSubProblem(unsigned year);
+    void rejectHeuristicComponents() const;
     void validateScenariosAgainstScenarioBuilder() const;
     LinearProblem::Api::IMipSolution* solveSubproblem(
       LinearProblem::Api::ILinearProblem& subproblem);

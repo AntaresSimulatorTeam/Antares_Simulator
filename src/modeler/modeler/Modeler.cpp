@@ -79,6 +79,7 @@ Modeler::Modeler(ILoader& loader, fs::path ouputPath, TableFormat tableFormat):
     parameters_ = loader_.loadParameters();
     logs.info() << "Parameters loaded";
     data_ = loader_.loadAll();
+    rejectHeuristicComponents();
 
     scenarios_ = resolveScenarioScopeScenarios(data_.scenarioScope);
     validateScenariosAgainstScenarioBuilder();
@@ -99,6 +100,26 @@ Modeler::Modeler(ILoader& loader, fs::path ouputPath, TableFormat tableFormat):
     }
     logs.info() << fmt::format("Number of Monte-Carlo scenarios to simulate: {}",
                                scenarios_.size());
+}
+
+// GEMS heuristics run only inside the hybrid solver: building the problem here would silently
+// return the relaxed results of the heuristic components
+void Modeler::rejectHeuristicComponents() const
+{
+    if (!data_.system)
+    {
+        return;
+    }
+    for (const auto& component: data_.system->Components())
+    {
+        if (component.heuristicType())
+        {
+            throw ModelerError(
+              fmt::format("Component '{}': integer strategy 'heuristic' is only supported in "
+                          "hybrid studies run by antares-solver",
+                          component.Id()));
+        }
+    }
 }
 
 void Modeler::validateScenariosAgainstScenarioBuilder() const
