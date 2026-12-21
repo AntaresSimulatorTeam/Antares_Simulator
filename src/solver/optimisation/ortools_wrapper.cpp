@@ -14,7 +14,7 @@
 #include <antares/exception/LoadingError.hpp>
 
 using namespace operations_research;
-using Antares::Optimization::SingleOptimOptions;
+using Antares::Optimization::LinearOptimOptions;
 
 const std::string XPRESS_PARAMS = "THREADS 1";
 const std::string SCIP_PARAMS = "parallel/maxnthreads 1";
@@ -180,7 +180,7 @@ static bool solveAndManageStatus(MPSolver* solver,
     return resultStatus == OUI_SPX;
 }
 
-static bool doWeGiveBasisToSolver(const SingleOptimOptions& options,
+static bool doWeGiveBasisToSolver(const LinearOptimOptions& options,
                                   const MPSolver* solver,
                                   const PROBLEME_ANTARES_A_RESOUDRE* problemeAResoudre)
 {
@@ -188,14 +188,14 @@ static bool doWeGiveBasisToSolver(const SingleOptimOptions& options,
            && options.solverUsesBasis;
 }
 
-static bool doWeStoreSolverBasis(const SingleOptimOptions& options, const MPSolver* solver)
+static bool doWeStoreSolverBasis(const LinearOptimOptions& options, const MPSolver* solver)
 {
     return solverSupportsWarmStart(solver->ProblemType()) && options.solverExportsBasis;
 }
 
 void ORTOOLS_Simplexe(PROBLEME_ANTARES_A_RESOUDRE* problemeAResoudre,
                       MPSolver* solver,
-                      const SingleOptimOptions& options)
+                      const LinearOptimOptions& options)
 {
     MPSolverParameters params;
     // Keep generic params for default settings working for all solvers

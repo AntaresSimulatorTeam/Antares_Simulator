@@ -32,11 +32,11 @@ $defs:
       description:
         type: string
       version:
-        description: Library version string. Rejected by Antares_Simulator develop (L01).
+        description: Library version string.
         type: string
         x-discrepancy: [L01]
       taxonomy:
-        description: Id of the taxonomy the models' `taxonomy-category` refer to. Rejected by Antares_Simulator develop (L01).
+        description: Id of the taxonomy the models' `taxonomy-category` refer to.
         type: string
         x-discrepancy: [L01]
       dependencies:
@@ -75,6 +75,8 @@ $defs:
         $ref: "#/$defs/AreaConnection"
       thermal-capacity-connection:
         $ref: "#/$defs/ThermalCapacityConnection"
+      link-capacity-connection:
+        $ref: "#/$defs/LinkCapacityConnection"
 
   AreaConnection:
     description: >-
@@ -103,6 +105,15 @@ $defs:
     properties:
       capacity-field: {type: [string, "null"], x-simulator-deviation: "null accepted (empty field)."}
 
+  LinkCapacityConnection:
+    description: Investment studies with legacy links.
+    type: object
+    required: [capacity-direct-field, capacity-indirect-field]
+    additionalProperties: false
+    properties:
+      capacity-direct-field: {type: [string, "null"]}
+      capacity-indirect-field: {type: [string, "null"]}
+
   Model:
     type: object
     required: [id]
@@ -113,11 +124,11 @@ $defs:
       description:
         type: string
       taxonomy-category:
-        description: Rejected by Antares_Simulator develop (L01).
+        description:
         type: string
         x-discrepancy: [L01]
       properties:
-        description: Declared property keys; the values are set per component in the system file. Rejected by Antares_Simulator develop (L01).
+        description: Declared property keys; the values are set per component in the system file.
         type: [array, "null"]
         items:
           $ref: common.schema.yml#/$defs/IdOnly

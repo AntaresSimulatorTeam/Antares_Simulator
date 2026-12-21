@@ -12,9 +12,15 @@ of that workflow locally and how to fix the usual classes of errors.
 | UndefinedBehaviorSanitizer     | `-fsanitize=undefined -fno-sanitize-recover=all`         | `runtime error: ...` then abort at test time |
 | Warnings as errors             | `-Werror` (C++ only)                                     | `error: ...` at **build** time               |
 | Hardened libstdc++ assertions  | `-D_GLIBCXX_ASSERTIONS`                                  | `Assertion '...' failed` (abort) at test time |
+| Abseil ABI consistency         | `-DNDEBUG_SANITIZER` (not a check, see below)            | `new-delete-type-mismatch` at startup if missing |
 
 Other details worth knowing:
 
+- `-DNDEBUG_SANITIZER` turns off Abseil's Swisstable "generations" in sanitizer builds. With ASan, Abseil headers add
+  an 8-byte generation field to every hash-table backing array. The prebuilt OR-Tools package ships non-instrumented
+  `libabsl*.so` without that field, so the two sides disagree on the array size and ASan reports
+  `new-delete-type-mismatch` (e.g. "allocated type: 32 bytes; deallocated type: 40 bytes") during static
+  initialisation of the Abseil flags. Keep the define as long as Abseil comes from a prebuilt, non-instrumented package.
 - The build type is `Debug`, with `-fno-omit-frame-pointer -g` so stack traces are readable.
 - Runtime behaviour is controlled by `ASAN_OPTIONS` / `UBSAN_OPTIONS` (see `environment` in the
   `ci-clang-sanitizers` test preset in `CMakePresets.json`). `halt_on_error=1` makes the first finding fatal.
@@ -34,7 +40,7 @@ Other details worth knowing:
   version as CI matters: newer Clang releases add warnings that older ones do not have, which is the most common reason
   for a "works on my machine" `-Werror` failure.
 - vcpkg and a pre-compiled OR-Tools, as described in [Build](3-Build.md).
-- CMake 3.24 or newer, required to read the version 5 `CMakePresets.json`.
+- CMake 3.30 or newer, as required by the project.
 - Ninja, used by the shared preset. On Ubuntu: `sudo apt-get install ninja-build`.
 - Python 3 with the test dependencies installed in your Python environment:
   `python3 -m pip install -r src/tests/examples/requirements.txt`.
@@ -99,7 +105,7 @@ cmake -B build-sanitizers -S . \
   -DCMAKE_TOOLCHAIN_FILE=vcpkg/scripts/buildsystems/vcpkg.cmake \
   -DVCPKG_TARGET_TRIPLET=x64-linux \
   -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DBUILD_TOOLS=ON \
-  -DCMAKE_CXX_FLAGS="$SANITIZE_FLAGS -Werror -D_GLIBCXX_ASSERTIONS" \
+  -DCMAKE_CXX_FLAGS="$SANITIZE_FLAGS -Werror -D_GLIBCXX_ASSERTIONS -DNDEBUG_SANITIZER" \
   -DCMAKE_C_FLAGS="$SANITIZE_FLAGS" \
   -DCMAKE_EXE_LINKER_FLAGS="$SANITIZE_FLAGS" \
   -DCMAKE_SHARED_LINKER_FLAGS="$SANITIZE_FLAGS" \
@@ -171,6 +177,12 @@ These look like `Assertion '__n < this->size()' failed.` and come from `operator
 `std::string` or `std::span`, `front()`/`back()` on an empty container, or dereferencing an empty `std::optional`/
 `std::unique_ptr`. They are real out-of-range bugs that would otherwise be silent. Fix the index or emptiness check;
 the abort's backtrace (visible in the test log) points at the caller.
+
+### `new-delete-type-mismatch` in Abseil containers
+
+If the stack goes through `absl::container_internal::...` (often from `_GLOBAL__sub_I_flags.cc`) and the two sizes
+differ by 8 bytes, `-DNDEBUG_SANITIZER` is missing from `CMAKE_CXX_FLAGS`. Use the `ci-clang-sanitizers` preset or
+add the define to your own configuration.
 
 ### Findings that are not in Antares code
 

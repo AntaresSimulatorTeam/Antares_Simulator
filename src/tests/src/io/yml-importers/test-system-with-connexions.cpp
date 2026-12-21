@@ -258,21 +258,21 @@ BOOST_AUTO_TEST_CASE(two_components_connected_by_ports_of_same_type_but_differen
                                                   { return component.Id() == "N"; });
 
     const std::string port_id = "injection_port";
-    auto connections_to_N = component_N->componentConnectionsViaPort(port_id);
+    const auto& connections_to_N = component_N->componentConnectionsViaPort(port_id);
 
     BOOST_CHECK_EQUAL(connections_to_N.size(), 1);
-    BOOST_CHECK_EQUAL(connections_to_N[0].port()->Id(), "some_other_port");
-    BOOST_CHECK_EQUAL(connections_to_N[0].component()->Id(), "NG");
+    BOOST_CHECK_EQUAL(connections_to_N[0].port().Id(), "some_other_port");
+    BOOST_CHECK_EQUAL(connections_to_N[0].component().Id(), "NG");
 
     // Symmetrically, check connexions of NG
     const auto component_NG = std::ranges::find_if(components,
                                                    [](const auto& component)
                                                    { return component.Id() == "NG"; });
-    auto connections_to_NG = component_NG->componentConnectionsViaPort("some_other_port");
+    const auto& connections_to_NG = component_NG->componentConnectionsViaPort("some_other_port");
 
     BOOST_CHECK_EQUAL(connections_to_NG.size(), 1);
-    BOOST_CHECK_EQUAL(connections_to_NG[0].port()->Id(), "injection_port");
-    BOOST_CHECK_EQUAL(connections_to_NG[0].component()->Id(), "N");
+    BOOST_CHECK_EQUAL(connections_to_NG[0].port().Id(), "injection_port");
+    BOOST_CHECK_EQUAL(connections_to_NG[0].component().Id(), "N");
 
     // Check area connections
     BOOST_CHECK_EQUAL(component_N->areaConnectedToPort("injection_port").has_value(), false);
@@ -417,6 +417,124 @@ BOOST_AUTO_TEST_CASE(thermal_capacity_connectivity)
     BOOST_CHECK_EQUAL(portId, "capacity_port");
     BOOST_CHECK_EQUAL(thermalConnection.areaId, "fr");
     BOOST_CHECK_EQUAL(thermalConnection.clusterId, "nuclear1");
+}
+
+static const auto linkConnectionLib = R"(
+library:
+  id: invest_lib
+
+  port-types:
+    - id: bidirectional_capacity_port
+      fields:
+        - id: capacity_direct
+        - id: capacity_indirect
+      link-capacity-connection:
+        capacity-direct-field: capacity_direct
+        capacity-indirect-field: capacity_indirect
+  models:
+    - id: link_invest
+      parameters:
+        - id: p
+          scenario-dependent: false
+          time-dependent: false
+      variables:
+        - id: x
+          lower-bound: 0
+          upper-bound: 10
+      ports:
+        - id: capacity_port
+          type: bidirectional_capacity_port
+      port-field-definitions:
+        - port: capacity_port
+          field: capacity_direct
+          definition: x + p
+        - port: capacity_port
+          field: capacity_indirect
+          definition: 2*x + p
+)";
+
+static const auto linkConnectionSystem = R"(
+system:
+  id: my_system
+  components:
+  - id: my_link_invest
+    model: invest_lib.link_invest
+    parameters:
+      - id: p
+        scenario-dependent: false
+        time-dependent: false
+        value: 0
+
+  link-capacity-connections:
+    - component : my_link_invest
+      port: capacity_port
+      link-component:
+        from: de
+        to: fr)";
+
+BOOST_AUTO_TEST_CASE(link_capacity_connectivity)
+{
+    YmlModel::Parser parserModel;
+    std::vector<SystemModel::Library> libraries;
+    libraries.push_back(ModelConverter::convert(parserModel.parse(linkConnectionLib)));
+    YmlSystem::Parser parserSystem;
+    YmlSystem::System system = parserSystem.parse(linkConnectionSystem, "");
+    auto systemModel = SystemConverter::convert(system, libraries);
+    const auto& linkInvestComponent = systemModel.Components().at(0);
+    const auto& connection = linkInvestComponent.portToLinkCapacityConnections();
+    BOOST_CHECK_EQUAL(connection.size(), 1);
+    const auto& [portId, linkConnection] = *connection.begin();
+
+    BOOST_CHECK_EQUAL(portId, "capacity_port");
+    BOOST_CHECK_EQUAL(linkConnection.from, "de");
+    BOOST_CHECK_EQUAL(linkConnection.to, "fr");
+}
+
+BOOST_AUTO_TEST_CASE(two_link_capacity_connections_to_the_same_link___exception_raised)
+{
+    const auto systemYml = R"(
+system:
+  id: my_system
+  components:
+  - id: invest_1
+    model: invest_lib.link_invest
+    parameters:
+      - id: p
+        scenario-dependent: false
+        time-dependent: false
+        value: 0
+  - id: invest_2
+    model: invest_lib.link_invest
+    parameters:
+      - id: p
+        scenario-dependent: false
+        time-dependent: false
+        value: 0
+
+  link-capacity-connections:
+    - component : invest_1
+      port: capacity_port
+      link-component:
+        from: de
+        to: fr
+    - component : invest_2
+      port: capacity_port
+      link-component:
+        from: DE
+        to: fr)";
+
+    YmlModel::Parser parserModel;
+    std::vector<SystemModel::Library> libraries;
+    libraries.push_back(ModelConverter::convert(parserModel.parse(linkConnectionLib)));
+    YmlSystem::Parser parserSystem;
+    YmlSystem::System system = parserSystem.parse(systemYml, "");
+    BOOST_CHECK_EXCEPTION(SystemConverter::convert(system, libraries),
+                          InputError,
+                          containsMessage(
+                            "Link '(from = DE, to = fr)' has several link-capacity "
+                            "connections (component 'invest_1' port 'capacity_port', "
+                            "and component 'invest_2' port 'capacity_port'). Only one "
+                            "is supported: gather the capacities in a single model."));
 }
 
 BOOST_AUTO_TEST_CASE(binding_constraint_with_sum_connections_op_is_non_linear___exception_raised)

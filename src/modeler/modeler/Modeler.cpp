@@ -300,8 +300,7 @@ SimulationTable& Modeler::fillSimulationTable(
                         data_,
                         subproblemOptimEntityContainer,
                         timeScenarioCtx,
-                        0,
-                        IO::Outputs::TimeConversionMode::SingleBlock);
+                        IO::Outputs::BlockOrigin{.block = 0, .firstTimeStep = 0});
     return simulationTable;
 }
 

@@ -48,7 +48,7 @@ to propose upstream or to remove.
 Accepted upstream and now also accepted (and ignored) by the Simulator: `library.version`,
 `library.taxonomy`, model `taxonomy-category` and `properties` (L01); `library.dependencies` (L05);
 constraint bounds (L06); component `integer-strategy` (S07); the hybrid sections
-(`area-connections`, `thermal-capacity-connections`) and `system.description` (S01).
+(`area-connections`, `thermal-capacity-connections`, `link-capacity-connections`) and `system.description` (S01).
 
 ## How YAML is read
 

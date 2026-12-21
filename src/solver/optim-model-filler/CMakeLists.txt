@@ -32,6 +32,7 @@ target_link_libraries(${PROJ}
         Antares::exception
         Antares::antares-study-system-model
         Antares::linear-problem-api
+        Antares::forbidden-nodes  
         fmt::fmt
 )
 
