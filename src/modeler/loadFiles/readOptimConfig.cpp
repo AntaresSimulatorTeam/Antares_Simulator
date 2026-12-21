@@ -12,6 +12,7 @@
 
 namespace fs = std::filesystem;
 using namespace Antares::IO::Inputs;
+using namespace Antares::IO::Inputs::YmlOptimConfig;
 
 namespace Antares::Solver::LoadFiles
 {

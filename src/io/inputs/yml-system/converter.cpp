@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <fmt/format.h>
 #include <map>
 #include <sstream>
 #include <string_view>
@@ -64,6 +65,48 @@ const Model& getModel(const std::vector<Library>& libraries,
     return search->second;
 }
 
+IntegerStrategy convertIntegerStrategy(const YmlSystem::Component& c)
+{
+    const auto& strategy = c.integer_strategy;
+    if (strategy.id != "heuristic")
+    {
+        if (!strategy.heuristic_id.empty())
+        {
+            throw InputError(fmt::format("Component '{}': 'heuristic-id' must not be specified "
+                                         "when integer strategy is '{}'",
+                                         c.id,
+                                         strategy.id));
+        }
+        if (strategy.id == "exact")
+        {
+            return {.kind = IntegerStrategyKind::EXACT, .heuristic = std::nullopt};
+        }
+        if (strategy.id == "relaxed")
+        {
+            return {.kind = IntegerStrategyKind::RELAXED, .heuristic = std::nullopt};
+        }
+        throw InputError(fmt::format("Component '{}': invalid integer strategy '{}'. Expected "
+                                     "'exact', 'relaxed' or 'heuristic'",
+                                     c.id,
+                                     strategy.id));
+    }
+    if (strategy.heuristic_id.empty())
+    {
+        throw InputError(fmt::format("Component '{}': 'heuristic-id' is mandatory when integer "
+                                     "strategy is 'heuristic'",
+                                     c.id));
+    }
+    const auto heuristic = heuristicTypeFromString(strategy.heuristic_id);
+    if (!heuristic)
+    {
+        throw InputError(fmt::format("Component '{}': invalid heuristic-id '{}'. Expected 'fast' "
+                                     "or 'accurate'",
+                                     c.id,
+                                     strategy.heuristic_id));
+    }
+    return {.kind = IntegerStrategyKind::HEURISTIC, .heuristic = heuristic};
+}
+
 Component createComponent(const YmlSystem::Component& c, const std::vector<Library>& libraries)
 {
     const auto [libraryId, modelId] = splitLibraryModelString(c.model);
@@ -87,6 +130,7 @@ Component createComponent(const YmlSystem::Component& c, const std::vector<Libra
                        .withModel(&model)
                        .withScenarioGroupId(c.scenarioGroup)
                        .withParameterValues(parameters)
+                       .withIntegerStrategy(convertIntegerStrategy(c))
                        .build();
     return component;
 }

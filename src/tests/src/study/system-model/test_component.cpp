@@ -721,4 +721,39 @@ BOOST_AUTO_TEST_CASE(connecting_area_to_multiple_fields_port_is_successful)
 
     BOOST_CHECK_THROW(component.nodeAtPortField("wrong port", "field"), std::invalid_argument);
 }
+
+BOOST_AUTO_TEST_CASE(integer_strategy_defaults_to_exact)
+{
+    Model model = createModelWithoutParameters();
+    auto component = component_builder.withId("component").withModel(&model).build();
+    BOOST_CHECK(!component.hasRelaxedIntegerVariables());
+    BOOST_CHECK(!component.heuristicType().has_value());
+}
+
+BOOST_AUTO_TEST_CASE(integer_strategy_relaxed_and_heuristic)
+{
+    Model model = createModelWithoutParameters();
+    auto relaxed = component_builder.withId("relaxed")
+                     .withModel(&model)
+                     .withIntegerStrategy(
+                       {.kind = IntegerStrategyKind::RELAXED, .heuristic = std::nullopt})
+                     .build();
+    BOOST_CHECK(relaxed.hasRelaxedIntegerVariables());
+    BOOST_CHECK(!relaxed.heuristicType().has_value());
+
+    auto accurate = component_builder.withId("accurate")
+                      .withModel(&model)
+                      .withIntegerStrategy({.kind = IntegerStrategyKind::HEURISTIC,
+                                            .heuristic = HeuristicType::ACCURATE})
+                      .build();
+    BOOST_CHECK(accurate.hasRelaxedIntegerVariables());
+    BOOST_REQUIRE(accurate.heuristicType().has_value());
+    BOOST_CHECK(accurate.heuristicType().value() == HeuristicType::ACCURATE);
+
+    // The builder is reset after build(): the strategy must not leak into the next component
+    auto exact = component_builder.withId("exact").withModel(&model).build();
+    BOOST_CHECK(!exact.hasRelaxedIntegerVariables());
+    BOOST_CHECK(!exact.heuristicType().has_value());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

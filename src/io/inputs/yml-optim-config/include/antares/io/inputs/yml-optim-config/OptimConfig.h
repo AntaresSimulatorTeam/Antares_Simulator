@@ -35,6 +35,29 @@ struct Objective
     std::string location;
 };
 
+struct HeuristicInput
+{
+    std::string heuristic_element;
+    std::string id;
+    std::string type = "parameter";
+};
+
+struct HeuristicOutput
+{
+    std::string heuristic_element;
+    std::string id;
+    std::string type;
+};
+
+struct Heuristic
+{
+    /// "fast" or "accurate": the heuristic type
+    std::string id;
+
+    std::vector<HeuristicInput> inputs;
+    std::vector<HeuristicOutput> outputs;
+};
+
 struct Model
 {
     std::string id;
@@ -43,6 +66,7 @@ struct Model
     std::vector<Constraint> constraints;
     std::vector<Objective> objectives;
     std::vector<ConstraintOutOfBoundsProcessing> constraints_out_of_bounds_processing;
+    std::vector<Heuristic> heuristics;
 };
 
 struct ScenarioScope

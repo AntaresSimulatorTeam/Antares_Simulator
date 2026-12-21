@@ -12,6 +12,7 @@
 #include "connection.h"
 #include "constraint.h"
 #include "extraOutput.h"
+#include "heuristic.h"
 #include "objective.h"
 #include "parameter.h"
 #include "port.h"
@@ -96,6 +97,19 @@ public:
         return extraOutputs_;
     }
 
+    /// The heuristic of type `type` declared for the model in optim-config.yml, nullptr if none
+    [[nodiscard]] const HeuristicDefinition* heuristic(HeuristicType type) const
+    {
+        for (const auto& heuristic: heuristics_)
+        {
+            if (typeOf(heuristic) == type)
+            {
+                return &heuristic;
+            }
+        }
+        return nullptr;
+    }
+
 private:
     friend class ModelBuilder;
     std::string id_;
@@ -107,6 +121,7 @@ private:
     std::map<std::string, Port> ports_;
     std::map<std::string, ExtraOutput> extraOutputs_;
     std::vector<Objective> objectives_;
+    std::vector<HeuristicDefinition> heuristics_;
 
     PortFieldMap portFieldDefinitions_;
 };
@@ -135,6 +150,7 @@ public:
     ModelBuilder& withConstraints(std::vector<Constraint>&& constraints);
     ModelBuilder& withPortFieldDefinitions(std::vector<PortFieldDefinition>&& portFieldDefinitions);
     ModelBuilder& withExtraOutputs(std::vector<ExtraOutput>&& extraOutputs);
+    ModelBuilder& withHeuristics(std::vector<HeuristicDefinition>&& heuristics);
     Model build();
 
 private:

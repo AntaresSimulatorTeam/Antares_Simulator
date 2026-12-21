@@ -276,6 +276,29 @@ BOOST_DATA_TEST_CASE(
     {"misspelled_component_field",
      "system:\n  components:\n    - id: N\n      model: lib.model\n      scenario-groups: g\n",
      "Unrecognised field: scenario-groups"},
+    {"integer_strategy_without_id",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
+     "        heuristic-id: fast\n",
+     "Missing field: id"},
+    {"integer_strategy_is_empty",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy: {}\n",
+     "Missing field: id"},
+    {"integer_strategy_id_is_null",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
+     "        id: null\n",
+     "Invalid null value for required field: id"},
+    {"integer_strategy_id_is_a_sequence",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
+     "        id: [relaxed]\n",
+     "Component 'N': integer-strategy 'id' must be a non-null scalar"},
+    {"integer_strategy_heuristic_id_is_null",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
+     "        id: heuristic\n        heuristic-id: null\n",
+     "Component 'N': integer-strategy 'heuristic-id' must be a non-null scalar"},
+    {"integer_strategy_heuristic_id_is_a_map",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
+     "        id: heuristic\n        heuristic-id: {a: b}\n",
+     "Component 'N': integer-strategy 'heuristic-id' must be a non-null scalar"},
   }),
   c)
 {
@@ -306,4 +329,33 @@ BOOST_AUTO_TEST_CASE(all_missing_fields_are_reported_at_once)
                                      && msg.find("Missing field: id") != std::string::npos
                                      && msg.find("Missing field: component2") != std::string::npos;
                           });
+}
+
+BOOST_AUTO_TEST_CASE(component_integer_strategy)
+{
+    YmlSystem::Parser parser;
+    const auto system = R"(
+        system:
+            id: base_system
+            components:
+                - id: default_strategy
+                  model: std.thermal
+                - id: relaxed_component
+                  model: std.thermal
+                  integer-strategy:
+                    id: relaxed
+                - id: heuristic_component
+                  model: std.thermal
+                  integer-strategy:
+                    id: heuristic
+                    heuristic-id: fast
+    )"s;
+    YmlSystem::System systemObj = parser.parse(system, "");
+    BOOST_REQUIRE_EQUAL(systemObj.components.size(), 3);
+    BOOST_CHECK_EQUAL(systemObj.components[0].integer_strategy.id, "exact");
+    BOOST_CHECK(systemObj.components[0].integer_strategy.heuristic_id.empty());
+    BOOST_CHECK_EQUAL(systemObj.components[1].integer_strategy.id, "relaxed");
+    BOOST_CHECK(systemObj.components[1].integer_strategy.heuristic_id.empty());
+    BOOST_CHECK_EQUAL(systemObj.components[2].integer_strategy.id, "heuristic");
+    BOOST_CHECK_EQUAL(systemObj.components[2].integer_strategy.heuristic_id, "fast");
 }

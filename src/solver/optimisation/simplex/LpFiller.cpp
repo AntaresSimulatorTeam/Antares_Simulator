@@ -11,6 +11,7 @@
 #include "antares/solver/optimisation/LegacyFiller.h"
 #include "antares/solver/optimisation/LinkCapacityFiller.h"
 #include "antares/solver/optimisation/ThermalCapacityFiller.h"
+#include "antares/solver/optimisation/gemsThermalHeuristics.h"
 #include "antares/study/system-model/system.h"
 
 using Antares::LinearProblem::BendersDecomposition;
@@ -30,10 +31,13 @@ void LpFiller::fillModelerComponents(
   std::vector<std::unique_ptr<LinearProblem::Api::LinearProblemFiller>>& fillersCollection,
   const ModelerData& modelerData,
   OptimEntityContainer& optimEntityContainer,
-  BendersDecomposition* bendersDecomposition)
+  BendersDecomposition* bendersDecomposition,
+  const LinearProblem::VariableBoundOverrides* boundOverrides)
 {
     const auto& components = modelerData.system->Components();
     optimEntityContainer.addFromSystemComponents(components);
+    // Without any override (e.g. first optimisation), the fillers skip the lookups
+    const auto* overrides = boundOverrides && !boundOverrides->empty() ? boundOverrides : nullptr;
     for (const auto& component: components)
     {
         fillersCollection.push_back(
@@ -42,7 +46,8 @@ void LpFiller::fillModelerComponents(
                                             optimEntityContainer,
                                             modelerData.scenarioGroupRepository,
                                             Antares::Solver::Config::Location::SUBPROBLEMS,
-                                            bendersDecomposition));
+                                            bendersDecomposition,
+                                            overrides));
     }
 }
 
@@ -82,10 +87,14 @@ void LpFiller::fillLinearProblem(const LinearProblem::Api::FillContext& fillCtx,
     if (problemeHebdo.modelerData)
     {
         // All LP variables coordinates (component id, variable id, scenario, time step)
+        // The bounds computed by the heuristics of GEMS components (integer strategy
+        // "heuristic") are applied when the second optimisation is built
+        const auto& gemsHeuristicsState = problemeHebdo.gemsHeuristicsState;
         fillModelerComponents(fillersCollection,
                               *problemeHebdo.modelerData,
                               optimEntityContainer,
-                              bendersDecomposition);
+                              bendersDecomposition,
+                              gemsHeuristicsState ? &gemsHeuristicsState->boundOverrides : nullptr);
 
         // Add compatibility filler that connects components to areas
         // Must be the last one, because it uses constraints defined by the other fillers !!
