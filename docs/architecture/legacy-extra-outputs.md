@@ -29,7 +29,7 @@ Three sources cover every formula:
 | Dual of a constraint | `CoutsMarginauxDesContraintes[c]`, with `c` from the constraint correspondence tables: `CorrespondanceCntNativesCntOptim[pdt].NumeroDeContrainteDesBilansPays[pays]`, `.NumeroDeContrainteDeDissociationDeFlux[interco]`, `NumeroDeContrainteExpressionStockFinal[pays]` |
 | Study data that is not in the problem's objective (capacities, inflows, load, emission factors, unit data) | straight from `PROBLEME_HEBDO`: `ValeursDeNTC[pdt]`, `CaracteristiquesHydrauliques[pays]`, `ConsommationsAbattues[pdt]` + `AllMustRunGeneration[pdt]`, `PaliersThermiquesDuPays[pays]` |
 
-Row conventions are fixed in one place (`LegacyExtraOutputEmitter::emit`): the absolute hour is `weekInTheYear * 168 + pdt` (matching the time index recorded on the raw rows), `block_time_index` comes from `LegacyBlockTimeIndex` (shared with the raw-row loop), `scenario_index = fillContext.getYear()`. Components follow the uniqueness convention: `{area}` for area rows, `{area}_hydro_storage` for the hydro storage, `{area}_thermal_{cluster}` for thermal clusters, `{area}_short_term_storage_{name}` for short-term storages, `{origin}_{destination}` for links (endpoints sorted), `{area}_load` / `{area}_hydro_storage` for the load / long-term-storage port rows.
+Row conventions are fixed in one place (`LegacyExtraOutputEmitter::emit`): the time indices come from `toTimeBlock` (shared with the raw-row loop and the modeler rows): `absolute_time_index` is the real hour of the year (`HeureDansLAnnee + pdt`), `block_time_index` is counted from the first hour of the block (`BlockOrigin`), and `block` is the week counter (`weekInTheYear`), or the day counter when the optimisation range is daily, `scenario_index = fillContext.getYear()`. Components follow the uniqueness convention: `{area}` for area rows, `{area}_hydro_storage` for the hydro storage, `{area}_thermal_{cluster}` for thermal clusters, `{area}_short_term_storage_{name}` for short-term storages, `{origin}_{destination}` for links (endpoints sorted), `{area}_load` / `{area}_hydro_storage` for the load / long-term-storage port rows.
 
 ### Guards
 
@@ -69,7 +69,7 @@ between equal display names in different areas.
 | `is_significant_loss_of_load` | area | `X[iu] > 0.5 ? 1 : 0` | 0.5 MW solver-noise threshold |
 | `actual_load` | `{area}_load` | `ConsommationAbattueDuPays + AllMustRunGenerationOfArea` | residual load plus must-run (raw input load) |
 | `price` | area | `−dual(AreaBalance)` | see sign note below |
-| `is_near_loss_of_load` | area | `price > unsCost − 5 ? 1 : 0` | `unsCost = CoutLineaire[iu]` |
+| `is_near_loss_of_load` | area | `price > unsCost − 5 + 0.01 ? 1 : 0` | `unsCost = CoutDeDefaillancePositiveSansBruit` |
 | `domestic_unsupplied_energy` | area | `ValeursHorairesDENS[pdt]` | `ResultatsHoraires[pays]`; zero-initialised, populated by CSR post-processing |
 | `is_local_matching_rule_violated` | area | `double(ValeursHorairesLmrViolations[pdt])` | `ResultatsHoraires[pays]`; 0 or 1 after CSR |
 | `level_percentage` | area | `X[ih] / TailleReservoir × 100` | skipped when the capacity is non-positive |

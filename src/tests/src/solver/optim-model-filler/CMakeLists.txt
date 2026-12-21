@@ -16,10 +16,12 @@ add_boost_test(unit-tests-for-component-filler
         test_componentFiller_addConstraints.cpp
         test_componentFiller_addObjective.cpp
         test_componentFiller_multiple_components_offset.cpp
+        test_outOfBoundsTimeShift_port.cpp
         test-component-filler-to-master-pb.cpp
         test_linearExpression.cpp
         test_readLinearExpressionVisitor.cpp
         test_readLinExprVisitor_sum_connections.cpp
+        test_forbiddenNodesInTimeSumBounds.cpp
         test_readLinearConstraintVisitor.cpp
         visitorFixture.hpp
         ${SRC_UTILS_FOR_COMPONENT_FILLER_TESTS}

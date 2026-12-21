@@ -8,6 +8,10 @@ toc_depth: 2
 
 #### Breaking changes
 
+* Matrix input rows must have consistent widths. The legacy `optNeverFails` mode,
+  which tolerated ragged or incomplete matrices, has been removed. Prefix-based
+  inputs still ignore rows beyond the requested height. Decoded matrices are
+  limited to 8 GiB and 50,000 rows or columns (#3960).
 * A simulation table with no rows no longer produces a header-only file. In practice this means
   no `simulation-table-<year>-optim-nb-2` file at all when the second optimisation pass does not
   run, i.e. when `unit-commitment-mode = milp` or in Expansion mode. See the
@@ -18,7 +22,7 @@ toc_depth: 2
 * Write one simulation table per stage of the weekly resolution, so the effect of each
   post-treatment is observable: `optim-nb-1`, `optim-nb-2`, `peak-shaving` (the peak-shaving /
   remix-hydro post-process) and `adq-patch` (the adequacy patch CSR treatment). Each stage gets its own
-  `simulation-table-<year>-<stage>` file
+  `simulation-table-<year>-<stage>` file (#3933, #3936, #3959)
 * Select which stages are written, with `simulation-table-stages` in the `[output]` section of
   `generaldata.ini` or the `--simulation-table-stages` command-line option (default: all stages).
 * Add `--simulation-table-stages-last` to write only the last-produced stage (#3939)
@@ -26,7 +30,7 @@ toc_depth: 2
 * Extra-outputs: export legacy outputs in simulation table [ANT-5006] (#3715, #3717, #3727, #3739)
 * Add warning when final level is outside rule curves [ANT-3139] (#3759)
 * Export original problem for unfeasible problems [ANT-4987] (#3692)
-* Parquet support for modeler and legacy solver [ANT-4633] (#3565, #3586)
+* Parquet support for modeler and legacy solver [ANT-4633] (#3565, #3586, #3622, #3678)
 * Export by MC year instead of global 2-file aggregation [ANT-4633] (#3640)
 * Add filtering for district output granularities with `sets.ini` (#3926)
 * Improve unit commitment calculations for legacy outputs [ANT-5334] (#3888)
@@ -60,14 +64,10 @@ toc_depth: 2
 
 #### Bugfixes
 
-* Fix libparquet_writer.so install dir [ANT-4633] (#3622, #3678)
-* Fix failing tests on simulation table [ANT-4986] (#3736)
 * Yaml files now give a warning and optim-config.yml requires system.yml (#3695, #3722)
 * Use fmt for double conversion, improving performances (#3773)
 * Fix uninitialized Parameters members found by UBSan (#3753)
 * Fix stack-use-after-scope in EvalVisitor tests (#3754)
-* Fix missing inactiveComponents in some simulation table stages (#3933)
-* Rename adq-patch and shave-peak simulation table stages for consistency (#3936)
 * Fix incorrect renewable cluster name in short-term storage output (#3938)
 
 #### Documentation
@@ -94,6 +94,7 @@ toc_depth: 2
 * Remove unused Study members and pQueueService, remove one of Study::IsRootStudy static methods (#3743, #3744, #3745)
 * Fix build warnings (#3684, #3694, #3701, #3724, #3725, #3732, #3733, #3734, #3735, #3740, #3750, #3760)
 * Add cucumber tests for problem generator, workflow and valid-hydro [ANT-5004, ANT-5005] (#3708, #3713, #3714)
+* Fix failing tests on simulation table [ANT-4986] (#3736)
 * Enhance loading and testing for inter-monthly breakdown properties [ANT-4985] (#3665)
 * Increase timeout of case 035 (#3737)
 * Remove JIT [ANT-4954] (#3782)
@@ -113,6 +114,14 @@ toc_depth: 2
 * Replace @fast/@short legacy cucumber tags with a 3-tier time taxonomy (#3755)
 * Bump actions/cache, actions/checkout and Sonar scanner (#3721, #3741, #3771)
 * Bump SonarSource/sonarqube-scan-action (#3952)
+
+### 10.2.2
+
+#### For developers
+
+* Bump OR-Tools to v9.15-rte1.0 (HiGHS 1.10 -> 1.12, Abseil lts_20250814). OR-Tools now registers its solvers
+  through static initializers, so `libortools.a` is linked whole (`WHOLE_ARCHIVE`); the minimum CMake version is
+  now 3.30. The sanitizer preset defines `NDEBUG_SANITIZER` to stay ABI-compatible with the prebuilt Abseil (#4105)
 
 ## Branch 10.1.x
 
@@ -3420,4 +3429,3 @@ features to be used without hassle.
 ----------------------------
 
 - Refer to project development archives (TRAC thread)
-
