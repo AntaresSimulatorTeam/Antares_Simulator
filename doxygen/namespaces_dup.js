@@ -731,6 +731,7 @@ var namespaces_dup =
             [ "ForbiddenNodesInComponentVisitor", "classAntares_1_1IO_1_1Inputs_1_1ForbidNodes_1_1ForbiddenNodesInComponentVisitor.html", "classAntares_1_1IO_1_1Inputs_1_1ForbidNodes_1_1ForbiddenNodesInComponentVisitor" ],
             [ "ErrorMessage", "ForbiddenNodesVisitor_8cpp.html#a64bd10ab5e5efe59233872f26a76ea33", null ],
             [ "ForbidConstraintSignNodes", "ForbiddenNodes_8cpp.html#ab4219dba8e964f322a0c1a0b8dd23df8", null ],
+            [ "ForbiddenInTimeArguments", "ForbiddenNodes_8cpp.html#a7e09d720bc5ccd70ef23d9ce66f8174f", null ],
             [ "ForbidInFunctionNodes", "ForbiddenNodes_8cpp.html#a44d0d6b2ce58fb05edf3f6452322caa4", null ],
             [ "ForbidNodesInBindingConstraint", "ForbiddenNodes_8cpp.html#ad396356c74db70de342b4d4f57ced4de", null ],
             [ "ForbidNodesInConstraint", "ForbiddenNodes_8cpp.html#a4fa054506bf4131503a1a16236006364", null ],
@@ -747,6 +748,7 @@ var namespaces_dup =
             [ "forbiddenInExtraOutput", "ForbiddenNodes_8cpp.html#aff97a9a96c3c56cadb21e95e65ad785d", null ],
             [ "forbiddenInObjective", "ForbiddenNodes_8cpp.html#aff1dcac0c51fc7e301e5aee0d732b14f", null ],
             [ "forbiddenInPortFieldDef", "ForbiddenNodes_8cpp.html#afec5f528b9016040a4107433b445fbee", null ],
+            [ "forbiddenInTimeArguments", "ForbiddenNodes_8cpp.html#adf48b3a8e473aadbcb697d03a609df85", null ],
             [ "forbiddenInVariableBounds", "ForbiddenNodes_8cpp.html#a4d5f653b4fa36c81aa621fc92d1e2b3a", null ],
             [ "forbidNonLinearNodes", "ForbiddenNodes_8cpp.html#a2e2a93c66b717edf84ec6579623b1c42", null ]
           ] ],

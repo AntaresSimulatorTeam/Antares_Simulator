@@ -1192,6 +1192,9 @@ var hierarchy =
       [ "MyDummyFixture", "structMyDummyFixture.html", null ]
     ] ],
     [ "Antares::Expressions::Registry< Node >", "classAntares_1_1Expressions_1_1Registry.html", [
+      [ "VisitorFixture< ReadLinearExpressionVisitor >", "structVisitorFixture.html", [
+        [ "F", "structF.html", null ]
+      ] ],
       [ "VisitorFixture< Visitor >", "structVisitorFixture.html", null ]
     ] ],
     [ "Antares::Expressions::Registry< Nodes::Node >", "classAntares_1_1Expressions_1_1Registry.html", null ],

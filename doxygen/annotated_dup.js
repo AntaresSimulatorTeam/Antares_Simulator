@@ -1155,6 +1155,7 @@ var annotated_dup =
     [ "ExprLexer", "classExprLexer.html", "classExprLexer" ],
     [ "ExprParser", "classExprParser.html", "classExprParser" ],
     [ "ExprVisitor", "classExprVisitor.html", "classExprVisitor" ],
+    [ "F", "structF.html", "structF" ],
     [ "FactoryFixture", "classFactoryFixture.html", "classFactoryFixture" ],
     [ "FictitiousLoad", "classFictitiousLoad.html", "classFictitiousLoad" ],
     [ "FictitiousLoadData", "structFictitiousLoadData.html", "structFictitiousLoadData" ],

@@ -1,5 +1,7 @@
 var NAVTREEINDEX34 =
 {
+"md_src_tests_run_study_tests_readme.html#autotoc_md58":[5,8],
+"memory_8h.html#aa2c4f5581d1f296693a916a8972e6519":[8,0,0,72],
 "memory_8h_source.html":[10,0,0,4,0,17,0,0,0,0],
 "memory_8hxx_source.html":[10,0,0,4,0,17,0,0,0,1],
 "mersenne-twister_8h_source.html":[10,0,0,4,0,18,0,0,0,0],
@@ -247,7 +249,5 @@ var NAVTREEINDEX34 =
 "productionByDispatchablePlant_8h.html#a920e4b0e57675dc61ec421019ab08684":[8,0,0,17,9,5,142],
 "productionByDispatchablePlant_8h_source.html":[10,0,0,8,11,0,0,0,0,3,40],
 "productionByRenewablePlant_8h.html#a45e64a8563c83524fcd18bc05e224eb5":[8,0,0,17,9,5,143],
-"productionByRenewablePlant_8h_source.html":[10,0,0,8,11,0,0,0,0,3,41],
-"profitByPlant_8h.html#a6b5f09d8f414f67a1bce22323519111f":[8,0,0,17,9,5,144],
-"profitByPlant_8h_source.html":[10,0,0,8,11,0,0,0,0,3,42]
+"productionByRenewablePlant_8h_source.html":[10,0,0,8,11,0,0,0,0,3,41]
 };

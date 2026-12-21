@@ -1,5 +1,7 @@
 var NAVTREEINDEX35 =
 {
+"profitByPlant_8h.html#a6b5f09d8f414f67a1bce22323519111f":[8,0,0,17,9,5,144],
+"profitByPlant_8h_source.html":[10,0,0,8,11,0,0,0,0,3,42],
 "progress_8h_source.html":[10,0,0,11,1,4],
 "progress_8hxx_source.html":[10,0,0,11,1,5],
 "properties_8h_source.html":[10,0,0,4,0,25,0,0,0,5,5,4],
@@ -247,7 +249,5 @@ var NAVTREEINDEX35 =
 "solver__steps_8py.html#a08234d314bdecb470a68144d38e0ced3":[8,0,32,80],
 "solver__steps_8py.html#a0ad8db4431a34f07d188ad4d17a99438":[8,0,32,85],
 "solver__steps_8py.html#a0d6066d93b1d91553039b66130ff5e09":[8,0,32,22],
-"solver__steps_8py.html#a10176bbb70d2c5627365b664987c4951":[8,0,32,39],
-"solver__steps_8py.html#a131f66e371e4332b68a7ed99f1a5a919":[8,0,32,19],
-"solver__steps_8py.html#a13e0fc6a9c6246d642f48b9f9ae2b602":[8,0,32,92]
+"solver__steps_8py.html#a10176bbb70d2c5627365b664987c4951":[8,0,32,39]
 };
