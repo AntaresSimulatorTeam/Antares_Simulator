@@ -505,6 +505,100 @@ library:
     BOOST_CHECK_EQUAL(model.objectives[0].location, "master");
 }
 
+// Documented GEMS keys that the Simulator does not use are accepted, and change nothing
+BOOST_AUTO_TEST_CASE(ignored_gems_library_keys_do_not_change_the_parsed_library)
+{
+    const auto parse = [](const std::string& libraryKeys, const std::string& constraintKeys)
+    {
+        return YmlModel::Parser{}.parse("library:\n  id: lib\n" + libraryKeys
+                                        + "  models:\n    - id: m\n      constraints:\n"
+                                          "        - id: c\n          expression: x <= 1\n"
+                                        + constraintKeys);
+    };
+    const auto reference = parse("", "");
+    const auto withKeys = parse("  dependencies: [other]\n",
+                                "          lower-bound: 0\n          upper-bound: 1\n");
+    BOOST_CHECK_EQUAL(withKeys.id, reference.id);
+    BOOST_REQUIRE_EQUAL(withKeys.models.size(), reference.models.size());
+    BOOST_REQUIRE_EQUAL(withKeys.models[0].constraints.size(), 1);
+    const auto& constraint = withKeys.models[0].constraints[0];
+    BOOST_CHECK_EQUAL(constraint.id, reference.models[0].constraints[0].id);
+    BOOST_CHECK_EQUAL(constraint.expression.input_expr,
+                      reference.models[0].constraints[0].expression.input_expr);
+    BOOST_CHECK_EQUAL(constraint.location, reference.models[0].constraints[0].location);
+}
+
+BOOST_AUTO_TEST_CASE(ignored_gems_system_keys_do_not_change_the_parsed_system)
+{
+    const auto parse = [](const std::string& systemKeys, const std::string& componentKeys)
+    {
+        return YmlSystem::Parser{}.parse("system:\n  id: s\n" + systemKeys
+                                           + "  components:\n    - id: c\n      model: l.m\n"
+                                           + componentKeys,
+                                         "");
+    };
+    const auto reference = parse("", "");
+    const auto withKeys = parse("  description: some text\n",
+                                "      integer-strategy:\n        id: heuristic\n"
+                                "        heuristic-id: fast\n");
+    BOOST_CHECK_EQUAL(withKeys.id, reference.id);
+    BOOST_REQUIRE_EQUAL(withKeys.components.size(), 1);
+    BOOST_CHECK_EQUAL(withKeys.components[0].id, reference.components[0].id);
+    BOOST_CHECK_EQUAL(withKeys.components[0].model, reference.components[0].model);
+}
+
+BOOST_AUTO_TEST_CASE(integer_strategy_heuristic_needs_a_heuristic_id)
+{
+    const auto system = [](const std::string& strategy)
+    {
+        return "system:\n  components:\n    - id: c\n      model: l.m\n"
+               "      integer-strategy:\n"
+               + strategy;
+    };
+    BOOST_CHECK_EQUAL(validationMessage(system("        id: exact\n"), SchemaKind::System), "");
+    BOOST_CHECK(validationMessage(system("        id: heuristic\n"), SchemaKind::System)
+                  .find("'system/components/c/integer-strategy'")
+                != std::string::npos);
+    BOOST_CHECK(validationMessage(system("        id: exact\n        heuristic-id: fast\n"),
+                                  SchemaKind::System)
+                  .find("'system/components/c/integer-strategy'")
+                != std::string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(unknown_key_in_a_list_item_or_with_a_null_value_is_reported_at_the_key)
+{
+    BOOST_CHECK_EQUAL(validationMessage("library:\n  id: l\n  models:\n    - id: m\n"
+                                        "      typo: 1\n",
+                                        SchemaKind::ModelLibrary),
+                      "YAML schema validation failed:\n"
+                      "- Line 5 column 7: 'library/models/m/typo': Additional property 'typo' not "
+                      "allowed by schema.");
+    BOOST_CHECK_EQUAL(validationMessage("library:\n  id: l\n  typo:\n", SchemaKind::ModelLibrary),
+                      "YAML schema validation failed:\n"
+                      "- Line 3 column 3: 'library/typo': Additional property 'typo' not allowed "
+                      "by schema.");
+}
+
+// A list item is named by its `id` when it is a scalar, by its index otherwise
+BOOST_AUTO_TEST_CASE(list_items_are_named_by_id_or_by_index)
+{
+    const auto system = [](const std::string& id)
+    { return "system:\n  components:\n    - id: " + id + "\n      model: l.m\n      typo: 1\n"; };
+    BOOST_CHECK(
+      validationMessage(system("c"), SchemaKind::System).find("'system/components/c/typo'")
+      != std::string::npos);
+    // A number is a valid name for a path, even though it is not a valid id
+    BOOST_CHECK(
+      validationMessage(system("7"), SchemaKind::System).find("'system/components/7/typo'")
+      != std::string::npos);
+    BOOST_CHECK(
+      validationMessage(system("null"), SchemaKind::System).find("'system/components/[0]/typo'")
+      != std::string::npos);
+    BOOST_CHECK(
+      validationMessage(system("{a: b}"), SchemaKind::System).find("'system/components/[0]/typo'")
+      != std::string::npos);
+}
+
 BOOST_AUTO_TEST_CASE(binary_is_an_alias_of_boolean)
 {
     const auto parse = [](const std::string& type)
