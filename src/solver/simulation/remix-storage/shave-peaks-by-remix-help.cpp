@@ -56,31 +56,37 @@ Exchange searchForExhange(const std::set<unsigned>& validHours,
 {
     auto totalGenProjection = [&](int h) { return TotalGen[h]; };
 
-    std::set<unsigned> validHoursForMin(validHours);
-    std::erase_if(validHoursForMin, [&](int h) { return UnsupE[h] <= eps; });
+    // Sorted once; stable so that the earliest hour comes first among equal values
+    std::vector<unsigned> ascending(validHours.begin(), validHours.end());
+    std::vector<unsigned> descending(ascending);
+    std::ranges::stable_sort(ascending, std::ranges::less{}, totalGenProjection);
+    std::ranges::stable_sort(descending, std::ranges::greater{}, totalGenProjection);
 
-    while (!validHoursForMin.empty())
+    for (const unsigned hourOfMinGen: ascending)
     {
-        auto hourOfMinGen = std::ranges::min_element(validHoursForMin, {}, totalGenProjection);
-
-        std::set<unsigned> validHoursForMax(validHours);
-        double totalGenMin = TotalGen[*hourOfMinGen];
-        std::erase_if(validHoursForMax, [&](int h) { return TotalGen[h] < totalGenMin + eps; });
-
-        while (!validHoursForMax.empty())
+        if (UnsupE[hourOfMinGen] <= eps)
         {
-            auto hourOfMaxGen = std::ranges::max_element(validHoursForMax, {}, totalGenProjection);
+            continue;
+        }
 
-            double maxVariationGen = TotalGen[*hourOfMaxGen] - totalGenMin;
-            auto exchange = computeExchange(*hourOfMinGen, *hourOfMaxGen, maxVariationGen, storage);
+        const double totalGenMin = TotalGen[hourOfMinGen];
+        for (const unsigned hourOfMaxGen: descending)
+        {
+            if (TotalGen[hourOfMaxGen] < totalGenMin + eps)
+            {
+                break;
+            }
 
+            const double maxVariationGen = TotalGen[hourOfMaxGen] - totalGenMin;
+            const auto exchange = computeExchange(hourOfMinGen,
+                                                  hourOfMaxGen,
+                                                  maxVariationGen,
+                                                  storage);
             if (exchange > eps)
             {
-                return {*hourOfMinGen, *hourOfMaxGen, exchange};
+                return {hourOfMinGen, hourOfMaxGen, exchange};
             }
-            validHoursForMax.erase(hourOfMaxGen);
         }
-        validHoursForMin.erase(hourOfMinGen);
     }
     return {};
 }

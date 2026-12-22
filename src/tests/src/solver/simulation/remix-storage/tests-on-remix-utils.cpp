@@ -115,65 +115,6 @@ BOOST_AUTO_TEST_CASE(five_storage_added_to_list___storage_sorted_depending_on_as
 
 BOOST_AUTO_TEST_SUITE_END()
 
-BOOST_AUTO_TEST_SUITE(min_on_subrange_unit_tests)
-
-BOOST_AUTO_TEST_CASE(when_range_increases_min_on_subrange_takes_first_element_of_subrange)
-{
-    BOOST_CHECK_EQUAL(min_on_subrange({1, 2, 3, 4, 5}, 1, 4), 2);
-}
-
-BOOST_AUTO_TEST_CASE(when_range_decreases_then_min_on_subrange_excludes_last_element_of_range)
-{
-    BOOST_CHECK_EQUAL(min_on_subrange({5, 4, 3, 2, 1}, 0, 2), 4);
-}
-
-BOOST_AUTO_TEST_CASE(min_on_subrange_exclude_last_element_of_range)
-{
-    BOOST_CHECK_EQUAL(min_on_subrange({5, 4, 0.6, 1.5, 0.5, 6}, 2, 4), 0.6);
-}
-
-BOOST_AUTO_TEST_CASE(vector_is_empty___exception_raised)
-{
-    std::string err_msg = "call min_on_subrange on an empty vector";
-    BOOST_CHECK_EXCEPTION(min_on_subrange({}, 2, 7),
-                          std::invalid_argument,
-                          containsMessage(err_msg));
-}
-
-BOOST_AUTO_TEST_CASE(hours_h_and_H_are_equals___vector_min_is_not_defined)
-{
-    std::string err_msg = "call min_on_subrange with inconsistant hours";
-    BOOST_CHECK_EXCEPTION(min_on_subrange({1, 2, 3}, 2, 2),
-                          std::invalid_argument,
-                          containsMessage(err_msg));
-}
-
-BOOST_AUTO_TEST_CASE(hour_h_greater_than_H___exception_raised)
-{
-    std::string err_msg = "call min_on_subrange with inconsistant hours";
-    BOOST_CHECK_EXCEPTION(min_on_subrange({1, 2}, 1, 0),
-                          std::invalid_argument,
-                          containsMessage(err_msg));
-}
-
-BOOST_AUTO_TEST_CASE(hour_h_negative___exception_raised)
-{
-    std::string err_msg = "call of min_on_subrange : hour out of bound";
-    BOOST_CHECK_EXCEPTION(min_on_subrange({1, 2}, -1, 1),
-                          std::invalid_argument,
-                          containsMessage(err_msg));
-}
-
-BOOST_AUTO_TEST_CASE(hour_H_too_large___exception_raised)
-{
-    std::string err_msg = "call of min_on_subrange : hour out of bound";
-    BOOST_CHECK_EXCEPTION(min_on_subrange({1, 2}, -1, 2),
-                          std::invalid_argument,
-                          containsMessage(err_msg));
-}
-
-BOOST_AUTO_TEST_SUITE_END()
-
 BOOST_AUTO_TEST_SUITE(cyclic_iterator_unit_tests)
 
 BOOST_AUTO_TEST_CASE(when_cyclic_iterator_points_to_empty_container)

@@ -58,14 +58,18 @@ StorageForRemixWithLevels::StorageForRemixWithLevels(
 // if hourOfMinGen comes first, raise it otherwise. Levels after both hours are unchanged.
 double StorageForRemixWithLevels::levelMargin(unsigned hourOfMaxGen, unsigned hourOfMinGen) const
 {
-    unsigned hour = std::min(hourOfMinGen, hourOfMaxGen);
-    unsigned HOUR = std::max(hourOfMinGen, hourOfMaxGen);
+    const unsigned first = std::min(hourOfMinGen, hourOfMaxGen);
+    const unsigned last = std::max(hourOfMinGen, hourOfMaxGen);
+    const bool lowering = hourOfMinGen < hourOfMaxGen;
 
-    if (hourOfMinGen < hourOfMaxGen)
+    // No temporary vector : this runs for every candidate pair of hours
+    double margin = std::numeric_limits<double>::max();
+    for (unsigned h = first; h < last; ++h)
     {
-        return min_on_subrange(levels_ - ruleCurveLow_, hour, HOUR);
+        margin = std::min(margin,
+                          lowering ? levels_[h] - ruleCurveLow_[h] : ruleCurveUp_[h] - levels_[h]);
     }
-    return min_on_subrange(ruleCurveUp_ - levels_, hour, HOUR);
+    return margin;
 }
 
 static double levelBoundToPower(double levelMargin, double efficiency)
@@ -76,7 +80,12 @@ static double levelBoundToPower(double levelMargin, double efficiency)
 double StorageForRemixWithLevels::maxWithdrawalExchangeWithLevels(unsigned hourOfMaxGen,
                                                                   unsigned hourOfMinGen) const
 {
-    return std::min({maxWithdrawalExchange(hourOfMaxGen, hourOfMinGen),
+    const double boundPower = maxWithdrawalExchange(hourOfMaxGen, hourOfMinGen);
+    if (boundPower <= 0.)
+    {
+        return boundPower; // No need to look at levels and constraints
+    }
+    return std::min({boundPower,
                      levelBoundToPower(levelMargin(hourOfMaxGen, hourOfMinGen), withdrawalEff_),
                      cumulationBound(RemixLever::Withdrawal, hourOfMaxGen, hourOfMinGen)});
 }
@@ -108,6 +117,10 @@ double StorageForRemixWithLevels::maxInjectionExchange(unsigned hourOfMaxGen,
     double boundPower = std::min({injection_[hourOfMinGen],
                                   injectionMax_[hourOfMaxGen] - injection_[hourOfMaxGen],
                                   unsupE_[hourOfMinGen]});
+    if (boundPower <= 0.)
+    {
+        return boundPower;
+    }
     return std::min({boundPower,
                      levelBoundToPower(levelMargin(hourOfMaxGen, hourOfMinGen), injectionEff_),
                      cumulationBound(RemixLever::Injection, hourOfMaxGen, hourOfMinGen)});
