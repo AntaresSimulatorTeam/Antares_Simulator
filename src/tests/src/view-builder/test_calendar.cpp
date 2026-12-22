@@ -122,6 +122,13 @@ BOOST_AUTO_TEST_CASE(C4_leap_year)
                       "Calendar: 2024 is a leap year, but leapyear = false." + mondayNotLeapFix);
 }
 
+BOOST_AUTO_TEST_CASE(fix_years_are_found_around_a_non_leap_century)
+{
+    // No leap year starts on a Monday between 2086 and 2114.
+    const std::string message = calendarError(calendarParameters("2100", january, monday, true));
+    BOOST_CHECK(message.find("set 'horizon' to one of 2080, 2120 (") != std::string::npos);
+}
+
 BOOST_AUTO_TEST_CASE(all_failures_are_reported_together)
 {
     const std::string fix = " Fix: set 'horizon' to one of 1990, 2001, 2007 (no effect on "

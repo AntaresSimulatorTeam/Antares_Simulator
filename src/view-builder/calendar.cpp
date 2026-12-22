@@ -20,8 +20,9 @@ namespace Antares::ViewBuilder
 {
 namespace
 {
-// Leap years and weekdays repeat every 28 years: a ±14 years window always holds a fix.
+// A ±14 years window holds a fix, except around a non-leap century, where ±20 years does.
 constexpr int candidateWindow = 14;
+constexpr int widestCandidateWindow = 20;
 
 std::optional<int> parseYear(const std::string& text)
 {
@@ -58,21 +59,23 @@ bool weekdayMatches(int januaryYear, const Data::Parameters& p)
 
 bool leapYearMatches(int januaryYear, const Data::Parameters& p)
 {
-    return std::chrono::year{februaryYear(januaryYear, p.firstMonthInYear)}.is_leap()
-           == p.leapYear;
+    return std::chrono::year{februaryYear(januaryYear, p.firstMonthInYear)}.is_leap() == p.leapYear;
 }
 
-std::string candidates(int referenceYear, const Data::Parameters& p)
+std::string candidates(int referenceYear, const Data::Parameters& p, int window = candidateWindow)
 {
     std::string list;
-    for (int candidateYear = referenceYear - candidateWindow;
-         candidateYear <= referenceYear + candidateWindow;
+    for (int candidateYear = referenceYear - window; candidateYear <= referenceYear + window;
          ++candidateYear)
     {
         if (weekdayMatches(candidateYear, p) && leapYearMatches(candidateYear, p))
         {
             list += (list.empty() ? "" : ", ") + std::to_string(candidateYear);
         }
+    }
+    if (list.empty() && window < widestCandidateWindow)
+    {
+        return candidates(referenceYear, p, widestCandidateWindow);
     }
     return list;
 }
