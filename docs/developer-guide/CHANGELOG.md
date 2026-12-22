@@ -16,6 +16,10 @@ toc_depth: 2
   no `simulation-table-<year>-optim-nb-2` file at all when the second optimisation pass does not
   run, i.e. when `unit-commitment-mode = milp` or in Expansion mode. See the
   [migration guide](../reference/migration-guides.md)
+* Modeler: model libraries and `system.yml` are validated against the GEMS JSON Schemas and plain values
+  are typed as in YAML 1.2. Digit-only ids must be quoted, `yes`/`no` are strings rather than booleans, an
+  empty value (`description:`) is `null` rather than an empty string, and error messages change.
+  See the [migration guide](../reference/migration-guides.md) (#4061)
   
 #### Features
 
@@ -54,8 +58,7 @@ toc_depth: 2
   hand-written field lists, with line and column in every message (#4061). Accept `binary` as a
   synonym of the `boolean` variable type, and the documented GEMS keys the Simulator ignores
   (`library.version`, `library.taxonomy`, `library.dependencies`, `taxonomy-category`, `properties`,
-  constraint bounds, `integer-strategy`, `system.description`). Values are typed as in YAML 1.2:
-  digit-only ids must be quoted, and `yes`/`no` are no longer booleans (#4061)
+  constraint bounds, `integer-strategy`, `system.description`) (#4061)
 * Add an optional `price` field to the `area-connection` section of a port type: a GEMS component
   can read the legacy area's marginal price with `sum_connections(<port>.<price-field>)`, e.g. to
   compute a profit output. The price is 0 when the problem is solved as a MILP. The field must be one
