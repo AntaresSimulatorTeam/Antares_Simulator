@@ -325,6 +325,21 @@ BOOST_AUTO_TEST_CASE(exponential_alias_expansion_is_rejected)
     BOOST_CHECK_EQUAL(std::ranges::count(message, '\n'), 1);
 }
 
+// The root mapping is level 1, so `x: [[...]]` with N brackets is N + 1 levels deep
+BOOST_AUTO_TEST_CASE(nesting_limit_is_64_levels)
+{
+    const auto nested = [](int levels)
+    { return "x: " + std::string(levels - 1, '[') + std::string(levels - 1, ']') + "\n"; };
+    const std::string tooDeep = "document too deeply nested or too large";
+    BOOST_CHECK(validationMessage(nested(64), SchemaKind::ModelLibrary).find(tooDeep)
+                == std::string::npos);
+    const auto message = validationMessage(nested(65), SchemaKind::ModelLibrary);
+    BOOST_CHECK(message.find(tooDeep) != std::string::npos);
+    BOOST_CHECK(message.find("Line 1 column") != std::string::npos);
+    // Only that: the incomplete tree is not validated
+    BOOST_CHECK_EQUAL(std::ranges::count(message, '\n'), 1);
+}
+
 // A null collection is read as absent (deviation L12), in a system as in a library
 BOOST_AUTO_TEST_CASE(null_system_sections_are_accepted)
 {
@@ -414,6 +429,27 @@ library:
     BOOST_CHECK_EQUAL(model.variables[0].location, "master");
     BOOST_CHECK_EQUAL(model.constraints[0].location, "master");
     BOOST_CHECK_EQUAL(model.objectives[0].location, "master");
+}
+
+BOOST_AUTO_TEST_CASE(binary_is_an_alias_of_boolean)
+{
+    const auto parse = [](const std::string& type)
+    {
+        return YmlModel::Parser{}.parse("library:\n  id: lib\n  models:\n    - id: m\n"
+                                        "      variables:\n        - id: v\n"
+                                        "          variable-type: "
+                                        + type + "\n");
+    };
+    BOOST_CHECK(parse("binary").models[0].variables[0].variable_type == YmlModel::ValueType::BOOL);
+    BOOST_CHECK(parse("boolean").models[0].variables[0].variable_type == YmlModel::ValueType::BOOL);
+    BOOST_CHECK_EXCEPTION(parse("bogus"),
+                          InputError,
+                          [](const InputError& e)
+                          {
+                              return std::string(e.what()).find(
+                                       "'library/models/m/variables/v/variable-type'")
+                                     != std::string::npos;
+                          });
 }
 
 BOOST_AUTO_TEST_SUITE_END()
