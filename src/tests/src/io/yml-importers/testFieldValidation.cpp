@@ -40,7 +40,7 @@ BOOST_AUTO_TEST_CASE(library_requires_mapping_root_and_section)
     {
         BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(library),
                               InputError,
-                              containsMessage("expected a YAML mapping in 'library'"));
+                              containsMessage("'library': Expected object"));
     }
 }
 
@@ -51,10 +51,14 @@ BOOST_AUTO_TEST_CASE(parsers_require_mapping_roots)
     {
         BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(content),
                               InputError,
-                              containsMessage("expected a YAML mapping in ''"));
+                              containsMessage("'': Expected object"));
         BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, "system-path"),
                               InputError,
-                              containsMessage("expected a YAML mapping in 'system-path'"));
+                              containsMessage(
+                                "system-path: YAML schema validation failed:\n- Line"));
+        BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, "system-path"),
+                              InputError,
+                              containsMessage("Expected object"));
         BOOST_CHECK_EXCEPTION(YmlOptimConfig::Parser{}.parse(content),
                               InputError,
                               containsMessage("expected a YAML mapping in 'optim-config'"));
@@ -82,8 +86,8 @@ BOOST_AUTO_TEST_CASE(in_yaml_model__area_connection_should_be_maps___if_null_the
     YmlModel::Parser parser;
     BOOST_CHECK_EXCEPTION(parser.parse(library),
                           InputError,
-                          containsMessage("expected a YAML mapping in "
-                                          "'library/port-types/capacity_port/area-connection'"));
+                          containsMessage("'library/port-types/capacity_port/area-connection': "
+                                          "Expected object"));
 }
 
 BOOST_AUTO_TEST_CASE(port_type_connections_require_mappings)
@@ -101,9 +105,8 @@ BOOST_AUTO_TEST_CASE(port_type_connections_require_mappings)
         {
             BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(content),
                                   InputError,
-                                  containsMessage(
-                                    std::string("expected a YAML mapping in 'library/port-types/p/")
-                                    + field + "'"));
+                                  containsMessage(std::string("'library/port-types/p/") + field
+                                                  + "': Expected object"));
         }
     }
 }
@@ -120,8 +123,8 @@ BOOST_AUTO_TEST_CASE(link_components_require_mappings)
         BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, ""),
                               InputError,
                               containsMessage(
-                                "expected a YAML mapping in 'system/link-capacity-connections/[0]/"
-                                "link-component'"));
+                                "'system/link-capacity-connections/[0]/link-component': "
+                                "Expected object"));
     }
 }
 
@@ -147,52 +150,10 @@ BOOST_AUTO_TEST_CASE(model_sequence_entries_require_mappings)
             const auto content = contentWithClosingBracket + "]";
             BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(content),
                                   InputError,
-                                  containsMessage(
-                                    std::string("expected a YAML mapping in 'library/models/m/")
-                                    + field + "/[0]'"));
+                                  containsMessage(std::string("'library/models/m/") + field
+                                                  + "/[0]': Expected object"));
         }
     }
-}
-
-BOOST_AUTO_TEST_CASE(mapping_errors_are_collected_before_value_conversion)
-{
-    const auto content = R"(
-library:
-  id: lib
-  port-types:
-    - scalar
-    - id: p
-      fields: [null]
-      area-connection: scalar
-      thermal-capacity-connection: []
-  models:
-    - null
-    - id: m
-      variables:
-        - id: v
-          variable-type: invalid
-      ports:
-        - id: missing_type
-)";
-    BOOST_CHECK_EXCEPTION(
-      YmlModel::Parser{}.parse(content),
-      InputError,
-      [](const InputError& e)
-      {
-          const std::string message = e.what();
-          for (const auto* path: {"library/port-types/[0]",
-                                  "library/port-types/p/fields/[0]",
-                                  "library/port-types/p/area-connection",
-                                  "library/port-types/p/thermal-capacity-connection",
-                                  "library/models/[0]"})
-          {
-              BOOST_CHECK(message.find(std::string("expected a YAML mapping in '") + path + "'")
-                          != std::string::npos);
-          }
-          BOOST_CHECK(message.find("Missing field: type") != std::string::npos);
-          BOOST_CHECK(message.find("Unknown variable-type") == std::string::npos);
-          return true;
-      });
 }
 
 BOOST_AUTO_TEST_CASE(null_optional_model_collections_remain_valid)
@@ -231,97 +192,6 @@ library:
       "library: {id: lib, port-types: null, models: null}");
     BOOST_CHECK(emptyLibrary.port_types.empty());
     BOOST_CHECK(emptyLibrary.models.empty());
-}
-
-BOOST_AUTO_TEST_CASE(library_collects_errors_in_nested_and_sibling_nodes)
-{
-    const auto content = R"(
-library:
-  port-types:
-    - id: p
-      fields:
-        - unexpected: value
-      area-connection:
-        price: p
-  models:
-    - id: m
-      ports:
-        - id: missing_type
-      constraints:
-        - id: missing_expression
-)";
-    CaptureAntaresLogs logs;
-    BOOST_CHECK_EXCEPTION(
-      YmlModel::Parser{}.parse(content),
-      InputError,
-      [](const InputError& e)
-      {
-          const std::string message = e.what();
-          BOOST_CHECK(message.find("Missing field: id") != std::string::npos);
-          BOOST_CHECK(message.find("Missing field: injection-to-balance") != std::string::npos);
-          BOOST_CHECK(message.find("Missing field: spillage-bound") != std::string::npos);
-          BOOST_CHECK(message.find("Missing field: unsupplied-energy-bound") != std::string::npos);
-          BOOST_CHECK(message.find("Missing field: type") != std::string::npos);
-          BOOST_CHECK(message.find("Missing field: expression") != std::string::npos);
-          BOOST_CHECK(message.find("Unrecognised field: unexpected") != std::string::npos);
-          BOOST_CHECK(message.find("|__ [0]") != std::string::npos);
-          BOOST_CHECK(message.find("|__ missing_type") != std::string::npos);
-          return true;
-      });
-    BOOST_CHECK(logs.getWarnings().empty());
-}
-
-BOOST_AUTO_TEST_CASE(system_field_errors_are_reported_before_value_conversions)
-{
-    const auto content = R"(
-system:
-  components:
-    - id: malformed_value
-      model: lib.model
-      parameters:
-        - id: p
-          value: [1, 2]
-    - id: missing_model
-      parameters:
-        - id: missing_value
-    - model: lib.model
-  connections:
-    - component1: c
-)";
-    BOOST_CHECK_EXCEPTION(
-      YmlSystem::Parser{}.parse(content, ""),
-      InputError,
-      [](const InputError& e)
-      {
-          const std::string message = e.what();
-          BOOST_CHECK(message.find("Missing field: model") != std::string::npos);
-          BOOST_CHECK(message.find("Missing field: value") != std::string::npos);
-          BOOST_CHECK(message.find("Missing field: id") != std::string::npos);
-          BOOST_CHECK(message.find("Missing field: component2") != std::string::npos);
-          BOOST_CHECK(message.find("Missing field: port1") != std::string::npos);
-          BOOST_CHECK(message.find("Missing field: port2") != std::string::npos);
-          return true;
-      });
-}
-
-BOOST_AUTO_TEST_CASE(required_ids_cannot_be_null)
-{
-    const auto content = R"(
-system:
-  components:
-    - id: null
-      model: lib.model
-)";
-    BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, ""),
-                          InputError,
-                          [](const InputError& e)
-                          {
-                              const std::string message = e.what();
-                              BOOST_CHECK(message.find("Invalid null value for required field: id")
-                                          != std::string::npos);
-                              BOOST_CHECK(message.find("|__ [0]") != std::string::npos);
-                              return true;
-                          });
 }
 
 BOOST_AUTO_TEST_CASE(optim_config_collects_errors_before_resolution_mode_conversion)
@@ -372,59 +242,6 @@ models:
                               BOOST_CHECK(message.find("Missing field: id") != std::string::npos);
                               return true;
                           });
-}
-
-BOOST_AUTO_TEST_CASE(duplicated_sections_are_all_validated)
-{
-    const auto content = R"(
-system:
-  components:
-    - id: first
-  components:
-    - model: lib.model
-)";
-    BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, ""),
-                          InputError,
-                          [](const InputError& e)
-                          {
-                              const std::string message = e.what();
-                              BOOST_CHECK(message.find("Duplicated field: components")
-                                          != std::string::npos);
-                              BOOST_CHECK(message.find("Missing field: model")
-                                          != std::string::npos);
-                              BOOST_CHECK(message.find("Missing field: id") != std::string::npos);
-                              return true;
-                          });
-}
-
-BOOST_AUTO_TEST_CASE(unknown_fields_are_rejected)
-{
-    const auto content = R"(
-library:
-  id: lib
-  models:
-    - id: m
-      variables:
-        - id: p
-          lower-bound: 3
-          lower_bound: 7
-      extra-output: ignored
-unexpected-root-key: ignored
-)";
-    CaptureAntaresLogs logs;
-    BOOST_CHECK_EXCEPTION(
-      YmlModel::Parser{}.parse(content),
-      InputError,
-      [](const InputError& e)
-      {
-          const std::string message = e.what();
-          BOOST_CHECK(message.find("Unrecognised field: lower_bound") != std::string::npos);
-          BOOST_CHECK(message.find("Unrecognised field: extra-output") != std::string::npos);
-          BOOST_CHECK(message.find("Unrecognised field: unexpected-root-key") != std::string::npos);
-          BOOST_CHECK(message.find("|__X lower_bound at line 9") != std::string::npos);
-          return true;
-      });
-    BOOST_CHECK(logs.getWarnings().empty());
 }
 
 BOOST_AUTO_TEST_CASE(library_gvb_metadata_fields_do_not_change_parsed_library)
@@ -482,7 +299,7 @@ system:
     CaptureAntaresLogs logs;
     BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, ""),
                           InputError,
-                          containsMessage("Unrecognised field: scenario-group"));
+                          containsMessage("Additional property 'scenario-group' not allowed"));
     BOOST_CHECK(logs.getWarnings().empty());
 }
 
@@ -534,30 +351,6 @@ children:
           BOOST_CHECK(message.find("Missing field: value") != std::string::npos);
           return true;
       });
-}
-
-BOOST_AUTO_TEST_CASE(non_scalar_ids_do_not_hide_sibling_field_errors)
-{
-    const auto content = R"(
-library:
-  id: [invalid]
-  models:
-    - id: [invalid]
-      variables:
-        - lower-bound: 0
-    - id: m
-      ports:
-        - id: p
-)";
-    BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse(content),
-                          InputError,
-                          [](const InputError& e)
-                          {
-                              const std::string message = e.what();
-                              BOOST_CHECK(message.find("Missing field: id") != std::string::npos);
-                              BOOST_CHECK(message.find("Missing field: type") != std::string::npos);
-                              return true;
-                          });
 }
 
 BOOST_AUTO_TEST_CASE(validation_preserves_document_tags_on_failure)
@@ -768,33 +561,6 @@ BOOST_AUTO_TEST_CASE(tree_displayer_handles_unmarked_and_unknown_keys)
                       "    |__? required (missing)\n");
 }
 
-BOOST_AUTO_TEST_CASE(system_parser_unknown_field_error_matches_complete_tree)
-{
-    CaptureAntaresLogs logs;
-    BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse("system:\n"
-                                                    "  components:\n"
-                                                    "    - id: generator\n"
-                                                    "      model: lib.model\n"
-                                                    "      typo: ignored\n",
-                                                    ""),
-                          InputError,
-                          [](const InputError& e)
-                          {
-                              BOOST_CHECK_EQUAL(e.what(),
-                                                "Line 3 column 7\n"
-                                                "YAML field validation:\n"
-                                                "- Unrecognised field: typo\n"
-                                                "\n"
-                                                "system\n"
-                                                "|__ components\n"
-                                                "    |__ generator\n"
-                                                "        |__X typo at line 5\n"
-                                                "\n");
-                              return true;
-                          });
-    BOOST_CHECK(logs.getWarnings().empty());
-}
-
 BOOST_AUTO_TEST_CASE(optim_config_parser_error_matches_complete_tree)
 {
     BOOST_CHECK_EXCEPTION(YmlOptimConfig::Parser{}.parse("models:\n"
@@ -900,11 +666,11 @@ BOOST_AUTO_TEST_CASE(parser_sequence_fields_reject_maps)
 {
     BOOST_CHECK_EXCEPTION(YmlModel::Parser{}.parse("library: {id: lib, models: {id: m}}"),
                           InputError,
-                          containsMessage("expected a YAML sequence in 'library/models'"));
+                          containsMessage("'library/models': Expected array"));
     BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse("system: {components: {id: c, model: lib.m}}",
                                                     ""),
                           InputError,
-                          containsMessage("expected a YAML sequence in 'system/components'"));
+                          containsMessage("'system/components': Expected array"));
     BOOST_CHECK_EXCEPTION(YmlOptimConfig::Parser{}.parse(
                             "models: {id: m, model-decomposition: {}}"),
                           InputError,

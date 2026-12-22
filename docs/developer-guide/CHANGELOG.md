@@ -16,6 +16,10 @@ toc_depth: 2
   no `simulation-table-<year>-optim-nb-2` file at all when the second optimisation pass does not
   run, i.e. when `unit-commitment-mode = milp` or in Expansion mode. See the
   [migration guide](../reference/migration-guides.md)
+* Modeler: model libraries and `system.yml` are validated against the GEMS JSON Schemas and plain values
+  are typed as in YAML 1.2. Digit-only ids must be quoted, `yes`/`no` are strings rather than booleans, an
+  empty value (`description:`) is `null` rather than an empty string, and error messages change.
+  See the [migration guide](../reference/migration-guides.md) (#4061)
   
 #### Features
 
@@ -50,6 +54,10 @@ toc_depth: 2
 * Add cucumber tests for antares-modeler + parquet simulation tables [ANT-5180] (#3752)
 * Add GEMS contribution to adequacy patch CSR bounds [ANT-5264] (#3853)
 * Modeler: allow several years [ANT-5144] (#3907)
+* Modeler: validate model libraries and `system.yml` against the GEMS JSON Schemas instead of
+  hand-written field lists, with line and column in every message (#4061). Accept `binary` as a
+  synonym of the `boolean` variable type, and the documented GEMS keys the Simulator ignores
+  (`library.dependencies`, constraint `lower-bound` and `upper-bound`, `integer-strategy`) (#4061)
 * Add an optional `price` field to the `area-connection` section of a port type: a GEMS component
   can read the legacy area's marginal price with `sum_connections(<port>.<price-field>)`, e.g. to
   compute a profit output. The price is 0 when the problem is solved as a MILP. The field must be one
