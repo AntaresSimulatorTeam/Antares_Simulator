@@ -619,6 +619,109 @@ BOOST_AUTO_TEST_CASE(conversion_and_schema_findings_are_sorted_together)
       "- Line 7 column 7: 'library/models/m': duplicated field 'description'");
 }
 
+namespace
+{
+struct RequiredKeysCase
+{
+    SchemaKind kind;
+    std::string yaml;
+    std::string path;
+    std::vector<std::string> keys;
+};
+} // namespace
+
+// Every `required` list of the schemas: an empty mapping where the entry is expected reports each
+// key
+BOOST_AUTO_TEST_CASE(every_required_key_is_reported_when_missing)
+{
+    const std::string library = "library:\n  id: l\n";
+    const std::string portType = library + "  port-types:\n    - id: p\n";
+    const std::string model = library + "  models:\n    - id: m\n";
+    const std::string system = "system:\n";
+    const std::string component = system + "  components:\n    - id: c\n      model: l.m\n";
+    const auto ml = SchemaKind::ModelLibrary;
+    const auto sys = SchemaKind::System;
+    const std::vector<RequiredKeysCase> cases = {
+      {ml, library + "  port-types:\n    - {}\n", "library/port-types/[0]", {"id"}},
+      {ml, portType + "      fields:\n        - {}\n", "library/port-types/p/fields/[0]", {"id"}},
+      {ml,
+       portType + "      area-connection: {}\n",
+       "library/port-types/p/area-connection",
+       {"injection-to-balance", "spillage-bound", "unsupplied-energy-bound"}},
+      {ml,
+       portType + "      thermal-capacity-connection: {}\n",
+       "library/port-types/p/thermal-capacity-connection",
+       {"capacity-field"}},
+      {ml,
+       portType + "      link-capacity-connection: {}\n",
+       "library/port-types/p/link-capacity-connection",
+       {"capacity-direct-field", "capacity-indirect-field"}},
+      {ml, library + "  models:\n    - {}\n", "library/models/[0]", {"id"}},
+      {ml, model + "      parameters:\n        - {}\n", "library/models/m/parameters/[0]", {"id"}},
+      {ml, model + "      variables:\n        - {}\n", "library/models/m/variables/[0]", {"id"}},
+      {ml, model + "      properties:\n        - {}\n", "library/models/m/properties/[0]", {"id"}},
+      {ml, model + "      ports:\n        - {}\n", "library/models/m/ports/[0]", {"id", "type"}},
+      {ml,
+       model + "      port-field-definitions:\n        - {}\n",
+       "library/models/m/port-field-definitions/[0]",
+       {"port", "field", "definition"}},
+      {ml,
+       model + "      constraints:\n        - {}\n",
+       "library/models/m/constraints/[0]",
+       {"id", "expression"}},
+      {ml,
+       model + "      binding-constraints:\n        - {}\n",
+       "library/models/m/binding-constraints/[0]",
+       {"id", "expression"}},
+      {ml,
+       model + "      objective-contributions:\n        - {}\n",
+       "library/models/m/objective-contributions/[0]",
+       {"id", "expression"}},
+      {ml,
+       model + "      extra-outputs:\n        - {}\n",
+       "library/models/m/extra-outputs/[0]",
+       {"id", "expression"}},
+      {sys, system + "  components:\n    - {}\n", "system/components/[0]", {"id", "model"}},
+      {sys,
+       component + "      parameters:\n        - {}\n",
+       "system/components/c/parameters/[0]",
+       {"id", "value"}},
+      {sys,
+       component + "      properties:\n        - {}\n",
+       "system/components/c/properties/[0]",
+       {"id", "value"}},
+      {sys,
+       system + "  connections:\n    - {}\n",
+       "system/connections/[0]",
+       {"component1", "port1", "component2", "port2"}},
+      {sys,
+       system + "  area-connections:\n    - {}\n",
+       "system/area-connections/[0]",
+       {"component", "port", "area"}},
+      {sys,
+       system + "  thermal-capacity-connections:\n    - {}\n",
+       "system/thermal-capacity-connections/[0]",
+       {"component", "port", "thermal-component"}},
+      {sys,
+       system + "  link-capacity-connections:\n    - {}\n",
+       "system/link-capacity-connections/[0]",
+       {"component", "port", "link-component"}},
+    };
+    for (const auto& c: cases)
+    {
+        const auto message = validationMessage(c.yaml, c.kind);
+        BOOST_CHECK_EQUAL(std::ranges::count(message, '\n'), c.keys.size());
+        for (const auto& key: c.keys)
+        {
+            BOOST_CHECK_MESSAGE(message.find("'" + c.path + "': Required property '" + key
+                                             + "' not found.")
+                                  != std::string::npos,
+                                c.path << ": missing report of '" << key << "' in:\n"
+                                       << message);
+        }
+    }
+}
+
 BOOST_AUTO_TEST_CASE(binary_is_an_alias_of_boolean)
 {
     const auto parse = [](const std::string& type)
