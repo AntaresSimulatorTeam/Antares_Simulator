@@ -13,6 +13,12 @@
 namespace Antares::Solver::Simulation
 {
 
+enum class RemixObjective
+{
+    ShavePeaks,            // Flatten net generation (Load - UnsupE)
+    SmoothUnsuppliedEnergy // Flatten unsupplied energy
+};
+
 struct Exchange
 {
     bool isPossible() const;
@@ -36,7 +42,8 @@ double computeExchange(const unsigned hourOfMinGen,
 Exchange searchForExhange(const std::set<unsigned>& validHours,
                           const std::vector<double>& TotalGen,
                           const std::vector<double>& UnsupE,
-                          const IStorageForRemix& storage);
+                          const IStorageForRemix& storage,
+                          RemixObjective objective = RemixObjective::ShavePeaks);
 
 void update(const Exchange& exchange,
             IStorageForRemix& storage,

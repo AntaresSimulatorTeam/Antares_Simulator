@@ -216,6 +216,8 @@ BOOST_AUTO_TEST_CASE(shedding_policy_from_string)
 {
     BOOST_CHECK_EQUAL(StringToSheddingPolicy("none"), shpNone);
     BOOST_CHECK_EQUAL(StringToSheddingPolicy("shave peaks"), shpShavePeaks);
+    BOOST_CHECK_EQUAL(StringToSheddingPolicy("Smooth Unsupplied Energy"),
+                      shpSmoothUnsuppliedEnergy);
     BOOST_CHECK_EQUAL(StringToSheddingPolicy("accurate shave peaks"), shpShavePeaks);
     BOOST_CHECK_EQUAL(StringToSheddingPolicy("minimize duration"), shpNone);
     BOOST_CHECK_EQUAL(StringToSheddingPolicy("abc"), shpUnknown);
