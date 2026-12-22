@@ -208,7 +208,7 @@ Feature: hybrid (simulator+modeler) studies
 
   @short
   Scenario: Hybrid CSR does not add GEMS load twice to DENS
-    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/adequacy-patch-CSR/adq-patch-CSR-test-case-v02"
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/adequacy-patch-CSR-variable-bound"
     And the adequacy patch price-taking order is "DENS"
     And the CSR initiation threshold is 0
     And in input "bindingconstraints/bindingconstraints.ini" section "0" variable "enabled" is set to "false"
@@ -220,7 +220,6 @@ Feature: hybrid (simulator+modeler) studies
     And in input "links/areain-1/capacities/virtual-1_indirect.txt" the time series is emptied
     And in input "links/areain-2/capacities/areaout-2_direct.txt" the time series is emptied
     And in input "links/areain-2/capacities/areaout-2_indirect.txt" the time series is emptied
-    And a GEMS component injects 200 MW with an ENS bound of 30 MW in area "areain-1"
     When I run antares simulator with --output=simulation-tables
     Then the simulation succeeds
     # Area 1 has a surplus and DENS is zero; it must not shed energy to spill
@@ -276,6 +275,34 @@ Feature: hybrid (simulator+modeler) studies
       |       | gen1      | generation.flow_field  | 168-335   | 0        | 100   |
       |       | load1     | consumption.flow_field | 168-335 | 0        | -100  |
     And the objective value is 5040
+
+  @short
+  Scenario Outline: Simulation table time indices count from the first simulated hour
+    # simulation.start = <start>: the first simulated hour is the real hour <hour>.
+    # It is block 0 and block time index 0, for GEMS rows (gen1 variable and port)
+    # as for legacy rows (raw variables and extra outputs), in every stage.
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    And the simulation runs one week from day <start>
+    When I run antares simulator with --output=simulation-tables
+    Then the simulation succeeds
+    And the modeler outputs contain rows at the following time indices
+      | component            | output                | absolute_time_index | block | block_time_index |
+      | gen1                 | p                     | <hour>              | 0     | 0                |
+      | gen1                 | generation.flow_field | <hour>              | 0     | 0                |
+      | node                 | unsupplied_energy     | <hour>              | 0     | 0                |
+      | node_thermal_default | generation_power      | <hour>              | 0     | 0                |
+      | node                 | imbalance_cost        | <hour>              | 0     | 0                |
+    And the modeler outputs are read from stage "peak-shaving"
+    And the modeler outputs contain rows at the following time indices
+      | component | output            | absolute_time_index | block | block_time_index |
+      | gen1      | p                 | <hour>              | 0     | 0                |
+      | node      | unsupplied_energy | <hour>              | 0     | 0                |
+      | node      | imbalance_cost    | <hour>              | 0     | 0                |
+
+    Examples:
+      | start | hour |
+      | 4     | 72   |
+      | 8     | 168  |
 
   @fast @short
   Scenario: MILP with thermal heuristic - two MILP iterations with heuristic in between

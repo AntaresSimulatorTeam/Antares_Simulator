@@ -78,6 +78,7 @@ private:
 };
 
 // Global forbidden nodes instances
+extern const ForbiddenNodes forbiddenInTimeArguments;
 extern const ForbiddenNodes forbiddenInConstraint;
 extern const ForbiddenNodes forbiddenInBindingConstraint;
 extern const ForbiddenNodes forbiddenInVariableBounds;

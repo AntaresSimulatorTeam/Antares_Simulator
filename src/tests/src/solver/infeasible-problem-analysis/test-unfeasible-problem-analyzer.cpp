@@ -425,7 +425,7 @@ BOOST_AUTO_TEST_CASE(feasible_problem_does_not_trigger_analyzer_or_named_flag)
 
     setupMinimalProblem(problemeHebdo, ProblemFeasibility::Feasible);
 
-    SingleOptimOptions options;
+    LinearOptimOptions options;
     NullWriterExtension writer;
     DummyOptPeriodStringGenerator generator;
     SimulationTable simulationTable;
@@ -489,7 +489,7 @@ BOOST_AUTO_TEST_CASE(infeasible_problem_triggers_analyzer_and_named_flag)
 
     setupMinimalProblem(problemeHebdo, ProblemFeasibility::Infeasible);
 
-    SingleOptimOptions options;
+    LinearOptimOptions options;
     NullWriterExtension writer;
     DummyOptPeriodStringGenerator generator;
     SimulationTable simulationTable;
