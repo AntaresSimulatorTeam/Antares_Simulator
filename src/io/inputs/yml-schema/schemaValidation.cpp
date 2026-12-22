@@ -309,6 +309,7 @@ Location locate(const YAML::Node& root, const jsoncons::jsonpointer::json_pointe
     for (const auto& token: pointer)
     {
         YAML::Node next;
+        bool found = false; // a default-constructed YAML::Node is "defined": do not test it
         YAML::Mark mark = current.mark;
         YAML::Mark keyMark = current.mark;
         std::string name = token;
@@ -319,6 +320,7 @@ Location locate(const YAML::Node& root, const jsoncons::jsonpointer::json_pointe
                 if (entry.first.IsScalar() && entry.first.Scalar() == token)
                 {
                     next.reset(entry.second);
+                    found = true;
                     keyMark = entry.first.Mark();
                     // A null value has no position of its own (or one past the end of its line):
                     // report the key
@@ -345,6 +347,7 @@ Location locate(const YAML::Node& root, const jsoncons::jsonpointer::json_pointe
                     if (index == wanted)
                     {
                         next.reset(item);
+                        found = true;
                         mark = item.IsNull() || item.Mark().is_null() ? current.mark : item.Mark();
                         keyMark = mark;
                         name = sequenceItemName(item, index);
@@ -354,7 +357,7 @@ Location locate(const YAML::Node& root, const jsoncons::jsonpointer::json_pointe
                 }
             }
         }
-        if (!next.IsDefined())
+        if (!found)
         {
             break;
         }
