@@ -3,8 +3,10 @@
 
 #include "antares/solver/simulation/remix-storage/create-storage-for-remix.h"
 
+#include <stdexcept>
 #include <utility>
 
+#include <antares/logs/logs.h>
 #include "antares/solver/simulation/remix-storage/storage-for-remix-with-levels.h"
 
 namespace Antares::Solver::Simulation
@@ -28,6 +30,16 @@ std::shared_ptr<IStorageForRemix> makeHydroForRemix(std::vector<double>& generat
     if (!reservoirManagement)
     {
         return std::make_shared<StorageForRemixNoLevels>(generation, unsupE, Pmax, Pmin);
+    }
+
+    if (reservoirCapacity + TOLERANCE <= initLevel)
+    {
+        logs.error().appendFormat("%s - initial level = %.17g, reservoir capacity = %.17g",
+                                  name.c_str(),
+                                  initLevel,
+                                  reservoirCapacity);
+        throw std::invalid_argument("Remix hydro input for '" + name
+                                    + "' : initial level > reservoir capacity");
     }
 
     size_t size = generation.size();

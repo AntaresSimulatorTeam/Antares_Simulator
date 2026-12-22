@@ -246,19 +246,6 @@ void StorageForRemixWithLevels::checkInput(size_t size)
                                         + "Storage injection not within [0, injection max]");
         }
     }
-
-    if (ruleCurveUp_[0] + TOLERANCE <= initLevel_)
-    {
-        logs.error().appendFormat(
-          "%s - initial level = %.17g, up rule curve at hour 0 = %.17g, tolerance = %.17g",
-          name().c_str(),
-          initLevel_,
-          ruleCurveUp_[0],
-          TOLERANCE);
-
-        throw std::invalid_argument(error_msg_start_hydro_remix
-                                    + "initial level > reservoir capacity");
-    }
 }
 
 } // namespace Antares::Solver::Simulation

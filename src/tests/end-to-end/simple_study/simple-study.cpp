@@ -421,6 +421,28 @@ BOOST_FIXTURE_TEST_CASE(sts_fixed_final_level_may_be_outside_rule_curves, StudyF
     BOOST_TEST(output.levelForSTSgroup(area, 0).hour(167) == 50., tt::tolerance(0.001));
 }
 
+// The level before hour 0 is not bound by the rule curve of hour 0: the STS can withdraw to meet it
+BOOST_FIXTURE_TEST_CASE(sts_initial_level_may_be_above_rule_curve_of_first_hour, StudyFixture)
+{
+    setNumberMCyears(1);
+
+    auto* sts = addSTSToArea(area, "my-sts");
+    ShortTermStorageConfig stsConfig(*sts);
+    stsConfig.setInjectionNominalCapacity(10)
+      .setWithdrawalNominalCapacity(10)
+      .setReservoirCapacity(100)
+      .setInitialLevel(.5)
+      .setInitialLevelOptim(false);
+    sts->series->fillDefaultSeriesIfEmpty();
+    sts->series->upperRuleCurve[0] = .45;
+
+    simulation.create();
+    BOOST_REQUIRE_NO_THROW(simulation.run());
+
+    OutputRetriever output(simulation.rawSimu());
+    BOOST_TEST(output.levelForSTSgroup(area, 0).hour(0) <= 45.001);
+}
+
 // With simulation.start != 1, STS series must be read at the calendar hour, like the load
 BOOST_FIXTURE_TEST_CASE(sts_additional_constraint_rhs_follows_simulation_start, StudyFixture)
 {

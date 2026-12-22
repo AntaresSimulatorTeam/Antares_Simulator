@@ -25,7 +25,7 @@ std::string BuildName(const std::string& name,
 }
 
 Namer::Namer(std::vector<std::string>& target_names, LegacyInfoVec* legacyInfo):
-    names_(target_names),what
+    names_(target_names),
     legacyInfo_(legacyInfo)
 {
 }
