@@ -151,4 +151,17 @@ BOOST_FIXTURE_TEST_CASE(prepare_output_does_not_create_the_simulation_tables_fol
       !fs::exists(Antares::IO::Outputs::simulationTableOutputDirectory(study->folderOutput)));
 }
 
+BOOST_FIXTURE_TEST_CASE(prepare_output_creates_the_output_folder_for_zipped_simulation_tables,
+                        Fixture)
+{
+    auto study = std::make_unique<Study>();
+    study->folder = outputRoot;
+    study->parameters.outputSelection = OutputSelection{OutputSelection::SimulationTable};
+    study->parameters.resultFormat = zipArchive;
+
+    study->prepareOutput();
+
+    BOOST_CHECK(fs::is_directory(study->folderOutput));
+}
+
 BOOST_AUTO_TEST_SUITE_END()
