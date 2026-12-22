@@ -105,8 +105,9 @@ BOOST_AUTO_TEST_CASE(invalid_scenario_dependent_flag_is_rejected_by_the_schema)
     )"s;
     BOOST_CHECK_EXCEPTION(parser.parse(system, ""),
                           InputError,
-                          containsMessage("'system/components/N/parameters/cost/scenario-dependent': "
-                                          "Expected boolean, found array"));
+                          containsMessage(
+                            "'system/components/N/parameters/cost/scenario-dependent': "
+                            "Expected boolean, found array"));
 }
 
 BOOST_AUTO_TEST_CASE(component_two_parameters)
@@ -217,7 +218,7 @@ struct SystemErrorCase
 {
     std::string name;
     std::string yaml;
-    std::string expectedMessage; // empty: only the exception type is checked
+    std::string expectedMessage; // position, path and message of the single expected finding
 };
 
 std::ostream& operator<<(std::ostream& os, const SystemErrorCase& c)
@@ -229,59 +230,71 @@ std::ostream& operator<<(std::ostream& os, const SystemErrorCase& c)
 BOOST_DATA_TEST_CASE(
   invalid_systems_are_rejected,
   boost::unit_test::data::make<SystemErrorCase>({
-    {"system_is_a_scalar", "system: scalar\n", "Expected object"},
-    {"component_is_a_scalar", "system:\n  components:\n    - scalar\n", "Expected object"},
+    {"system_is_a_scalar",
+     "system: scalar\n",
+     "Line 1 column 9: 'system': Expected object, found string"},
+    {"component_is_a_scalar",
+     "system:\n  components:\n    - scalar\n",
+     "Line 3 column 7: 'system/components/[0]': Expected object, found string"},
     {"parameter_is_a_scalar",
      "system:\n  components:\n    - id: N\n      model: std.node\n      parameters:\n"
      "        - scalar\n",
-     "Expected object"},
+     "Line 6 column 11: 'system/components/N/parameters/[0]': Expected object, found string"},
     {"connection_is_a_scalar",
      "system:\n  connections:\n    - scalar\n",
-     "Expected object"},
+     "Line 3 column 7: 'system/connections/[0]': Expected object, found string"},
     {"area_connection_is_a_scalar",
      "system:\n  area-connections:\n    - scalar\n",
-     "Expected object"},
+     "Line 3 column 7: 'system/area-connections/[0]': Expected object, found string"},
     {"thermal_capacity_connection_is_a_scalar",
      "system:\n  thermal-capacity-connections:\n    - scalar\n",
-     "Expected object"},
+     "Line 3 column 7: 'system/thermal-capacity-connections/[0]': Expected object, found string"},
     {"thermal_component_is_null",
      "system:\n  thermal-capacity-connections:\n    - component: c\n      port: p\n"
      "      thermal-component: null\n",
-     "Expected object"},
+     "Line 5 column 7: 'system/thermal-capacity-connections/[0]/thermal-component': Expected "
+     "object, found null"},
     {"link_capacity_connection_is_a_scalar",
      "system:\n  link-capacity-connections:\n    - scalar\n",
-     "Expected object"},
+     "Line 3 column 7: 'system/link-capacity-connections/[0]': Expected object, found string"},
     {"link_component_is_null",
      "system:\n  link-capacity-connections:\n    - component: c\n      port: p\n"
      "      link-component: null\n",
-     "Expected object"},
+     "Line 5 column 7: 'system/link-capacity-connections/[0]/link-component': Expected object, "
+     "found null"},
     {"link_capacity_connection_with_wrong_field_count",
      "system:\n  link-capacity-connections:\n    - component: c1\n      port: p1\n",
-     ""},
+     "Line 3 column 7: 'system/link-capacity-connections/[0]': Required property 'link-component' "
+     "not found."},
     {"link_component_with_wrong_field_count",
      "system:\n  link-capacity-connections:\n    - component: c1\n      port: p1\n"
      "      link-component:\n        from: fr\n",
-     ""},
+     "Line 6 column 9: 'system/link-capacity-connections/[0]/link-component': Required property "
+     "'to' not found."},
     {"connection_with_missing_field",
      "system:\n  connections:\n    - component1: N\n      port1: p1\n      component2: M\n",
-     ""},
+     "Line 3 column 7: 'system/connections/[0]': Required property 'port2' not found."},
     {"connection_with_extra_field",
      "system:\n  connections:\n    - component1: N\n      port1: p1\n      component2: M\n"
      "      port2: p2\n      extra: bad\n",
-     "Additional property 'extra' not allowed"},
+     "Line 7 column 7: 'system/connections/[0]/extra': Additional property 'extra' not allowed by "
+     "schema."},
     {"area_connection_with_wrong_field_count",
      "system:\n  area-connections:\n    - component: c1\n      port: p1\n",
-     ""},
+     "Line 3 column 7: 'system/area-connections/[0]': Required property 'area' not found."},
     {"thermal_capacity_connection_with_wrong_field_count",
      "system:\n  thermal-capacity-connections:\n    - component: c1\n      port: p1\n",
-     ""},
+     "Line 3 column 7: 'system/thermal-capacity-connections/[0]': Required property "
+     "'thermal-component' not found."},
     {"thermal_component_with_wrong_field_count",
      "system:\n  thermal-capacity-connections:\n    - component: c1\n      port: p1\n"
      "      thermal-component:\n        area: fr\n",
-     ""},
+     "Line 6 column 9: 'system/thermal-capacity-connections/[0]/thermal-component': Required "
+     "property 'cluster-id' not found."},
     {"misspelled_component_field",
      "system:\n  components:\n    - id: N\n      model: lib.model\n      scenario-groups: g\n",
-     "Additional property 'scenario-groups' not allowed"},
+     "Line 5 column 7: 'system/components/N/scenario-groups': Additional property "
+     "'scenario-groups' not allowed by schema."},
   }),
   c)
 {
@@ -308,8 +321,11 @@ BOOST_AUTO_TEST_CASE(all_missing_fields_are_reported_at_once)
                           [](const InputError& e)
                           {
                               const std::string msg = e.what();
-                              return msg.find("Required property 'model' not found.") != std::string::npos
-                                     && msg.find("Required property 'id' not found.") != std::string::npos
-                                     && msg.find("Required property 'component2' not found.") != std::string::npos;
+                              return msg.find("Required property 'model' not found.")
+                                       != std::string::npos
+                                     && msg.find("Required property 'id' not found.")
+                                          != std::string::npos
+                                     && msg.find("Required property 'component2' not found.")
+                                          != std::string::npos;
                           });
 }

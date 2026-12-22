@@ -54,7 +54,7 @@ const std::vector<ParseErrorCase> parseErrorCases = {
            port-types: []
            models: []
    )"),
-   "Required property 'id' not found."},
+   "Line 2 column 5: 'library': Required property 'id' not found."},
   {"library_with_null_id",
    dedent(R"(
        library:
@@ -62,39 +62,43 @@ const std::vector<ParseErrorCase> parseErrorCases = {
            port-types: []
            models: []
    )"),
-   "Expected string, found null"},
-  {"model_without_id", library({.models = "- description: missing id"}), "Required property 'id' not found."},
+   "Line 2 column 5: 'library/id': Expected string, found null"},
+  {"model_without_id",
+   library({.models = "- description: missing id"}),
+   "Line 6 column 9: 'library/models/[0]': Required property 'id' not found."},
   {"parameter_without_id",
    libraryWithModel({.parameters = "- time-dependent: false"}),
-   "Required property 'id' not found."},
+   "Line 9 column 13: 'library/models/model_id/parameters/[0]': Required property 'id' not found."},
   {"variable_without_id",
    libraryWithModel({.variables = R"(
        - lower-bound: 0
          upper-bound: 1)"}),
-   "Required property 'id' not found."},
+   "Line 10 column 13: 'library/models/model_id/variables/[0]': Required property 'id' not found."},
   {"port_without_id",
    library({.portTypes = R"(
                 - id: port_type
                   fields: [])",
             .models = model({.ports = "- type: port_type"})}),
-   "Required property 'id' not found."},
+   "Line 13 column 13: 'library/models/model_id/ports/[0]': Required property 'id' not found."},
   {"constraint_with_null_id",
    libraryWithModel({.constraints = R"(
        - id: null
          expression: expression)"}),
-   "Expected string, found null"},
+   "Line 13 column 13: 'library/models/model_id/constraints/[0]/id': Expected string, found null"},
   {"misspelled_model_field",
    library({.models = R"(
        - id: model_id
          extra-output:
            - id: profit
              expression: p)"}),
-   "Additional property 'extra-output' not allowed"},
+   "Line 7 column 9: 'library/models/model_id/extra-output': Additional property 'extra-output' "
+   "not allowed by schema."},
   {"misspelled_variable_field",
    libraryWithModel({.variables = R"(
        - id: p
          lower_bound: 0)"}),
-   "Additional property 'lower_bound' not allowed"},
+   "Line 11 column 13: 'library/models/model_id/variables/p/lower_bound': Additional property "
+   "'lower_bound' not allowed by schema."},
   {"area_connection_unknown_field",
    library({.portTypes = R"(
        - id: capacity_port
@@ -105,14 +109,16 @@ const std::vector<ParseErrorCase> parseErrorCases = {
            spillage-bound: spillage
            unsupplied-energy-bound: unsupplied
            not-a-field: value)"}),
-   "Additional property 'not-a-field' not allowed"},
+   "Line 12 column 11: 'library/port-types/capacity_port/area-connection/not-a-field': Additional "
+   "property 'not-a-field' not allowed by schema."},
   {"area_connection_is_empty",
    library({.portTypes = R"(
        - id: capacity_port
          fields:
            - id: capacity
          area-connection:)"}),
-   "'library/port-types/capacity_port/area-connection': Expected object"},
+   "Line 8 column 9: 'library/port-types/capacity_port/area-connection': Expected object, found "
+   "null"},
 };
 } // namespace
 

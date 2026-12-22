@@ -54,7 +54,11 @@ BOOST_AUTO_TEST_CASE(parsers_require_mapping_roots)
                               containsMessage("'': Expected object"));
         BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, "system-path"),
                               InputError,
-                              containsMessage("system-path: YAML schema validation failed"));
+                              containsMessage(
+                                "system-path: YAML schema validation failed:\n- Line"));
+        BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, "system-path"),
+                              InputError,
+                              containsMessage("Expected object"));
         BOOST_CHECK_EXCEPTION(YmlOptimConfig::Parser{}.parse(content),
                               InputError,
                               containsMessage("expected a YAML mapping in 'optim-config'"));
@@ -118,8 +122,9 @@ BOOST_AUTO_TEST_CASE(link_components_require_mappings)
     {
         BOOST_CHECK_EXCEPTION(YmlSystem::Parser{}.parse(content, ""),
                               InputError,
-                              containsMessage("'system/link-capacity-connections/[0]/link-component': "
-                                              "Expected object"));
+                              containsMessage(
+                                "'system/link-capacity-connections/[0]/link-component': "
+                                "Expected object"));
     }
 }
 

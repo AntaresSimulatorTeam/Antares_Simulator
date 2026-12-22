@@ -88,6 +88,80 @@ BOOST_AUTO_TEST_CASE(duplicated_keys_are_reported_with_their_position)
                 != std::string::npos);
 }
 
+// The whole message, not only fragments of it: header, bullet, position, path, wording
+BOOST_AUTO_TEST_CASE(message_format_is_stable)
+{
+    try
+    {
+        YmlSchema::validate(YAML::Load("library:\n  id: l\n  typo: 1\n"),
+                            SchemaKind::ModelLibrary,
+                            "study/lib.yml");
+        BOOST_FAIL("expected an InputError");
+    }
+    catch (const InputError& e)
+    {
+        BOOST_CHECK_EQUAL(std::string(e.what()),
+                          "study/lib.yml: YAML schema validation failed:\n"
+                          "- Line 3 column 3: 'library/typo': Additional property 'typo' not "
+                          "allowed by schema.");
+    }
+}
+
+BOOST_AUTO_TEST_CASE(independent_errors_in_different_sections_are_all_reported)
+{
+    const auto message = validationMessage(R"(library:
+  id: 1
+  typo: 1
+  models:
+    - id: m
+      variables:
+        - id: v
+          variable-type: bogus
+    - description: no id
+)",
+                                           SchemaKind::ModelLibrary);
+    BOOST_CHECK_EQUAL(std::ranges::count(message, '\n'), 4);
+    BOOST_CHECK(message.find("Line 2 column 7: 'library/id': Expected string, found integer")
+                != std::string::npos);
+    BOOST_CHECK(message.find("Line 3 column 3: 'library/typo': Additional property 'typo'")
+                != std::string::npos);
+    BOOST_CHECK(message.find("Line 8 column 26: 'library/models/m/variables/v/variable-type'")
+                != std::string::npos);
+    BOOST_CHECK(
+      message.find("Line 9 column 7: 'library/models/[1]': Required property 'id' not found.")
+      != std::string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(unknown_root_key_is_reported)
+{
+    BOOST_CHECK_EQUAL(
+      validationMessage("library: {id: l}\nunexpected: 1\n", SchemaKind::ModelLibrary),
+      "YAML schema validation failed:\n"
+      "- Line 2 column 1: 'unexpected': Additional property 'unexpected' not allowed by "
+      "schema.");
+}
+
+BOOST_AUTO_TEST_CASE(null_or_non_scalar_component_id_does_not_hide_other_errors)
+{
+    BOOST_CHECK(validationMessage("system:\n  components:\n    - id: null\n      model: l.m\n",
+                                  SchemaKind::System)
+                  .find("'system/components/[0]/id': Expected string, found null")
+                != std::string::npos);
+    const auto message = validationMessage(
+      "system:\n  components:\n    - id: [x]\n      model: l.m\n      typo: 1\n",
+      SchemaKind::System);
+    BOOST_CHECK(message.find("Expected string, found array") != std::string::npos);
+    BOOST_CHECK(message.find("Additional property 'typo' not allowed") != std::string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(duplicated_section_is_reported_once_and_the_first_one_is_validated)
+{
+    BOOST_CHECK_EQUAL(validationMessage("library:\n  id: l\nlibrary:\n  id: 5\n",
+                                        SchemaKind::ModelLibrary),
+                      "YAML schema validation failed:\n"
+                      "- Line 3 column 1: '': duplicated field 'library'");
+}
+
 // yaml-cpp's Node::operator= overwrites the referenced node inside the document instead of
 // rebinding a handle. Resolving error locations must leave the document untouched and give the same
 // answer every time, even after a scalar or null element in a list.
