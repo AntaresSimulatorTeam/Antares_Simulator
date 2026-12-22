@@ -206,9 +206,30 @@ BOOST_FIXTURE_TEST_CASE(loadValid, Fixture)
     BOOST_CHECK_EQUAL(p.nbYears, 5);
     BOOST_CHECK_EQUAL(p.seed[seedTsGenThermal], 5489);
     BOOST_CHECK_EQUAL(p.include.reserve.dayAhead, true);
-    BOOST_CHECK_EQUAL(p.shedding.policy, shpAccurateShavePeaks);
+    // Deprecated "accurate shave peaks" is read as "shave peaks"
+    BOOST_CHECK_EQUAL(p.shedding.policy, shpShavePeaks);
     BOOST_CHECK_EQUAL(p.adqPatchParams.curtailmentSharing.thresholdRun, 0.0);
     BOOST_CHECK_EQUAL(p.adqPatchParams.curtailmentSharing.thresholdEns, 12.5);
+}
+
+BOOST_AUTO_TEST_CASE(shedding_policy_from_string)
+{
+    BOOST_CHECK_EQUAL(StringToSheddingPolicy("none"), shpNone);
+    BOOST_CHECK_EQUAL(StringToSheddingPolicy("shave peaks"), shpShavePeaks);
+    BOOST_CHECK_EQUAL(StringToSheddingPolicy("accurate shave peaks"), shpShavePeaks);
+    BOOST_CHECK_EQUAL(StringToSheddingPolicy("minimize duration"), shpNone);
+    BOOST_CHECK_EQUAL(StringToSheddingPolicy("abc"), shpUnknown);
+
+    BOOST_CHECK(IsDeprecatedSheddingPolicy("accurate shave peaks"));
+    BOOST_CHECK(IsDeprecatedSheddingPolicy("minimize duration"));
+    BOOST_CHECK(!IsDeprecatedSheddingPolicy("shave peaks"));
+    BOOST_CHECK(!IsDeprecatedSheddingPolicy("none"));
+}
+
+BOOST_FIXTURE_TEST_CASE(default_shedding_policy_is_shave_peaks, Fixture)
+{
+    p.reset();
+    BOOST_CHECK_EQUAL(p.shedding.policy, shpShavePeaks);
 }
 
 BOOST_FIXTURE_TEST_CASE(fixBadValue, Fixture)
