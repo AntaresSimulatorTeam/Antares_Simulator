@@ -10,7 +10,9 @@
 #include <boost/test/unit_test.hpp>
 
 #include <antares/io/inputs/InputError.h>
+#include <antares/io/inputs/yml-model/parser.h>
 #include <antares/io/inputs/yml-schema/schemaValidation.h>
+#include <antares/io/inputs/yml-system/parser.h>
 
 using namespace Antares::IO::Inputs;
 using YmlSchema::SchemaKind;
@@ -235,6 +237,32 @@ BOOST_AUTO_TEST_CASE(unknown_key_points_at_the_key_and_bad_value_at_the_value)
     BOOST_CHECK(typeMessage.find("Line 2 column 7: 'library/id'") != std::string::npos);
 }
 
+// Documented deviations of the local schema copy from the GEMS draft (see schemas/README.md)
+BOOST_AUTO_TEST_CASE(simulator_deviations_are_accepted)
+{
+    BOOST_CHECK_NO_THROW(YmlModel::Parser{}.parse(R"(
+library:
+  id: lib
+  models:
+    - id: m
+      variables:
+        - id: v
+          variable-type: boolean
+          location: master
+      constraints:
+        - id: c
+          expression: v <= 1
+          location: master
+      objective-contributions:
+        - id: o
+          expression: v
+          location: master
+)"));
+    // The `<library>.<model>` format is checked when the system is converted, not by the schema
+    BOOST_CHECK_NO_THROW(
+      YmlSystem::Parser{}.parse("system:\n  components:\n    - id: c\n      model: no_dot\n", ""));
+}
+
 BOOST_AUTO_TEST_CASE(parameter_scenario_group_is_not_accepted)
 {
     const auto message = validationMessage(R"(
@@ -386,6 +414,31 @@ BOOST_AUTO_TEST_CASE(nesting_limit_is_64_levels)
     BOOST_CHECK_EQUAL(std::ranges::count(message, '\n'), 1);
 }
 
+// A null collection is read as absent (deviation L12), in a system as in a library
+BOOST_AUTO_TEST_CASE(null_system_sections_are_accepted)
+{
+    const auto system = YmlSystem::Parser{}.parse(R"(
+system:
+  id: s
+  components:
+    - id: c
+      model: l.m
+      parameters:
+      properties:
+  connections:
+  area-connections:
+  thermal-capacity-connections:
+)",
+                                                  "");
+    BOOST_CHECK_EQUAL(system.components.size(), 1);
+    BOOST_CHECK(system.components[0].parameters.empty());
+    BOOST_CHECK(system.components[0].properties.empty());
+    BOOST_CHECK(system.connections.empty());
+    BOOST_CHECK(system.areaConnections.empty());
+    BOOST_CHECK(system.thermalCapacityConnections.empty());
+    BOOST_CHECK_EQUAL(validationMessage("system:\n  components:\n", SchemaKind::System), "");
+}
+
 BOOST_AUTO_TEST_CASE(other_deviations_are_accepted)
 {
     // Empty id, null capacity-field, all-null area-connection, null library collections
@@ -423,6 +476,75 @@ system:
 )",
                                         SchemaKind::System),
                       "");
+}
+
+BOOST_AUTO_TEST_CASE(deviation_values_are_decoded)
+{
+    const auto library = YmlModel::Parser{}.parse(R"(
+library:
+  id: lib
+  models:
+    - id: m
+      variables:
+        - id: v
+          variable-type: boolean
+          location: master
+      constraints:
+        - id: c
+          expression: v <= 1
+          location: master
+      objective-contributions:
+        - id: o
+          expression: v
+          location: master
+)");
+    const auto& model = library.models[0];
+    BOOST_CHECK(model.variables[0].variable_type == YmlModel::ValueType::BOOL);
+    BOOST_CHECK_EQUAL(model.variables[0].location, "master");
+    BOOST_CHECK_EQUAL(model.constraints[0].location, "master");
+    BOOST_CHECK_EQUAL(model.objectives[0].location, "master");
+}
+
+// Documented GEMS keys that the Simulator does not use are accepted, and change nothing
+BOOST_AUTO_TEST_CASE(ignored_gems_library_keys_do_not_change_the_parsed_library)
+{
+    const auto parse = [](const std::string& libraryKeys, const std::string& constraintKeys)
+    {
+        return YmlModel::Parser{}.parse("library:\n  id: lib\n" + libraryKeys
+                                        + "  models:\n    - id: m\n      constraints:\n"
+                                          "        - id: c\n          expression: x <= 1\n"
+                                        + constraintKeys);
+    };
+    const auto reference = parse("", "");
+    const auto withKeys = parse("  dependencies: [other]\n",
+                                "          lower-bound: 0\n          upper-bound: 1\n");
+    BOOST_CHECK_EQUAL(withKeys.id, reference.id);
+    BOOST_REQUIRE_EQUAL(withKeys.models.size(), reference.models.size());
+    BOOST_REQUIRE_EQUAL(withKeys.models[0].constraints.size(), 1);
+    const auto& constraint = withKeys.models[0].constraints[0];
+    BOOST_CHECK_EQUAL(constraint.id, reference.models[0].constraints[0].id);
+    BOOST_CHECK_EQUAL(constraint.expression.input_expr,
+                      reference.models[0].constraints[0].expression.input_expr);
+    BOOST_CHECK_EQUAL(constraint.location, reference.models[0].constraints[0].location);
+}
+
+BOOST_AUTO_TEST_CASE(ignored_gems_system_keys_do_not_change_the_parsed_system)
+{
+    const auto parse = [](const std::string& systemKeys, const std::string& componentKeys)
+    {
+        return YmlSystem::Parser{}.parse("system:\n  id: s\n" + systemKeys
+                                           + "  components:\n    - id: c\n      model: l.m\n"
+                                           + componentKeys,
+                                         "");
+    };
+    const auto reference = parse("", "");
+    const auto withKeys = parse("  description: some text\n",
+                                "      integer-strategy:\n        id: heuristic\n"
+                                "        heuristic-id: fast\n");
+    BOOST_CHECK_EQUAL(withKeys.id, reference.id);
+    BOOST_REQUIRE_EQUAL(withKeys.components.size(), 1);
+    BOOST_CHECK_EQUAL(withKeys.components[0].id, reference.components[0].id);
+    BOOST_CHECK_EQUAL(withKeys.components[0].model, reference.components[0].model);
 }
 
 BOOST_AUTO_TEST_CASE(integer_strategy_heuristic_needs_a_heuristic_id)
@@ -598,6 +720,27 @@ BOOST_AUTO_TEST_CASE(every_required_key_is_reported_when_missing)
                                        << message);
         }
     }
+}
+
+BOOST_AUTO_TEST_CASE(binary_is_an_alias_of_boolean)
+{
+    const auto parse = [](const std::string& type)
+    {
+        return YmlModel::Parser{}.parse("library:\n  id: lib\n  models:\n    - id: m\n"
+                                        "      variables:\n        - id: v\n"
+                                        "          variable-type: "
+                                        + type + "\n");
+    };
+    BOOST_CHECK(parse("binary").models[0].variables[0].variable_type == YmlModel::ValueType::BOOL);
+    BOOST_CHECK(parse("boolean").models[0].variables[0].variable_type == YmlModel::ValueType::BOOL);
+    BOOST_CHECK_EXCEPTION(parse("bogus"),
+                          InputError,
+                          [](const InputError& e)
+                          {
+                              return std::string(e.what()).find(
+                                       "'library/models/m/variables/v/variable-type'")
+                                     != std::string::npos;
+                          });
 }
 
 BOOST_AUTO_TEST_SUITE_END()

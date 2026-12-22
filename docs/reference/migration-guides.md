@@ -13,6 +13,30 @@ The optional `threshold-ens` property in the `[adequacy patch]` section of
 **settings/generaldata.ini** sets the per-area ENS cutoff applied after CSR. It defaults to
 `0.0` MWh and is independent of `threshold-initiate-curtailment-sharing-rule`.
 
+#### Modeler: YAML inputs are validated against the GEMS schemas
+
+Model libraries and `system.yml` are now validated against the GEMS JSON Schemas, and plain values are typed as in
+YAML 1.2. Some files that used to load are now rejected, with the line, column and path of the offending entry:
+
+- An id, name or version made only of digits is a number, not a string: quote it. `id: 2024` fails with
+  `Expected string, found integer`; write `id: "2024"`.
+- `yes`, `no`, `on` and `off` are strings, not booleans. `time-dependent: yes` fails with
+  `Expected boolean, found string`; write `time-dependent: true`.
+- An empty value is `null`, not an empty string. `description:` (nothing after the colon) fails with
+  `Expected string, found null`; write `description: ""` or remove the key. The same goes for an empty
+  `variable-type:`, `lower-bound:` or `upper-bound:`.
+- The same rule applies to every field that holds text: an unquoted number in `area`, `cluster-id`, `from`, `to`,
+  a constraint or objective `expression` (`expression: 0`) or `library.version` (`version: 1.0`) is rejected with
+  `Expected string, found integer` (or `number`); quote it. A parameter `value: true` is rejected too: the value is a
+  number or a string. A component property `value` cannot be empty.
+- `system.model-libraries` is a string (the documented comma-separated list of library ids), not a YAML list.
+- Error messages have changed (`Missing field: id` is now `Required property 'id' not found.`): scripts that match
+  on them must be updated.
+
+`binary` is accepted as a synonym of `boolean` for `variable-type`. Three GEMS keys that the Simulator does not use
+(`library.dependencies`, constraint `lower-bound` and `upper-bound`, component `integer-strategy`) are now accepted
+and ignored instead of rejected.
+
 ## v10.3.0
 
 ### Input

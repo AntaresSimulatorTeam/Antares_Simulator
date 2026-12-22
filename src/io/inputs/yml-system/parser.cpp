@@ -3,55 +3,17 @@
 
 #include "antares/io/inputs/yml-system/parser.h"
 
+#include "antares/io/inputs/yml-schema/schemaValidation.h"
 #include "antares/io/inputs/yml-system/decoders.h"
 #include "antares/io/inputs/yml-system/system.h"
-#include "antares/io/inputs/yml-utils/checkFields.h"
-
-using namespace Antares::IO::Inputs::YmlUtils;
 
 namespace Antares::IO::Inputs::YmlSystem
 {
-namespace
-{
-// Keep this schema in sync with field reads in decoders.cpp.
-const std::vector<ExpectedField> systemFields = {
-  {"system",
-   true,
-   {{"id"},
-    {"description"},
-    {"model-libraries"},
-    {"components",
-     false,
-     {{"id", true},
-      {"model", true},
-      {"scenario-group"},
-      {"parameters",
-       false,
-       {{"id", true}, {"value", true}, {"time-dependent"}, {"scenario-dependent"}}},
-      {"properties", false, {{"id", true}, {"value", true}}}}},
-    {"connections",
-     false,
-     {{"component1", true}, {"port1", true}, {"component2", true}, {"port2", true}}},
-    {"area-connections", false, {{"component", true}, {"port", true}, {"area", true}}},
-    {"thermal-capacity-connections",
-     false,
-     {{"component", true},
-      {"port", true},
-      {"thermal-component", true, {{"area", true}, {"cluster-id", true}}, Shape::Map}}},
-    {"link-capacity-connections",
-     false,
-     {{"component", true},
-      {"port", true},
-      {"link-component", true, {{"from", true}, {"to", true}}, Shape::Map}}}},
-   Shape::Map}};
-
-const ExpectedField rootFields{"", true, systemFields, Shape::Map};
-} // namespace
 
 System Parser::parse(const std::string& content, const std::string& pathFromRoot)
 {
     YAML::Node root = YAML::Load(content);
-    checkFields(root, rootFields, pathFromRoot);
+    YmlSchema::validate(root, YmlSchema::SchemaKind::System, pathFromRoot);
     return root["system"].as<System>();
 }
 
