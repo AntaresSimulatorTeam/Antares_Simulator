@@ -39,7 +39,9 @@ document that nests deeper than 64 levels or expands to more than a million node
 
 The schemas also accept some keys that the Simulator reads and ignores: `library.version`,
 `library.taxonomy`, `library.dependencies`, model `taxonomy-category` and `properties`, constraint
-`lower-bound` and `upper-bound`, component `integer-strategy`, and `system.description`.
+`lower-bound` and `upper-bound`, component `integer-strategy`, and `system.description`. Only
+`library.dependencies`, the constraint bounds and `integer-strategy` are new in this version; the others were
+already accepted.
 
 The following lists describe field presence requirements. A field listed as required inside an
 optional section or collection entry is required only when that section or entry is present.

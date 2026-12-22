@@ -57,8 +57,7 @@ toc_depth: 2
 * Modeler: validate model libraries and `system.yml` against the GEMS JSON Schemas instead of
   hand-written field lists, with line and column in every message (#4061). Accept `binary` as a
   synonym of the `boolean` variable type, and the documented GEMS keys the Simulator ignores
-  (`library.version`, `library.taxonomy`, `library.dependencies`, `taxonomy-category`, `properties`,
-  constraint bounds, `integer-strategy`, `system.description`) (#4061)
+  (`library.dependencies`, constraint `lower-bound` and `upper-bound`, `integer-strategy`) (#4061)
 * Add an optional `price` field to the `area-connection` section of a port type: a GEMS component
   can read the legacy area's marginal price with `sum_connections(<port>.<price-field>)`, e.g. to
   compute a profit output. The price is 0 when the problem is solved as a MILP. The field must be one

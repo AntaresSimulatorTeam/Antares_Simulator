@@ -45,10 +45,15 @@ to propose upstream or to remove.
 | `system` | the number-or-series-id rule on a parameter `value` is removed | S05 | The Simulator reads every value as a string and rejects an inconsistent one when it converts. |
 | `system` | parameter-level `scenario-group` is **not** accepted | S06 | Accepted upstream (as in GemsPy), but the GEMS doc only documents it on components. The Simulator would silently ignore it. |
 
-Accepted upstream and now also accepted (and ignored) by the Simulator: `library.version`,
-`library.taxonomy`, model `taxonomy-category` and `properties` (L01); `library.dependencies` (L05);
-constraint bounds (L06); component `integer-strategy` (S07); the hybrid sections
-(`area-connections`, `thermal-capacity-connections`, `link-capacity-connections`) and `system.description` (S01).
+Accepted upstream and newly accepted (and ignored) by the Simulator: `library.dependencies` (L05);
+constraint bounds (L06); component `integer-strategy` (S07).
+
+Accepted upstream and already accepted by the Simulator before the schemas: `library.version`,
+`library.taxonomy`, model `taxonomy-category` and `properties` (L01), `system.description` (S01), and the hybrid
+sections (`area-connections`, `thermal-capacity-connections`, `link-capacity-connections`), which the Simulator reads.
+
+The identifiers in parentheses (`L01`, `S05`, ...) and in the `x-discrepancy` and `x-simulator-deviation` keys
+of the schemas refer to `DISCREPANCIES.md` and `NOT_COVERED.md` of GEMS PR #284, which are not copied here.
 
 ## How YAML is read
 
