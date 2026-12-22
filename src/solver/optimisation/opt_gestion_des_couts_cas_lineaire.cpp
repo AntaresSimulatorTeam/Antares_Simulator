@@ -13,7 +13,7 @@ constexpr double LEVEL_COST = -1.e-6;
 
 void OPT_InitialiserLesCoutsLineaireCoutsDeDemarrage(PROBLEME_HEBDO*, const int, const int);
 
-static void shortTermStorageCost(int weekInTheYear,
+static void shortTermStorageCost(int weekFirstHour,
                                  int PremierPdtDeLIntervalle,
                                  int DernierPdtDeLIntervalle,
                                  int NombreDePays,
@@ -21,7 +21,6 @@ static void shortTermStorageCost(int weekInTheYear,
                                  VariableManagement::VariableManager& variableManager,
                                  std::vector<double>& linearCost)
 {
-    const int weekFirstHour = weekInTheYear * 168;
     for (int pays = 0; pays < NombreDePays; ++pays)
     {
         for (const auto& storage: shortTermStorageInput[pays])
@@ -93,7 +92,7 @@ void OPT_InitialiserLesCoutsLineaire(PROBLEME_HEBDO* problemeHebdo,
     ProblemeAResoudre->CoutQuadratique.assign(ProblemeAResoudre->NombreDeVariables, 0.);
     auto variableManager = VariableManagerFromProblemHebdo(problemeHebdo);
 
-    shortTermStorageCost(problemeHebdo->weekInTheYear,
+    shortTermStorageCost(problemeHebdo->HeureDansLAnnee,
                          PremierPdtDeLIntervalle,
                          DernierPdtDeLIntervalle,
                          problemeHebdo->NombreDePays,

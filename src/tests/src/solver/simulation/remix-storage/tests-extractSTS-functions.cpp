@@ -4,7 +4,6 @@
 #define BOOST_TEST_MODULE extractSTS_functions
 #define WIN32_LEAN_AND_MEAN
 
-#include <algorithm>
 #include <memory>
 #include <unit_test_utils.h>
 #include <vector>
@@ -145,55 +144,6 @@ BOOST_AUTO_TEST_CASE(verify_withdrawalNominalCapacity_used_not_efficiency)
     auto result = extractSTSwithdrawalMax(props, 0);
 
     BOOST_CHECK_CLOSE(result[0], 80.0, TOLERANCE);
-}
-
-// The optimisation reads STS series from week 0 even when the simulation starts later in the year
-// (simulation.start != 1): the remix has to read the same hours.
-BOOST_AUTO_TEST_CASE(sts_series_are_read_at_the_same_hours_as_the_optimisation)
-{
-    constexpr unsigned nbHours = 168;
-
-    PROPERTIES props;
-    auto series = std::make_shared<Antares::Data::ShortTermStorage::Series>();
-    series->maxInjectionModulation.assign(8760, 0.);
-    series->maxWithdrawalModulation.assign(8760, 0.1);
-    std::fill_n(series->maxInjectionModulation.begin(), nbHours, 1.);
-    std::fill_n(series->maxWithdrawalModulation.begin(), nbHours, 1.);
-    series->lowerRuleCurve.assign(8760, 0.);
-    series->upperRuleCurve.assign(8760, 1.);
-    series->inflows.timeSeries.reset(1, 8760);
-    props.series = series;
-    props.injectionNominalCapacity = 100.;
-    props.withdrawalNominalCapacity = 100.;
-    props.injectionEfficiency = 1.;
-    props.withdrawalEfficiency = 1.;
-    props.reservoirCapacity = 1000.;
-    props.allowOverflow = false;
-
-    PROBLEME_HEBDO problem;
-    problem.year = 0;
-    problem.weekInTheYear = 0;
-    problem.ShortTermStorage = {{props}};
-    problem.ResultatsHoraires.resize(1);
-    auto& weeklyResults = problem.ResultatsHoraires[0];
-    weeklyResults.ValeursHorairesDeDefaillancePositive.assign(nbHours, 100.);
-    weeklyResults.ShortTermStorage.resize(1);
-    auto& results = weeklyResults.ShortTermStorage[0];
-    results.injection.assign(nbHours, 0.);
-    results.withdrawal.assign(nbHours, 0.);
-    results.injection[0] = 100.;
-    results.level.assign(nbHours, 600.);
-    results.overflow.assign(nbHours, 0.);
-
-    Antares::Data::Area area;
-    area.index = 0;
-
-    // Week 0 of a simulation starting after the first hour of the year
-    auto storage = extractSTSforRemix(area, problem, 0);
-
-    BOOST_CHECK_CLOSE(storage->maxExchange(1, 2), 0., TOLERANCE);
-    results.withdrawal[1] = 100.;
-    BOOST_CHECK_CLOSE(storage->maxExchange(1, 2), 100., TOLERANCE);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

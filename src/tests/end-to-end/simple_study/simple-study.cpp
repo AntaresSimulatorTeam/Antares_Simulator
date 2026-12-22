@@ -398,6 +398,70 @@ BOOST_FIXTURE_TEST_CASE(STS_efficiency_for_injection_and_withdrawal, StudyFixtur
     BOOST_CHECK_EQUAL(output.levelForSTSgroup(area, groupNb).hour(2), 48); // withdrawal
 }
 
+// With simulation.start != 1, STS series must be read at the calendar hour, like the load
+BOOST_FIXTURE_TEST_CASE(sts_additional_constraint_rhs_follows_simulation_start, StudyFixture)
+{
+    simulationBetweenDays(7, 14);
+    setNumberMCyears(1);
+
+    auto* sts = addSTSToArea(area, "my-sts");
+    ShortTermStorageConfig stsConfig(*sts);
+    stsConfig.setInjectionNominalCapacity(10)
+      .setWithdrawalNominalCapacity(10)
+      .setReservoirCapacity(100)
+      .setInitialLevel(.5)
+      .setInitialLevelOptim(false);
+    sts->series->fillDefaultSeriesIfEmpty();
+
+    auto ct = stsConfig.addConstraint()
+                .setName("my-constraint")
+                .setVariable("withdrawal")
+                .setOperatorType("equal")
+                .setHours({{1, 2, 3}})
+                .build();
+
+    std::vector<double> rhs(HOURS_PER_YEAR, 4.);
+    std::fill_n(rhs.begin(), 168, 1.);
+    TimeSeriesConfigurer(ct->rhs()).setDimensions(1).fillColumnWith(0, rhs);
+
+    simulation.create();
+    simulation.run();
+
+    OutputRetriever output(simulation.rawSimu());
+    auto withdrawal = output.withdrawalForSTSgroup(area, 0);
+    BOOST_TEST(withdrawal.hour(168) + withdrawal.hour(169) + withdrawal.hour(170) == 12.,
+               tt::tolerance(0.001));
+}
+
+BOOST_FIXTURE_TEST_CASE(sts_capacity_modulation_follows_simulation_start, StudyFixture)
+{
+    simulationBetweenDays(7, 14);
+    setNumberMCyears(1);
+    // More load than the thermal cluster can supply, so that the STS is worth using
+    loadTSconfig.fillColumnWith(0, 55.);
+    area->thermal.unsuppliedEnergyCost = 1.e3;
+
+    auto* sts = addSTSToArea(area, "my-sts");
+    ShortTermStorageConfig stsConfig(*sts);
+    stsConfig.setInjectionNominalCapacity(10)
+      .setWithdrawalNominalCapacity(10)
+      .setReservoirCapacity(100)
+      .setInitialLevel(.5)
+      .setInitialLevelOptim(true);
+    sts->series->fillDefaultSeriesIfEmpty();
+
+    // Withdrawal is only available during the first week of the year, which is not simulated
+    std::fill(sts->series->maxWithdrawalModulation.begin() + 168,
+              sts->series->maxWithdrawalModulation.end(),
+              0.);
+
+    simulation.create();
+    simulation.run();
+
+    OutputRetriever output(simulation.rawSimu());
+    BOOST_TEST(output.withdrawalForSTSgroup(area, 0).week(1) == 0., tt::tolerance(0.001));
+}
+
 BOOST_FIXTURE_TEST_CASE(sts_scenarized_withdrawal_constraint, StudyBuilder)
 {
     simulationBetweenDays(0, 7);

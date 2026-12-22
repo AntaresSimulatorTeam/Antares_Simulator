@@ -67,7 +67,7 @@ void OPT_InitialiserLeSecondMembreDuProblemeLineaire(PROBLEME_HEBDO* problemeHeb
                                                      int NumeroDeLIntervalle,
                                                      const int optimizationNumber)
 {
-    int weekFirstHour = problemeHebdo->weekInTheYear * 168;
+    const int weekFirstHour = problemeHebdo->HeureDansLAnnee;
 
     const auto& ProblemeAResoudre = problemeHebdo->ProblemeAResoudre;
 
