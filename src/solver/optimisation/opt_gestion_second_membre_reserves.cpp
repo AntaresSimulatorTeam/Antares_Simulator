@@ -57,6 +57,13 @@ void OPT_InitialiserLeSecondMembreDuProblemeLineaireReserves(PROBLEME_HEBDO* pro
             pays = p;
         }
 
+        // STS series follow the calendar hour, which differs from pdtGlobal when
+        // simulation.start != 1
+        uint32_t stsHour() const
+        {
+            return problemeHebdo->HeureDansLAnnee + pdtHebdo;
+        }
+
         // Set the rigth sides of equations for a reserve
         void setReserveRightSides(const CAPACITY_RESERVATION& reserve)
         {
@@ -151,7 +158,7 @@ void OPT_InitialiserLeSecondMembreDuProblemeLineaireReserves(PROBLEME_HEBDO* pro
 
             if (cnt >= 0)
             {
-                SecondMembre[cnt] = cluster.series.get()->maxWithdrawalModulation[pdtGlobal]
+                SecondMembre[cnt] = cluster.series.get()->maxWithdrawalModulation[stsHour()]
                                     * cluster.withdrawalNominalCapacity;
                 AdresseOuPlacerLaValeurDesCoutsMarginaux[cnt] = nullptr;
             }
@@ -160,7 +167,7 @@ void OPT_InitialiserLeSecondMembreDuProblemeLineaireReserves(PROBLEME_HEBDO* pro
                     ->STStorageClusterReleaseCapacityThresholdsMin[cluster.clusterGlobalIndex];
             if (cnt >= 0)
             {
-                SecondMembre[cnt] = cluster.series.get()->lowerRuleCurve[pdtGlobal]
+                SecondMembre[cnt] = cluster.series.get()->lowerRuleCurve[stsHour()]
                                     * cluster.withdrawalNominalCapacity;
                 AdresseOuPlacerLaValeurDesCoutsMarginaux[cnt] = nullptr;
             }
@@ -169,14 +176,14 @@ void OPT_InitialiserLeSecondMembreDuProblemeLineaireReserves(PROBLEME_HEBDO* pro
                     ->STStorageClusterStoreCapacityThresholds[cluster.clusterGlobalIndex];
             if (cnt >= 0)
             {
-                SecondMembre[cnt] = cluster.series.get()->maxInjectionModulation[pdtGlobal]
+                SecondMembre[cnt] = cluster.series.get()->maxInjectionModulation[stsHour()]
                                     * cluster.injectionNominalCapacity;
                 AdresseOuPlacerLaValeurDesCoutsMarginaux[cnt] = nullptr;
             }
             double level_max = cluster.reservoirCapacity
-                               * cluster.series->upperRuleCurve[pdtGlobal];
+                               * cluster.series->upperRuleCurve[stsHour()];
             double level_min = cluster.reservoirCapacity
-                               * cluster.series->lowerRuleCurve[pdtGlobal];
+                               * cluster.series->lowerRuleCurve[stsHour()];
 
             cnt = CorrespondanceCntNativesCntOptim.reservesIndices->STStorageLevelParticipation
                     .down[cluster.clusterGlobalIndex];
@@ -248,7 +255,7 @@ void OPT_InitialiserLeSecondMembreDuProblemeLineaireReserves(PROBLEME_HEBDO* pro
                 if (type == ReserveType::UP)
                 {
                     double level_min = cluster.reservoirCapacity
-                                       * cluster.series->lowerRuleCurve[pdtGlobal];
+                                       * cluster.series->lowerRuleCurve[stsHour()];
 
                     SecondMembre[cnt] = -reserve.energyActivationRatio
                                         * reserve.referenceActivationDuration * level_min;
@@ -256,7 +263,7 @@ void OPT_InitialiserLeSecondMembreDuProblemeLineaireReserves(PROBLEME_HEBDO* pro
                 else
                 {
                     double level_max = cluster.reservoirCapacity
-                                       * cluster.series->upperRuleCurve[pdtGlobal];
+                                       * cluster.series->upperRuleCurve[stsHour()];
                     SecondMembre[cnt] = reserve.energyActivationRatio
                                         * reserve.referenceActivationDuration * level_max;
                 }
