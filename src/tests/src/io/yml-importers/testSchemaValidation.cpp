@@ -599,6 +599,26 @@ BOOST_AUTO_TEST_CASE(list_items_are_named_by_id_or_by_index)
       != std::string::npos);
 }
 
+// Findings of the YAML-to-JSON conversion (duplicated keys) are produced before the schema ones:
+// the report is sorted by position anyway
+BOOST_AUTO_TEST_CASE(conversion_and_schema_findings_are_sorted_together)
+{
+    BOOST_CHECK_EQUAL(
+      validationMessage(R"(library:
+  id: l
+  typo: 1
+  models:
+    - id: m
+      description: a
+      description: b
+)",
+                        SchemaKind::ModelLibrary),
+      "YAML schema validation failed:\n"
+      "- Line 3 column 3: 'library/typo': Additional property 'typo' not allowed by "
+      "schema.\n"
+      "- Line 7 column 7: 'library/models/m': duplicated field 'description'");
+}
+
 BOOST_AUTO_TEST_CASE(binary_is_an_alias_of_boolean)
 {
     const auto parse = [](const std::string& type)
