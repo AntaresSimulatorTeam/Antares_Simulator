@@ -3,13 +3,16 @@
 
 #include "antares/expressions/visitors/EvalVisitor.h"
 
+#include <fmt/format.h>
 #include <numeric>
 #include <optional>
 #include <ranges>
 #include <stdexcept>
 
 #include <antares/expressions/nodes/ExpressionsNodes.h>
+#include <antares/expressions/visitors/PrintVisitor.h>
 #include <antares/expressions/visitors/TimeSumUtils.h>
+#include <antares/expressions/visitors/VariabilityVisitor.h>
 #include <antares/optimisation/linear-problem-api/ILinearProblemData.h>
 #include <antares/solver/optim-model-filler/outOfBoundsTimeShift.h>
 #include "antares/expressions/ShiftVector.h"
@@ -45,6 +48,11 @@ EvalVisitor::EvalVisitor(const OptimEntityContainer& optimContainer,
 const ModelerStudy::SystemModel::Component& EvalVisitor::component() const
 {
     return component_;
+}
+
+const LinearProblem::OptimEntityContainer& EvalVisitor::optimEntityContainer() const
+{
+    return optimContainer_;
 }
 
 EvalVisitor EvalVisitor::forComponent(const ModelerStudy::SystemModel::Component& component) const
@@ -231,20 +239,34 @@ EvaluationResult EvalVisitor::visit(const Nodes::TimeShiftNode* node)
 {
     const auto ret = dispatch(node->left());
     // it must be single value:  expression[IHaveTobeEvaluatedAsSingleValue],
-    const auto timeShift = static_cast<int>(dispatch(node->right()).valueAsDouble());
+    const auto timeShift = resolveTimeShift(node->right(), *this);
     return ret.timeShift(timeShift);
 }
 
 EvaluationResult EvalVisitor::visit(const Nodes::TimeIndexNode* node)
 {
     const auto ret = dispatch(node->left());
-    // it must be single value:  expression[IHaveTobeEvaluatedAsSingleValue],
-    const auto timeIndex = static_cast<int>(dispatch(node->right()).valueAsDouble());
+    VariabilityVisitor variabilityVisitor(optimContainer_, component_);
+    const auto timeIndex = resolveTimeIndex(node->right(), *this, variabilityVisitor);
+    const auto numberOfTimeSteps = fillContext_.getLocalNumberOfTimeSteps();
+    if (timeIndex < 0 || static_cast<std::size_t>(timeIndex) >= numberOfTimeSteps)
+    {
+        PrintVisitor printVisitor;
+        throw EvalResultTimeIndexOutOfRange(
+          fmt::format("TimeIndexNode: index {} is out of range in expression '{}' ({} time steps)",
+                      timeIndex,
+                      printVisitor.dispatch(node),
+                      numberOfTimeSteps));
+    }
     return ret[timeIndex];
 }
 
 EvaluationResult EvalVisitor::visit(const Nodes::TimeSumNode* node)
 {
+    VariabilityVisitor variabilityVisitor(optimContainer_, component_);
+    checkTimeSumBoundVariability(node->from(), variabilityVisitor);
+    checkTimeSumBoundVariability(node->to(), variabilityVisitor);
+
     auto result = dispatch(node->expression());
     result.toConstantVector(fillContext_.getLocalNumberOfTimeSteps());
 
@@ -271,8 +293,8 @@ EvaluationResult EvalVisitor::visit(const Nodes::TimeSumNode* node)
 
     for (unsigned localTimeStep = 0; localTimeStep < values.size(); ++localTimeStep)
     {
-        const auto from = resolveTimeSumBound(node->from(), *this, localTimeStep);
-        const auto to = resolveTimeSumBound(node->to(), *this, localTimeStep);
+        const auto from = resolveTimeSumBound(node->from(), *this, localTimeStep, size);
+        const auto to = resolveTimeSumBound(node->to(), *this, localTimeStep, size);
         const auto window = splitTimeSumWindow(from, to, size);
         double tailSum = 0.0;
         for (long long offset = 0; offset < window.remainder; ++offset)

@@ -5,7 +5,7 @@
 #include "antares/solver/optimisation/constraints/ConstraintBuilder.h"
 #include "antares/solver/optimisation/opt_appel_solveur_quadratique.h"
 
-bool OPT_PilotageOptimisationQuadratique(const SingleOptimOptions& options,
+bool OPT_PilotageOptimisationQuadratique(const QuadraticOptimOptions& options,
                                          PROBLEME_HEBDO* problemeHebdo)
 {
     if (!problemeHebdo->LeProblemeADejaEteInstancie)
