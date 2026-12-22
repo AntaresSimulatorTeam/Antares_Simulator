@@ -103,11 +103,11 @@ Feature: Legacy variables in simulation table
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 1e-4
       | block | component  | output                  | timestep | scenario | value   |
-      | 2     | east_west       | abs_flow                | 425      | 0        | 213.452 |
-      | 2     | east_west       | minus_flow              | 425      | 0        | -213.452 |
-      | 2     | east_west       | actual_loop_flow        | 425      | 0        | 0       |
-      | 2     | east_west       | prop_cost               | 425      | 0        | 213.452 |
-      | 2     | east_west       | capacity_shadow_price   | 425      | 0        | 1.0     |
+      | 2     | east@west       | abs_flow                | 425      | 0        | 213.452 |
+      | 2     | east@west       | minus_flow              | 425      | 0        | -213.452 |
+      | 2     | east@west       | actual_loop_flow        | 425      | 0        | 0       |
+      | 2     | east@west       | prop_cost               | 425      | 0        | 213.452 |
+      | 2     | east@west       | capacity_shadow_price   | 425      | 0        | 1.0     |
       | 2     | east            | price                   | 425      | 0        | 44.926  |
       | 2     | west            | price                   | 425      | 0        | 45.926  |
 
@@ -117,8 +117,8 @@ Feature: Legacy variables in simulation table
       # indicators are 0; the saturation case (= 1) is covered by the unit
       # tests, since no realistic single-week dispatch on this fixture pushes
       # the link to 3000 MW.
-      | 2     | east_west       | is_directly_congested   | 425      | 0        | 0       |
-      | 2     | east_west       | is_indirectly_congested | 425      | 0        | 0       |
+      | 2     | east@west       | is_directly_congested   | 425      | 0        | 0       |
+      | 2     | east@west       | is_indirectly_congested | 425      | 0        | 0       |
 
   @fast @short
   Scenario: hydro_shadow_price is emitted when hydro-pricing-mode is accurate
@@ -227,14 +227,14 @@ Feature: Legacy variables in simulation table
     And in input "links/east/capacities/west_indirect.txt" the time series is emptied
     When I run antares simulator with --output=simulation-tables
     Then the simulation succeeds
-    And the modeler outputs contain no "abs_flow" entries for component "east_west"
-    And the modeler outputs contain no "minus_flow" entries for component "east_west"
-    And the modeler outputs contain no "out_port.flow" entries for component "east_west"
-    And the modeler outputs contain no "in_port.flow" entries for component "east_west"
-    And the modeler outputs contain no "prop_cost" entries for component "east_west"
-    And the modeler outputs contain no "capacity_shadow_price" entries for component "east_west"
-    And the modeler outputs contain no "is_directly_congested" entries for component "east_west"
-    And the modeler outputs contain no "is_indirectly_congested" entries for component "east_west"
+    And the modeler outputs contain no "abs_flow" entries for component "east@west"
+    And the modeler outputs contain no "minus_flow" entries for component "east@west"
+    And the modeler outputs contain no "out_port.flow" entries for component "east@west"
+    And the modeler outputs contain no "in_port.flow" entries for component "east@west"
+    And the modeler outputs contain no "prop_cost" entries for component "east@west"
+    And the modeler outputs contain no "capacity_shadow_price" entries for component "east@west"
+    And the modeler outputs contain no "is_directly_congested" entries for component "east@west"
+    And the modeler outputs contain no "is_indirectly_congested" entries for component "east@west"
 
   @fast @short
   Scenario: actual_num_units_on is emitted in accurate unit-commitment mode
@@ -352,7 +352,7 @@ Feature: Legacy variables in simulation table
       | block | component              | output            | timestep | scenario | value  |
       | 0     | areain-1              | unsupplied_energy | 0        | 0        | 0      |
       | 0     | areain-2              | unsupplied_energy | 0        | 0        | 400    |
-      | 0     | areain-1_areain-2     | flow              | 0        | 0        | -101   |
+      | 0     | areain-1@areain-2     | flow              | 0        | 0        | -101   |
       | 0     | areain-1              | price             | 0        | 0        | 800    |
       | 0     | areain-2              | price             | 0        | 0        | 800    |
 
@@ -362,7 +362,7 @@ Feature: Legacy variables in simulation table
       | block | component              | output            | timestep | scenario | value  |
       | 0     | areain-1              | unsupplied_energy | 0        | 0        | 0      |
       | 0     | areain-2              | unsupplied_energy | 0        | 0        | 400    |
-      | 0     | areain-1_areain-2     | flow              | 0        | 0        | -101   |
+      | 0     | areain-1@areain-2     | flow              | 0        | 0        | -101   |
 
     # Curtailment sharing redistributes the shortfall between the two inside
     # areas, conserving the total: 199.9526 + 200.0474 = 400.0000. The link
@@ -376,7 +376,7 @@ Feature: Legacy variables in simulation table
       | block | component              | output            | timestep | scenario | value    |
       | 0     | areain-1              | unsupplied_energy | 0        | 0        | 199.9526 |
       | 0     | areain-2              | unsupplied_energy | 0        | 0        | 200.0474 |
-      | 0     | areain-1_areain-2     | flow              | 0        | 0        | 98.9526  |
+      | 0     | areain-1@areain-2     | flow              | 0        | 0        | 98.9526  |
 
     # price exercises the *other* half of the refresh: the duals, read back
     # through AdresseOuPlacerLaValeurDesCoutsMarginaux, which
@@ -425,12 +425,12 @@ Feature: Legacy variables in simulation table
     And the modeler outputs contain the following entries with relative tolerance 1e-4
       | block | component              | output            | timestep | scenario | value |
       | 0     | areain-2              | unsupplied_energy | 0        | 0        | 400   |
-      | 0     | areain-1_areain-2     | flow              | 0        | 0        | -101  |
+      | 0     | areain-1@areain-2     | flow              | 0        | 0        | -101  |
     And the modeler outputs are read from stage "adq-patch"
     And the modeler outputs contain the following entries with relative tolerance 1e-4
       | block | component              | output            | timestep | scenario | value    |
       | 0     | areain-2              | unsupplied_energy | 0        | 0        | 200.0474 |
-      | 0     | areain-1_areain-2     | flow              | 0        | 0        | 98.9526  |
+      | 0     | areain-1@areain-2     | flow              | 0        | 0        | 98.9526  |
 
 
   @short
