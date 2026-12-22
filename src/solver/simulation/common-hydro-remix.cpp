@@ -379,9 +379,11 @@ std::vector<CumulationConstraintForRemix> extractSTScumulationConstraints(
 
 std::shared_ptr<IStorageForRemix> extractSTSforRemix(const Data::Area& area,
                                                      PROBLEME_HEBDO& problem,
-                                                     unsigned stsIndex,
-                                                     unsigned firstHourOfWeek)
+                                                     unsigned stsIndex)
 {
+    // STS series are read at the same hours as in the optimisation, which counts weeks from the
+    // start of the year whatever simulation.start is
+    const unsigned firstHourOfWeek = problem.weekInTheYear * HOURS_IN_WEEK;
     const auto& stsProperties = problem.ShortTermStorage[area.index][stsIndex];
     auto& weeklyResults = problem.ResultatsHoraires[area.index];
     auto& stsResults = weeklyResults.ShortTermStorage;
@@ -431,9 +433,7 @@ std::shared_ptr<IStorageForRemix> extractSTSforRemix(const Data::Area& area,
                                                            problem.year));
 }
 
-ListStorageForRemix extractListSTSforRemix(const Data::Area& area,
-                                           PROBLEME_HEBDO& problem,
-                                           const unsigned firstHourOfWeek)
+ListStorageForRemix extractListSTSforRemix(const Data::Area& area, PROBLEME_HEBDO& problem)
 {
     StorageListSort stsListSort;
 
@@ -442,8 +442,7 @@ ListStorageForRemix extractListSTSforRemix(const Data::Area& area,
         const auto& stsProperties = problem.ShortTermStorage[area.index][stsIndex];
         const double withdrawalCapacity = stsProperties.withdrawalNominalCapacity;
 
-        stsListSort.add(withdrawalCapacity,
-                        extractSTSforRemix(area, problem, stsIndex, firstHourOfWeek));
+        stsListSort.add(withdrawalCapacity, extractSTSforRemix(area, problem, stsIndex));
     }
 
     return stsListSort.makeSortedList();
@@ -473,7 +472,7 @@ static void RunAccurateShavePeaks(const Data::AreaList& areas,
 
           if (includeSTS)
           {
-              auto stsForRemix = extractListSTSforRemix(area, problem, firstHourOfWeek);
+              auto stsForRemix = extractListSTSforRemix(area, problem);
               listStorage.insert(listStorage.end(), stsForRemix.begin(), stsForRemix.end());
           }
           try
