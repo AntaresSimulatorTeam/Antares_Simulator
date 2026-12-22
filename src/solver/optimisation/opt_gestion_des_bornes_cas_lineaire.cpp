@@ -98,7 +98,7 @@ static void setBoundsForShortTermStorage(PROBLEME_HEBDO* problemeHebdo,
     std::vector<double>& Xmax = problemeHebdo->ProblemeAResoudre->Xmax;
     std::vector<double*>& AddressForVars = problemeHebdo->ProblemeAResoudre
                                              ->AdresseOuPlacerLaValeurDesVariablesOptimisees;
-    int weekFirstHour = problemeHebdo->weekInTheYear * 168;
+    const int weekFirstHour = problemeHebdo->HeureDansLAnnee;
 
     auto variableManager = VariableManagerFromProblemHebdo(problemeHebdo);
 
