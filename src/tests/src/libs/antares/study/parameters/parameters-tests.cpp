@@ -266,4 +266,12 @@ BOOST_AUTO_TEST_CASE(missingEnsThresholdUsesDefault)
     BOOST_CHECK_EQUAL(parameters.adqPatchParams.curtailmentSharing.thresholdEns, 0.0);
 }
 
+BOOST_FIXTURE_TEST_CASE(horizon_is_not_kept_from_a_previous_load, Fixture)
+{
+    p.loadFromINI(validINI(), version);
+    p.loadFromINI(IniFile(), version);
+
+    BOOST_CHECK_EQUAL(p.horizon, "");
+}
+
 BOOST_AUTO_TEST_SUITE_END()

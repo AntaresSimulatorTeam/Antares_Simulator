@@ -283,6 +283,7 @@ void Parameters::reset()
     firstWeekday = monday;
     firstMonthInYear = january;
     leapYear = false;
+    horizon.clear();
 
     effectiveNbYears = 0;
 
