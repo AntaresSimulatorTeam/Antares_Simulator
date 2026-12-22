@@ -398,6 +398,29 @@ BOOST_FIXTURE_TEST_CASE(STS_efficiency_for_injection_and_withdrawal, StudyFixtur
     BOOST_CHECK_EQUAL(output.levelForSTSgroup(area, groupNb).hour(2), 48); // withdrawal
 }
 
+// The optimisation fixes the final level and ignores the rule curves at that hour: so must the
+// remix
+BOOST_FIXTURE_TEST_CASE(sts_fixed_final_level_may_be_outside_rule_curves, StudyFixture)
+{
+    setNumberMCyears(1);
+
+    auto* sts = addSTSToArea(area, "my-sts");
+    ShortTermStorageConfig stsConfig(*sts);
+    stsConfig.setInjectionNominalCapacity(10)
+      .setWithdrawalNominalCapacity(10)
+      .setReservoirCapacity(100)
+      .setInitialLevel(.5)
+      .setInitialLevelOptim(false);
+    sts->series->fillDefaultSeriesIfEmpty();
+    sts->series->upperRuleCurve[167] = .25;
+
+    simulation.create();
+    BOOST_REQUIRE_NO_THROW(simulation.run());
+
+    OutputRetriever output(simulation.rawSimu());
+    BOOST_TEST(output.levelForSTSgroup(area, 0).hour(167) == 50., tt::tolerance(0.001));
+}
+
 // With simulation.start != 1, STS series must be read at the calendar hour, like the load
 BOOST_FIXTURE_TEST_CASE(sts_additional_constraint_rhs_follows_simulation_start, StudyFixture)
 {

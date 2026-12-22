@@ -214,8 +214,14 @@ std::shared_ptr<IStorageForRemix> extractSTSforRemix(const Data::Area& area,
     const auto& withdrawalMax = extractSTSwithdrawalMax(stsProperties, firstHourOfWeek);
     const auto injectionMax = extractSTSinjectionMax(stsProperties, firstHourOfWeek);
     const auto& inflows = extractSTSinflows(stsProperties, firstHourOfWeek, problem.year);
-    const auto lowRuleCurve = extractSTSlowRuleCurve(stsProperties, firstHourOfWeek);
-    const auto upRuleCurve = extractSTSupRuleCurve(stsProperties, firstHourOfWeek);
+    auto lowRuleCurve = extractSTSlowRuleCurve(stsProperties, firstHourOfWeek);
+    auto upRuleCurve = extractSTSupRuleCurve(stsProperties, firstHourOfWeek);
+    // Like the optimisation, a fixed final level replaces the rule curves at the last hour
+    if (!stsProperties.initialLevelOptim)
+    {
+        lowRuleCurve.back() = upRuleCurve.back() = stsProperties.reservoirCapacity
+                                                   * stsProperties.initialLevel;
+    }
     const double withdrawalEff = stsProperties.withdrawalEfficiency;
     const double injectionEff = stsProperties.injectionEfficiency;
     const double initLevel = levels[0] - inflows[0] + overflows[0] - injectionEff * injection[0]
