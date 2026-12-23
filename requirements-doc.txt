@@ -1,3 +1,1 @@
-mkdocs
-mkdocs-material
-mkdocs_puml
+zensical==0.1.7

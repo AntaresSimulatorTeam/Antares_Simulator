@@ -22,5 +22,5 @@ jobs:
         run: pip install -r requirements-doc.txt
 
       # Fail notably if an internal link is incorrect
-      - name: Build MkDocs
-        run: mkdocs build --strict
+      - name: Build documentation
+        run: zensical build --strict

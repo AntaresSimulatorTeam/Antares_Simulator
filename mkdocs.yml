@@ -6,6 +6,7 @@ edit_uri: edit/doc/docs/
 
 theme:
   name: material
+  variant: classic
   logo: assets/logo.png
   favicon: assets/Icone.png
   prev_next_buttons_location: none
@@ -94,14 +95,13 @@ nav:
 
 plugins:
   - search
-  - plantuml:
-      puml_url: https://www.plantuml.com/plantuml/
-      puml_keyword: plantuml
 
 extra_css:
   - stylesheets/extra.css
 
 extra_javascript:
+  # The theme loads Mermaid 12 by default, which draws no arrowheads for class associations
+  - https://unpkg.com/mermaid@11/dist/mermaid.min.js
   - https://code.jquery.com/jquery-3.6.0.min.js
   - javascripts/mathjax.js
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js
@@ -113,11 +113,15 @@ markdown_extensions:
       permalink: true
       toc_depth: 3
   - pymdownx.emoji:
-      emoji_index: !!python/name:material.extensions.emoji.twemoji
-      emoji_generator: !!python/name:materialx.emoji.to_svg
+      emoji_index: !!python/name:zensical.extensions.emoji.twemoji
+      emoji_generator: !!python/name:zensical.extensions.emoji.to_svg
   - admonition
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
 

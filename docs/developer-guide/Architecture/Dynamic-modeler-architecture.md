@@ -3,16 +3,16 @@
 ## Models
 (for details about these concepts, see [this page](../../reference/modeler/05-model.md))
 
-```plantuml
-@startuml
+```mermaid
+classDiagram
 
 class Model {
 + string id
 + Expression objective
-+ map<string, Parameter> parameters
-+ map<string, Variable> variables
-+ map<string, Constraint> constraints
-+ map<string, Port> ports
++ map~string, Parameter~ parameters
++ map~string, Variable~ variables
++ map~string, Constraint~ constraints
++ map~string, Port~ ports
 }
 Model "1" *-- "0:N" Parameter
 Model "1" *-- "0:N" Variable
@@ -28,7 +28,8 @@ class Parameter {
 }
 Parameter "N" *-- "1" ValueType
 
-enum ValueType {
+class ValueType {
+<<enumeration>>
 FLOAT
 INTEGER
 BOOL
@@ -57,7 +58,7 @@ Port "N" *-- "1" PortType
 
 class PortType {
 + id
-+ vector<PortField> fields
++ vector~PortField~ fields
 }
 PortType "1" *-- "1:N" PortField
 
@@ -72,38 +73,37 @@ class Expression {
 
 class ModelLibrary {
 + string id
-+ map<string, Model> models
++ map~string, Model~ models
 }
 ModelLibrary "1" *-- "1:N" Model
 
 class ModelLibraryRepository {
-+ map<string, ModelLibrary> modelLibraries
++ map~string, ModelLibrary~ modelLibraries
 }
 ModelLibraryRepository "1" *-- "0:N" ModelLibrary
 
-@enduml
 ```
 
 ## Components
 (for details about these concepts, see [this page](../../reference/modeler/05-model.md))
 
-```plantuml
-@startuml
+```mermaid
+classDiagram
 
 class Model {
 + string id
 + Expression objective
-+ map<string, Parameter> parameters
-+ map<string, Variable> variables
-+ map<string, Constraint> constraints
-+ map<string, Port> ports
++ map~string, Parameter~ parameters
++ map~string, Variable~ variables
++ map~string, Constraint~ constraints
++ map~string, Port~ ports
 }
 
 class Component {
 + string id
 + Model model
 + string scenarioGroup
-+ map<string, Expression> parameterValues
++ map~string, Expression~ parameterValues
 }
 Component "0:N" *-- "1" Model
 Component --> Expression
@@ -121,11 +121,10 @@ class PortConnection {
 }
 
 class System {
-+ map<string, Component> components
-+ vector<PortConnection> portConnections
++ map~string, Component~ components
++ vector~PortConnection~ portConnections
 }
 System "1" *-- "1:N" Component
 System "1" *-- "0:N" PortConnection
 
-@enduml
 ```

@@ -117,7 +117,7 @@ The nature of this contribution depends on the field :
     that depend on the legacy area's price, such as a profit output. The area's marginal price is a per-timestep
     value, so any expression referencing it is time-varying, even across scenarios where the price happens to be
     constant.
-    The value is the same as the price exported by the legacy [extra-outputs](../../architecture/legacy-extra-outputs.md)
+    The value is the same as the price exported by the legacy [extra-outputs](https://github.com/AntaresSimulatorTeam/Antares_Simulator/blob/develop/docs/architecture/legacy-extra-outputs.md)
     for the area (the opposite of the dual value of the area's balance constraint, so a positive price means
     that one more MW of demand costs money). **Duals are not available when the problem is solved as a MILP**
     (`unit-commitment-mode = milp`): in that case the price is 0, as are the legacy marginal costs.
