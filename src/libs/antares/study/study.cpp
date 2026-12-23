@@ -12,7 +12,6 @@
 #include <system_error>
 #include <thread>
 
-#include <antares/io/outputs/SimulationTablePath.h>
 #include <antares/solver/modeler/ModelerData.h>
 #include <antares/writer/writer_factory.h>
 #include "antares/study/area/constants.h"
@@ -220,18 +219,14 @@ void Study::prepareOutput()
                                          simulationName,
                                          getCurrentTime());
 
+    // Simulation tables are plain files, even with a zip output: their writer needs the folder.
     if (parameters.writeSimulationTable() && parameters.resultFormat != inMemory)
     {
-        const auto simulationTableOutputPath = IO::Outputs::simulationTableOutputDirectory(
-          folderOutput);
         std::error_code error;
-        fs::create_directories(simulationTableOutputPath, error);
+        fs::create_directories(folderOutput, error);
         if (error)
         {
-            logs.error() << "Failed to create simulation table output directory '"
-                         << simulationTableOutputPath << "': " << error.message();
-            throw Error::LoadingError("Failed to create simulation table output directory '"
-                                      + simulationTableOutputPath.string()
+            throw Error::LoadingError("Failed to create output directory '" + folderOutput.string()
                                       + "': " + error.message());
         }
     }

@@ -61,6 +61,20 @@ def set_unit_commitment_mode(context, mode):
                                     file_nick_name="general")
 
 
+@given('the horizon is "{horizon}"')
+def set_horizon(context, horizon):
+    """Set `horizon` in generaldata.ini. Use it on a *copy* of a study."""
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("horizon", horizon, "general")
+
+
+@given('the first month of the year is "{month}"')
+def set_first_month_in_year(context, month):
+    """Set `first-month-in-year` in generaldata.ini. Use it on a *copy* of a study."""
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("first-month-in-year", month, "general")
+
+
 @given('the simulation runs one week from day {start:d}')
 def set_simulation_week(context, start):
     """Set simulation.start / simulation.end in generaldata.ini. Use it on a *copy* of a study."""
@@ -147,12 +161,16 @@ def set_quadratic_solver(context, solver_name):
 def parse_options(context, options):
     context.named_mps_problems = False
     context.parallel = False
+    context.zip_output = False
     if options is not None:
         if options.count("--named-mps-problems") > 0 or options.count("-s") > 0:
             context.named_mps_problems = True
 
         if options.count("--parallel") > 0:
             context.parallel = True
+
+        if options.count("--zip-output") > 0:
+            context.zip_output = True
 
         for opt in options.split():
             if opt.startswith("--output="):
@@ -529,6 +547,8 @@ def build_antares_solver_command(context):
         command.append('--named-mps-problems')
     if context.parallel:
         command.append('--force-parallel=4')
+    if getattr(context, "zip_output", False):
+        command.append('--zip-output')
     if hasattr(context, "output_selection"):
         command.append(f'--output={context.output_selection}')
     if hasattr(context, "simulation_table_stages"):
