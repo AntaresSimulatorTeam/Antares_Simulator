@@ -1,5 +1,11 @@
 var NAVTREEINDEX40 =
 {
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1NearPriceCapCSRTraits.html":[9,0,0,14,7,5,71],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1NearPriceCapTraits.html":[9,0,0,14,7,5,70],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1NearPriceCapTraits.html#acdd26e71baafa5f874706e6270de1b2f":[9,0,0,14,7,5,70,0],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1NearPriceCapTraits.html#ae4cfb1b84707a63d8800393f16335081":[9,0,0,14,7,5,70,1],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1NonProportionalCostByDispatchablePlantTraits.html":[9,0,0,14,7,5,73],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1NonProportionalCostTraits.html":[9,0,0,14,7,5,72],
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1NonProportionalCostTraits.html#a913deb950ea279e7e8c05773cd757929":[9,0,0,14,7,5,72,0],
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1OperatingCostTraits.html":[9,0,0,14,7,5,74],
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1OperatingCostTraits.html#ac9df8dd45924f9e36e6468948c3e5457":[9,0,0,14,7,5,74,0],
@@ -243,11 +249,5 @@ var NAVTREEINDEX40 =
 "structAntares_1_1Solver_1_1Variable_1_1VCardAllAreas.html":[9,0,0,14,7,8],
 "structAntares_1_1Solver_1_1Variable_1_1VCardAllAreas.html#ad99950829cd7abf302de1a7f664a97d0":[9,0,0,14,7,8,0],
 "structAntares_1_1Solver_1_1Variable_1_1VCardAllBindingConstraints.html":[9,0,0,14,7,10],
-"structAntares_1_1Solver_1_1Variable_1_1VCardAllBindingConstraints.html#a80b76513868365980887db3ebdb0c8f1":[9,0,0,14,7,10,0],
-"structAntares_1_1Solver_1_1Variable_1_1VCardAllLinks.html":[9,0,0,14,7,13],
-"structAntares_1_1Solver_1_1Variable_1_1VCardAllLinks.html#a3fb862fe2eabfef1fd6705a593943529":[9,0,0,14,7,13,0],
-"structAntares_1_1Solver_1_1Variable_1_1VCardAllSetsOfAreas.html":[9,0,0,14,7,53],
-"structAntares_1_1Solver_1_1Variable_1_1VCardAllSetsOfAreas.html#acca4aa42deec49483901806cb9437aec":[9,0,0,14,7,53,0],
-"structAntares_1_1Solver_1_1Variable_1_1VCardDummyVariable.html":[9,0,0,14,7,62],
-"structAntares_1_1Solver_1_1Variable_1_1VCardDummyVariable.html#a1c1adf40fad20580d2436d764db0c08c":[9,0,0,14,7,62,3]
+"structAntares_1_1Solver_1_1Variable_1_1VCardAllBindingConstraints.html#a80b76513868365980887db3ebdb0c8f1":[9,0,0,14,7,10,0]
 };

@@ -1,5 +1,11 @@
 var NAVTREEINDEX37 =
 {
+"structAntares_1_1Data_1_1Parameters_1_1Compatibility.html#a92594c78fa686e65fb70be414bb70389":[9,0,0,3,51,0,3],
+"structAntares_1_1Data_1_1Parameters_1_1IncludeOptions.html":[9,0,0,3,51,1],
+"structAntares_1_1Data_1_1Parameters_1_1IncludeOptions.html#a05e715f1eb29b68c61b1c7a716acfcfc":[9,0,0,3,51,1,3],
+"structAntares_1_1Data_1_1Parameters_1_1IncludeOptions.html#a51ad3fe03c8b7b660200d136154505e9":[9,0,0,3,51,1,8],
+"structAntares_1_1Data_1_1Parameters_1_1IncludeOptions.html#a7d8a25ee0fb5862708223cac004f4acf":[9,0,0,3,51,1,6],
+"structAntares_1_1Data_1_1Parameters_1_1IncludeOptions.html#a8ab817b5425154ce88b258042b37522f":[9,0,0,3,51,1,11],
 "structAntares_1_1Data_1_1Parameters_1_1IncludeOptions.html#a9e5852bd63d85ffeaab67df71656e190":[9,0,0,3,51,1,2],
 "structAntares_1_1Data_1_1Parameters_1_1IncludeOptions.html#ab3f60b1b9cafd6622bd05d4deb6121bf":[9,0,0,3,51,1,4],
 "structAntares_1_1Data_1_1Parameters_1_1IncludeOptions.html#ab5aa63814d65c5f62b928000cfff24b6":[9,0,0,3,51,1,7],
@@ -243,11 +249,5 @@ var NAVTREEINDEX37 =
 "structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1Component.html#ae971a87a76cfa18feb2040ef7bd54f9a":[9,0,0,8,0,5,3,1],
 "structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1Connection.html":[9,0,0,8,0,5,5],
 "structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1Connection.html#a0a43111f5db7a3477d0becee1f7304bd":[9,0,0,8,0,5,5,1],
-"structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1Connection.html#a261816e26a02162e63ad57df2bfb3b98":[9,0,0,8,0,5,5,0],
-"structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1ConnectionEntry.html":[9,0,0,8,0,5,4],
-"structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1ConnectionEntry.html#ab844fe4e993d24219d19a94a0f302845":[9,0,0,8,0,5,4,1],
-"structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1ConnectionEntry.html#afb6da5bff6d06a6bb7590ebe7fad3dab":[9,0,0,8,0,5,4,0],
-"structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1LinkCapacityConnection.html":[9,0,0,8,0,5,10],
-"structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1LinkCapacityConnection.html#a44fa7e6c16f065bd77967aac24f14d89":[9,0,0,8,0,5,10,1],
-"structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1LinkCapacityConnection.html#a57cfc3628dd4b3b263e610132a267601":[9,0,0,8,0,5,10,2]
+"structAntares_1_1IO_1_1Inputs_1_1YmlSystem_1_1Connection.html#a261816e26a02162e63ad57df2bfb3b98":[9,0,0,8,0,5,5,0]
 };
