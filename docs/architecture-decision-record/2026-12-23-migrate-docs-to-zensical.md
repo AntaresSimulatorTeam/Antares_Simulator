@@ -68,14 +68,16 @@ Mermaid also removes the build's dependency on `www.plantuml.com`, whose errors 
 mode.
 
 Zensical 0.1.7 loads Mermaid 12 from `unpkg.com`, which draws no arrowheads for class associations
-(`-->`). Mermaid 11 does, so `mkdocs.yml` loads it explicitly.
+(`-->`). Mermaid 11 does, so `docs/overrides/main.html` loads version 11.17.2, with a hash that the
+browser checks (Subresource Integrity).
 
 ## Impact
 
 | Area | Change |
 |---|---|
 | `Dynamic-modeler-architecture.md` | Convert two diagrams to Mermaid |
-| `mkdocs.yml` | Remove the `plantuml` plugin, add the Mermaid fence, load Mermaid 11, use the Zensical emoji functions, set `theme.variant: classic` to keep the current look |
+| `mkdocs.yml` | Remove the `plantuml` plugin, add the Mermaid fence, use the Zensical emoji functions, set `theme.variant: classic` to keep the current look |
+| `docs/overrides/main.html` | Load a pinned, hash-checked Mermaid 11 |
 | `requirements-doc.txt` | Replace the three packages with a pinned `zensical` |
 | `docs_build.yml` | Run `zensical build --strict` |
 | `readthedocs.yml` | Replace the `mkdocs` section with custom build commands |
