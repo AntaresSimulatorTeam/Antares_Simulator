@@ -1,6 +1,8 @@
 // Copyright 2007-2026, RTE (https://www.rte-france.com)
 // SPDX-License-Identifier: MPL-2.0
 
+#include <exception>
+
 #include "antares/concurrency/concurrency.h"
 
 namespace Antares::Concurrency
@@ -78,9 +80,24 @@ void FutureSet::join()
         std::lock_guard lock(mutex_);
         std::swap(futures_, toBeJoined);
     }
+    std::exception_ptr firstError;
     for (auto& f: toBeJoined)
     {
-        f.get();
+        try
+        {
+            f.get();
+        }
+        catch (...)
+        {
+            if (!firstError)
+            {
+                firstError = std::current_exception();
+            }
+        }
+    }
+    if (firstError)
+    {
+        std::rethrow_exception(firstError);
     }
 }
 
