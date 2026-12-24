@@ -157,6 +157,37 @@ BOOST_FIXTURE_TEST_CASE(no_connection_is_in_bounds, PortFieldSumTimeShiftFixture
     BOOST_CHECK(!outOfBoundsAt(ownerExpression(), 0));
 }
 
+BOOST_FIXTURE_TEST_CASE(unconnected_port_checks_the_no_connection_expression,
+                        PortFieldSumTimeShiftFixture)
+{
+    auto* node = create<PortFieldSumNode>("port", "field", shifted(-1.));
+    BOOST_CHECK(outOfBoundsAt(node, 0));
+    BOOST_CHECK(!outOfBoundsAt(node, 1));
+}
+
+BOOST_FIXTURE_TEST_CASE(connected_port_ignores_the_no_connection_expression,
+                        PortFieldSumTimeShiftFixture)
+{
+    auto* node = create<PortFieldSumNode>("port", "field", shifted(-1.));
+    auto& peer = addComponent("peer", create<LiteralNode>(0.));
+    connect(owner, peer);
+
+    BOOST_CHECK(!outOfBoundsAt(node, 0));
+    BOOST_CHECK(!outOfBoundsAt(node, 1));
+}
+
+BOOST_FIXTURE_TEST_CASE(shift_outside_the_sum_is_still_detected_when_port_is_connected,
+                        PortFieldSumTimeShiftFixture)
+{
+    auto* sum = create<PortFieldSumNode>("port", "field", shifted(-1.));
+    auto* node = create<SumNode>(std::vector<Node*>{sum, shifted(-1.)});
+    auto& peer = addComponent("peer", create<LiteralNode>(0.));
+    connect(owner, peer);
+
+    BOOST_CHECK(outOfBoundsAt(node, 0));
+    BOOST_CHECK(!outOfBoundsAt(node, 1));
+}
+
 BOOST_FIXTURE_TEST_CASE(only_second_connection_is_shifted, PortFieldSumTimeShiftFixture)
 {
     auto* expression = ownerExpression();
