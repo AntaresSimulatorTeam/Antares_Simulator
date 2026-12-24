@@ -1,9 +1,9 @@
 // Copyright 2007-2026, RTE (https://www.rte-france.com)
 // SPDX-License-Identifier: MPL-2.0
 
-#include <exception>
-
 #include "antares/concurrency/concurrency.h"
+
+#include <exception>
 
 namespace Antares::Concurrency
 {

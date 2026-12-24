@@ -135,6 +135,7 @@ public:
 
         // 2 - Getting the numpspace and scratchMap associated to the current year
         unsigned numSpace = numspaceManager.getAvailableNumSpace();
+
         struct SlotGuard
         {
             NumSpaceManager& manager;
@@ -145,6 +146,7 @@ public:
                 manager.freeNumSpace(slot);
             }
         } slotGuard{numspaceManager, numSpace};
+
         Antares::Logs::threadNumber() = numSpace;
         logs.info() << "Year " << y + 1 << " started";
 
