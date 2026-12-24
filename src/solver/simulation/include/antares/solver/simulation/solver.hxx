@@ -135,6 +135,18 @@ public:
 
         // 2 - Getting the numpspace and scratchMap associated to the current year
         unsigned numSpace = numspaceManager.getAvailableNumSpace();
+
+        struct SlotGuard
+        {
+            NumSpaceManager& manager;
+            unsigned slot;
+
+            ~SlotGuard()
+            {
+                manager.freeNumSpace(slot);
+            }
+        } slotGuard{numspaceManager, numSpace};
+
         Antares::Logs::threadNumber() = numSpace;
         logs.info() << "Year " << y + 1 << " started";
 
@@ -212,7 +224,7 @@ public:
         // 10 - Synthesis results
         // Computing the summary : adding the contribution of MC years
         // previously computed in parallel
-        aggregationMutex.lock();
+        std::lock_guard lock(aggregationMutex);
 
         yearsFailed[y] = yearFailed;
 
@@ -239,10 +251,6 @@ public:
         };
 
         logs.debug() << "year " << y + 1 << " ended and returned numSpace " << numSpace;
-        numspaceManager.freeNumSpace(numSpace);
-
-        aggregationMutex.unlock();
-
     } // End of onExecute() method
 };
 
