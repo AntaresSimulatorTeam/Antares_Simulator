@@ -12,7 +12,6 @@
 #include <system_error>
 #include <thread>
 
-#include <antares/io/outputs/SimulationTablePath.h>
 #include <antares/solver/modeler/ModelerData.h>
 #include <antares/writer/writer_factory.h>
 #include "antares/study/area/constants.h"
@@ -48,12 +47,6 @@ Solver::ModelerData* Study::getModelerData() const
 void Study::setModelerData(std::unique_ptr<Solver::ModelerData> modelerData)
 {
     modelerInput_ = std::move(modelerData);
-}
-
-void Study::reduceMemoryUsage()
-{
-    dataBuffer.clear();
-    dataBuffer.shrink();
 }
 
 unsigned Study::getNumberOfCoresPerMode(unsigned nbLogicalCores, int ncMode)
@@ -134,13 +127,13 @@ void Study::performTransformationsBeforeLaunchingSimulation()
 
           // Informations about time-series for the load
           auto& matrix = area.load.series.timeSeries;
-          auto& dsmvalues = area.reserves[fhrDSM];
+          auto dsmvalues = area.reserves[fhrDSM];
 
           // Adding DSM values
-          for (unsigned int timeSeries = 0; timeSeries < matrix.width; ++timeSeries)
+          for (unsigned int timeSeries = 0; timeSeries < matrix.width(); ++timeSeries)
           {
-              auto& perHour = matrix[timeSeries];
-              for (unsigned int h = 0; h < matrix.height; ++h)
+              auto perHour = matrix[timeSeries];
+              for (unsigned int h = 0; h < matrix.height(); ++h)
               {
                   perHour[h] += dsmvalues[h];
                   // MBO - 13/05/2014 - #20
@@ -226,18 +219,14 @@ void Study::prepareOutput()
                                          simulationName,
                                          getCurrentTime());
 
+    // Simulation tables are plain files, even with a zip output: their writer needs the folder.
     if (parameters.writeSimulationTable() && parameters.resultFormat != inMemory)
     {
-        const auto simulationTableOutputPath = IO::Outputs::simulationTableOutputDirectory(
-          folderOutput);
         std::error_code error;
-        fs::create_directories(simulationTableOutputPath, error);
+        fs::create_directories(folderOutput, error);
         if (error)
         {
-            logs.error() << "Failed to create simulation table output directory '"
-                         << simulationTableOutputPath << "': " << error.message();
-            throw Error::LoadingError("Failed to create simulation table output directory '"
-                                      + simulationTableOutputPath.string()
+            throw Error::LoadingError("Failed to create output directory '" + folderOutput.string()
                                       + "': " + error.message());
         }
     }

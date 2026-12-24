@@ -38,11 +38,26 @@ These parameters are listed under the `[general]` section in the `.ini` file.
 
 
 #### horizon
-[//]: # (TODO: verify if required, remove default value)
-- **Expected value:** year (string)
-- **Required:** **yes**
+- **Expected value:** `YYYY`, or `YYYY-ZZZZ` with `ZZZZ = YYYY + 1` when [first-month-in-year](#first-month-in-year)
+  is not `january`
+- **Required:** only when simulation tables are written (`--output=simulation-tables` or `--output=all`) with
+  [simplex-range](#simplex-range) = `week`
 - **Default value:** empty string
-- **Usage:** the horizon of the study (static tag, not used in the calculations)
+- **Usage:** names the year J of the 1st of January inside the simulated period. It has no effect on the
+  results: it only dates the time steps of the simulation tables, in the Views calendar.
+  `YYYY` gives J = YYYY; `YYYY-ZZZZ` gives J = ZZZZ. The simulated year starts on the 1st of
+  [first-month-in-year](#first-month-in-year) of year J (`january`), or of year J - 1 (other months): for
+  instance, `july` and `2030` (or `2029-2030`) give a period from 2029-07-01 to 2030-06-30.
+
+> _**Note:**_
+> When simulation tables are written, the run stops at load if the calendar parameters contradict each other.
+> Every failure is reported, with the values of `horizon` that would fix it:
+> - `horizon` gives no year, or is a range while [first-month-in-year](#first-month-in-year) is `january`;
+> - the 1st of January of year J is not the day given by [january.1st](#january1st);
+> - [leapyear](#leapyear) does not match the year of the February inside the simulated period (J - 1 when
+>   [first-month-in-year](#first-month-in-year) is `february`, J otherwise).
+>
+> [first.weekday](#firstweekday) is not checked.
 
 ---
 
@@ -568,8 +583,25 @@ _**This section is under construction**_
 - **Expected value:** a string
 - **Required:** **no**
 - **Default value:** empty
-- **Usage:** Set solver-specific parameters for quadratic problems, for instance `--quadratic-solver-param="THREADS 1 PRESOLVE 1"` 
-  for XPRESS or `--quadratic-solver-param="parallel/maxnthreads 1, lp/presolving TRUE"` for SCIP. Syntax is solver-dependent, and only supported for SCIP & XPRESS.
+- **Usage:** Set MathOpt parameters for adequacy-patch quadratic solves as a quoted protobuf
+  text-format string, for example
+  `--quadratic-solver-param="threads: 2 presolve: EMPHASIS_HIGH relative_gap_tolerance: 1e-4"`.
+  This replaces the earlier space-separated name/value syntax. Field and enum names are
+  case-sensitive. For emphasis fields, the enum values are `EMPHASIS_OFF`, `EMPHASIS_LOW`,
+  `EMPHASIS_MEDIUM`, `EMPHASIS_HIGH`, and `EMPHASIS_VERY_HIGH`.
+
+All MathOpt `SolveParametersProto` fields are accepted, including `time_limit`, `lp_algorithm`,
+and solver-specific parameter messages. For example, `time_limit { seconds: 5 }` sets a five-second
+limit and `pdlp { verbosity_level: 1 }` sets a PDLP-specific parameter. Omitted parameters retain
+MathOpt's defaults. Malformed input and values rejected by MathOpt's parameter validator are reported
+during initialization; additional solver-specific validation may occur at solve time.
+Solver output is enabled when either `enable_output: true` or `--solver-logs` is specified.
+
+Parameter support depends on the selected MathOpt backend; unsupported combinations are reported
+by MathOpt at solve time. Sirius and flow recalculation do not apply these parameters and issue a
+warning when the parsed parameters differ from MathOpt defaults. Explicit defaults that MathOpt
+does not retain, such as `enable_output: false`, do not trigger a warning; explicitly set optional
+fields may still do so. Input is still parsed and validated during initialization.
 
 ---
 ## Adequacy-patch parameters

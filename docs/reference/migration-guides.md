@@ -13,6 +13,21 @@ The optional `threshold-ens` property in the `[adequacy patch]` section of
 **settings/generaldata.ini** sets the per-area ENS cutoff applied after CSR. It defaults to
 `0.0` MWh and is independent of `threshold-initiate-curtailment-sharing-rule`.
 
+#### Calendar parameters checked when writing simulation tables
+
+When simulation tables are written (`--output=simulation-tables` or `--output=all`) with
+`simplex-range = week`, the solver now stops at load if the calendar parameters of
+**settings/generaldata.ini** contradict each other. Studies that used to run with an empty, `0` or
+inconsistent `horizon` must be fixed:
+
+- `horizon` must give a year: `YYYY`, or `YYYY-(YYYY+1)` when `first-month-in-year` is not `january`.
+- The 1st of January of that year must be the day given by `january.1st`.
+- The year holding February must match `leapyear`.
+
+Every failure is reported, with the values of `horizon` that fix it. `horizon` has no effect on the
+results, so changing it does not alter them. Runs that write no simulation table are not checked. See
+[horizon](solver/parameters.md#horizon).
+
 ## v10.3.0
 
 ### Input
@@ -24,6 +39,22 @@ Hydro leeway has been removed. The `[leeway low]` and `[leeway up]` sections in
 
 The `[use leeway]` section is also no longer supported. It is accepted for compatibility,
 but `use leeway = yes` is ignored with a warning; remove the section from the study.
+
+#### Modeler: time indices and sum bounds are validated
+
+In GEMS expressions, sum bounds, time-shift offsets and time indices used to be silently truncated to an integer, and
+absolute sum bounds outside the optimization block used to wrap around. They are now checked, and a study that relied
+on them fails with an error naming the expression:
+
+- An absolute sum bound outside the block `[0, size-1]` is rejected. For example, `sum(3 .. 6, p)` on a 5-step block
+  used to cover the time steps 3, 4, 0 and 1; write the bound you mean, such as `sum(3 .. 4, p)`.
+- An absolute index `x[N]` outside the block was already an error when `x` varies in time. It is now also an error when
+  `x` is constant in time, where it used to return the constant whatever `N`. In `drop` mode, it no longer drops the
+  constraint instance: it is an error too.
+- A value that is not an integer is rejected rather than truncated. For example, `x[t - 3/2]` or `x[1.5]`.
+
+Relative bounds (`t + N`) still wrap cyclically. See the
+[expressions reference](modeler/09-expressions.md#time-operators).
 
 #### Thermal cluster ramping
 

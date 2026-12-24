@@ -61,9 +61,10 @@ Code
 
     block:
         This is an integer representing the time block solved within the year.
-        If the resolution is weekly, the value is "1" for all lines of the first week, "2" for all lines of the second week, etc.
-        If the resolution is daily, the value is "1" for all lines of the first day, "2" for the second day, etc.
-        In pure Modeler mode, the resolution is currently annual, so the value is always "1".
+        Indexing starts at 0.
+        If the resolution is weekly, the value is "0" for all lines of the first week, "1" for all lines of the second week, etc.
+        If the resolution is daily, the value is "0" for all lines of the first day, "1" for the second day, etc., counted from the first simulated day.
+        In pure Modeler mode, the resolution is currently annual, so the value is always "0".
 
     component:
         The ID of the exported component.
@@ -74,17 +75,18 @@ Code
         The variable ID is as it appears in the model; it does not include the component name, scenario number, or time step (these are found in other columns).
     absolute_time_index:
         The time step, starting from the beginning of the year.
-        Starts at 1.
+        Starts at 0.
     block_time_index:
-        The time step, relative to the solved block (starting from 1).
-            - If the resolution is weekly, values range from 1 to 168.
-            - If the resolution is daily, values range from 1 to 24.
+        The time step, relative to the solved block (starting from 0).
+            - If the resolution is weekly, values range from 0 to 167.
+            - If the resolution is daily, values range from 0 to 23.
             - In pure Modeler mode, this value is equal to absolute_time_index.
 
     scenario_index:
         The scenario index (Monte Carlo year).
+        Starts at 0.
         In pure Modeler mode, each file contains a single scenario and this value is equal to the
-        scenario number in the file name (e.g., simulation-table-1.csv only contains lines with scenario_index = 1).
+        scenario number in the file name (e.g., simulation-table-0.csv only contains lines with scenario_index = 0).
     value:
         The value of the output (variable). None for constraints.
     basis_status:
@@ -99,8 +101,8 @@ Code
 ### Example
 ~~~csv
     block,component,output,absolute_time_index,block_time_index,scenario_index,value,basis_status
-    1,GENERATOR,max_p,1,1,1,5900,Basic
-    1,GENERATOR,constraint_1,1,1,1,,At lower bound
+    0,GENERATOR,max_p,0,0,0,5900,Basic
+    0,GENERATOR,constraint_1,0,0,0,,At lower bound
 ~~~
 
 ### Legacy variable name mapping

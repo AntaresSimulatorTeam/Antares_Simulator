@@ -19,6 +19,7 @@
 #include <antares/study/duplicates.h>
 #include <antares/study/header.h>
 #include <antares/sys/policy.h>
+#include <antares/view-builder/calendar.h>
 #include <antares/view-builder/viewBuilder.h>
 #include <antares/writer/writer_factory.h>
 #include "antares/antares/version.h"
@@ -59,6 +60,14 @@ void printSolvers()
               << std::endl;
     std::cout << "Available quadratic solvers: " << toString(availableQuadraticSolversList())
               << std::endl;
+}
+
+// Reference year of the horizons suggested when 'horizon' gives no year.
+int currentYear()
+{
+    const std::chrono::year_month_day today{
+      std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
+    return static_cast<int>(today.year());
 }
 } // namespace
 
@@ -243,12 +252,6 @@ void Application::readDataForTheStudy(Data::StudyLoadOptions& options)
 
     Antares::Solver::initializeSignalHandlers(resultWriter);
 
-    // Name of the simulation (again, if the value has been overwritten)
-    if (!pSettings.simulationName.empty())
-    {
-        study.simulationName = pSettings.simulationName;
-    }
-
     logs.info();
 
     if (pSettings.outputSelection == Antares::Data::OutputSelection::None)
@@ -362,6 +365,14 @@ void Application::postParametersChecks() const
     checkCO2CostColumnNumber(pStudy->areas);
 
     checkThermalRampingWithFastMode(*pParameters);
+
+    // The Views calendar dates the simulation tables: stop before any optimisation
+    // if the calendar parameters contradict each other.
+    if (pParameters->writeSimulationTable()
+        && pParameters->simplexOptimizationRange == Data::sorWeek)
+    {
+        ViewBuilder::calendarFirstDay(*pParameters, currentYear());
+    }
 }
 
 void Application::prepare(int argc, const char* argv[])
@@ -471,6 +482,21 @@ void Application::execute()
                            ViewBuilder::ViewType::RENEWABLE})
     {
         ViewBuilder::exportViewConfig(*pStudy, resultWriter.get(), type);
+    }
+    if (pParameters->writeSimulationTable())
+    {
+        if (pParameters->simplexOptimizationRange == Data::sorWeek)
+        {
+            // Checked at load (postParametersChecks): does not throw here.
+            ViewBuilder::exportCalendar(*pParameters,
+                                        ViewBuilder::calendarFirstDay(*pParameters, currentYear()),
+                                        *resultWriter);
+        }
+        else
+        {
+            logs.warning() << "Calendar not written: simplex-range = day is deprecated and not "
+                              "supported";
+        }
     }
 
     SystemMemoryLogger memoryReport;

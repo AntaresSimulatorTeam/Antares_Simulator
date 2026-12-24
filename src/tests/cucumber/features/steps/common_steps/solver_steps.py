@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import parse
 from behave import *
 from common_steps.solver_input_handler import solver_input_handler
@@ -61,6 +62,35 @@ def set_unit_commitment_mode(context, mode):
                                     file_nick_name="general")
 
 
+@given('the horizon is "{horizon}"')
+def set_horizon(context, horizon):
+    """Set `horizon` in generaldata.ini. Use it on a *copy* of a study."""
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("horizon", horizon, "general")
+
+
+@given('the simplex range is "{simplex_range}"')
+def set_simplex_range(context, simplex_range):
+    """Set `simplex-range` in generaldata.ini. Use it on a *copy* of a study."""
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("simplex-range", simplex_range, "general")
+
+
+@given('the first month of the year is "{month}"')
+def set_first_month_in_year(context, month):
+    """Set `first-month-in-year` in generaldata.ini. Use it on a *copy* of a study."""
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("first-month-in-year", month, "general")
+
+
+@given('the simulation runs one week from day {start:d}')
+def set_simulation_week(context, start):
+    """Set simulation.start / simulation.end in generaldata.ini. Use it on a *copy* of a study."""
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("simulation.start", str(start), "general")
+    context.sih.set_parameter_value("simulation.end", str(start + 6), "general")
+
+
 @given('the adequacy patch price-taking order is "{order}"')
 def set_price_taking_order(context, order):
     context.sih.set_parameter_value(variable="price-taking-order", value=order,
@@ -71,56 +101,6 @@ def set_price_taking_order(context, order):
 def set_csr_threshold(context, threshold):
     context.sih.set_parameter_value(variable="threshold-initiate-curtailment-sharing-rule",
                                     value=str(threshold), file_nick_name="general")
-
-
-@given('a GEMS component injects {injection:g} MW with an ENS bound of {bound:g} MW in area "{area}"')
-def add_gems_area_injection(context, injection, bound, area):
-    """Install a constant net injection and gross load on a disposable study copy."""
-    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
-    input_dir = context.study_path / "input"
-    libraries = input_dir / "model-libraries"
-    libraries.mkdir(exist_ok=True)
-    (input_dir / "optim-config.yml").write_text("")
-    (libraries / "csr-load.yml").write_text(f"""\
-library:
-  id: csr_library
-  port-types:
-    - id: area_port
-      fields:
-        - id: injection
-        - id: load
-        - id: generation
-      area-connection:
-        injection-to-balance: injection
-        unsupplied-energy-bound: load
-        spillage-bound: generation
-  models:
-    - id: component
-      ports:
-        - id: area_port
-          type: area_port
-      port-field-definitions:
-        - port: area_port
-          field: injection
-          definition: {injection}
-        - port: area_port
-          field: load
-          definition: {bound}
-        - port: area_port
-          field: generation
-          definition: {injection + bound}
-""")
-    (input_dir / "system.yml").write_text(f"""\
-system:
-  id: csr_system
-  components:
-    - id: gems_component
-      model: csr_library.component
-  area-connections:
-    - area: {area}
-      component: gems_component
-      port: area_port
-""")
 
 
 @when('I replace the "{destinationPath}" file with "{originPath}"')
@@ -189,12 +169,18 @@ def set_quadratic_solver(context, solver_name):
 def parse_options(context, options):
     context.named_mps_problems = False
     context.parallel = False
+    context.force = False
+    context.zip_output = False
     if options is not None:
+        context.force = "--force" in options.split()
         if options.count("--named-mps-problems") > 0 or options.count("-s") > 0:
             context.named_mps_problems = True
 
         if options.count("--parallel") > 0:
             context.parallel = True
+
+        if options.count("--zip-output") > 0:
+            context.zip_output = True
 
         for opt in options.split():
             if opt.startswith("--output="):
@@ -571,6 +557,10 @@ def build_antares_solver_command(context):
         command.append('--named-mps-problems')
     if context.parallel:
         command.append('--force-parallel=4')
+    if getattr(context, "force", False):
+        command.append('--force')
+    if getattr(context, "zip_output", False):
+        command.append('--zip-output')
     if hasattr(context, "output_selection"):
         command.append(f'--output={context.output_selection}')
     if hasattr(context, "simulation_table_stages"):
@@ -671,6 +661,43 @@ def ckeck_log_exists(context, log):
         if log in log_line:
             return
     raise AssertionError(f"Log '{log}' is not reported in the logs")
+
+
+@step('the message "{log}" is not reported in the logs')
+def check_log_absent(context, log):
+    for log_line in (context.logs_out + context.logs_err).splitlines():
+        assert log not in log_line, f"Log '{log}' is unexpectedly reported: {log_line}"
+
+
+def read_views_calendar(context) -> pd.DataFrame:
+    path = context.soh.output_dir() / "views" / "input" / "calendar.csv"
+    assert path.is_file(), f"Missing views calendar: {path}"
+    return pd.read_csv(path)
+
+
+@then('the views calendar has {rows:d} rows starting on "{first_date}"')
+def check_views_calendar(context, rows, first_date):
+    calendar = read_views_calendar(context)
+    assert list(calendar.columns) == ["absolute_time_index", "block", "granular_date"], list(calendar.columns)
+    assert len(calendar) == rows, f"Expected {rows} rows, got {len(calendar)}"
+    assert (calendar["absolute_time_index"] == range(rows)).all(), "absolute_time_index is not 0, 1, ..., H-1"
+    dates = pd.to_datetime(calendar["granular_date"], format="%Y-%m-%d %H:%M:%S")
+    assert dates.iloc[0] == pd.Timestamp(first_date), f"First date is {dates.iloc[0]}"
+    assert (dates.diff().iloc[1:] == pd.Timedelta(hours=1)).all(), "Dates do not go up by one hour"
+
+
+@then('every time step of the simulation tables is in the views calendar')
+def check_tables_in_views_calendar(context):
+    calendar = read_views_calendar(context)
+    known = set(zip(calendar["absolute_time_index"], calendar["block"]))
+    tables = list(simulation_table_directory(context.soh.output_dir()).glob("simulation-table-*.csv"))
+    assert tables, "No simulation table written"
+    for table_path in tables:
+        table = pd.read_csv(table_path).dropna(subset=["absolute_time_index"])
+        pairs = set(zip(table["absolute_time_index"].astype(int), table["block"].astype(int)))
+        missing = pairs - known
+        assert not missing, f"{table_path.name}: {len(missing)} (absolute_time_index, block) pairs " \
+                            f"not in the views calendar, e.g. {sorted(missing)[:5]}"
 
 
 def _initialize_multi_study_context(context):
