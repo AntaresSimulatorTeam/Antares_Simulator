@@ -3,7 +3,7 @@
 This is a list of all recent changes that came with new Antares Simulator features. The main goal of this document is to
 lower the costs of changing existing interfaces, both GUI and scripts.
 
-## Upcoming
+## v10.3.0
 
 ### Input
 
@@ -11,7 +11,7 @@ lower the costs of changing existing interfaces, both GUI and scripts.
 
 The optional `threshold-ens` property in the `[adequacy patch]` section of
 **settings/generaldata.ini** sets the per-area ENS cutoff applied after CSR. It defaults to
-`0.0` MWh and is independent of `threshold-initiate-curtailment-sharing-rule`.
+`0.0` MWh and is independent of `threshold-initiate-curtailment-sharing-rule`. This property is also available since 10.2.1.
 
 #### Calendar parameters checked when writing simulation tables
 
@@ -28,17 +28,17 @@ Every failure is reported, with the values of `horizon` that fix it. `horizon` h
 results, so changing it does not alter them. Runs that write no simulation table are not checked. See
 [horizon](solver/parameters.md#horizon).
 
-## v10.3.0
+#### Matrix rows must have consistent widths
 
-### Input
+Input matrices with ragged or incomplete rows, previously tolerated, are no longer accepted. Extra rows beyond the
+expected height are still ignored for prefix-based inputs. Decoded matrices are limited to 8 GiB and 50,000 rows or
+columns.
 
-#### Hydro leeway
+#### Quadratic solver parameters use a new syntax
 
-Hydro leeway has been removed. The `[leeway low]` and `[leeway up]` sections in
-`input/hydro/hydro.ini` are no longer read and should be removed from existing studies.
-
-The `[use leeway]` section is also no longer supported. It is accepted for compatibility,
-but `use leeway = yes` is ignored with a warning; remove the section from the study.
+`--quadratic-solver-param` now expects MathOpt parameters in protobuf text format, for example
+`"threads: 2 presolve: EMPHASIS_HIGH"`, instead of space-separated name/value pairs. Scripts using the old syntax must
+be updated. See [quadratic-solver-param](solver/parameters.md#quadratic-solver-param).
 
 #### Modeler: time indices and sum bounds are validated
 
@@ -52,9 +52,18 @@ on them fails with an error naming the expression:
   `x` is constant in time, where it used to return the constant whatever `N`. In `drop` mode, it no longer drops the
   constraint instance: it is an error too.
 - A value that is not an integer is rejected rather than truncated. For example, `x[t - 3/2]` or `x[1.5]`.
+- Variables, `dual()` and `reduced_cost()` are rejected in sum bounds, time-shift offsets and time indices.
 
 Relative bounds (`t + N`) still wrap cyclically. See the
 [expressions reference](modeler/09-expressions.md#time-operators).
+
+#### Hydro leeway
+
+Hydro leeway has been removed. The `[leeway low]` and `[leeway up]` sections in
+`input/hydro/hydro.ini` are no longer read and should be removed from existing studies.
+
+The `[use leeway]` section is also no longer supported. It is accepted for compatibility,
+but `use leeway = yes` is ignored with a warning; remove the section from the study.
 
 #### Thermal cluster ramping
 
@@ -80,6 +89,11 @@ is loaded. Upgrade the study to version 10.1 or later to use reserves.
 
 ### Behavior
 
+#### Modeler: time sums in `drop` mode
+
+In `drop` mode, a constraint whose time-sum window extends outside the block is now not created at that time step.
+Previously the window wrapped around the block and the constraint was kept.
+
 #### Sum over a whole block of a time-constant expression
 
 In the modeler, `sum(c)` over the whole block (all time steps) where `c` is constant in time is now
@@ -88,6 +102,16 @@ was built with `c` alone, inconsistently with the evaluation of the expression. 
 `sum(x)` with `x` constant in time (for example investment variables) or `sum(constant)`.
 
 ### Output
+
+#### Time indices of simulation tables when `simulation.start` is greater than 1
+
+`block` is the week counted from the start of the simulation (0 is the first simulated week), `absolute_time_index` is
+the hour in the year, and `block_time_index` is the hour from the start of the week. Previously, legacy rows ignored the
+start day and GEMS rows used a different formula.
+
+#### Short-term storage property renamed in `system-for-views.yml`
+
+The `group` property of short-term storage components is now named `technology`, as for the other components.
 
 #### Legacy component names no longer have `_node` / `_link` suffixes
 

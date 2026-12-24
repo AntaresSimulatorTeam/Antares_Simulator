@@ -10,6 +10,19 @@ toc_depth: 2
 
 #### Breaking changes
 
+* Matrix input rows must have consistent widths. The legacy `optNeverFails` mode,
+  which tolerated ragged or incomplete matrices, has been removed. Prefix-based
+  inputs still ignore rows beyond the requested height. Decoded matrices are
+  limited to 8 GiB and 50,000 rows or columns (#3960).
+* Runs that write simulation tables (`--output=simulation-tables` or `--output=all`) with `simplex-range = week` now
+  stop at load if `horizon`, `january.1st`, `leapyear` and `first-month-in-year` contradict each other. The error
+  lists the values of `horizon` that would fix it. See [horizon](../reference/solver/parameters.md#horizon) [ANT-6078] (#4113)
+* `--quadratic-solver-param` now takes MathOpt parameters in protobuf text format [ANT-6229] (#4095)
+* The `group` property of short-term storage components in `system-for-views.yml` is renamed to `technology`
+  [ANT-6138] (#4057)
+* GEMS sum bounds, time-shift offsets and time indices are validated: non-integer values, variables and absolute
+  indices outside the block are rejected [ANT-6201, ANT-6196] (#4073, #4074, #4093)
+* In `drop` mode, constraints whose time-sum window leaves the block are no longer created [ANT-6201] (#4075)
 * Remove the hydro `leeway` feature [ANT-5838] (#3967). See the
   [migration guide](../reference/migration-guides.md)
 * Legacy component IDs, in the simulation tables and in `system-for-views.yml`, no longer end with
@@ -27,6 +40,13 @@ toc_depth: 2
 
 #### Features
 
+* Write the Views calendar `views/input/calendar.csv` with the simulation tables: the block and the date of each
+  `absolute_time_index`, computed from `horizon` and the calendar parameters [ANT-6078] (#4115)
+* System for views: write the view configurations of areas, links, thermal, short-term storage and renewable
+  clusters, filtered by geographic and thematic trimming [ANT-6077] (#4040)
+* Add the `threshold-ens` adequacy patch property and `NPCAP HOURS` with CSR [ANT-6043, ANT-6270] (#4063)
+* Pass MathOpt parameters to the adequacy patch quadratic solvers [ANT-6229] (#4095)
+* Legacy variables that are not needed are disabled [ANT-5332] (#3992)
 * Thermal cluster ramping: ramp constraints and costs, enabled with `include-thermal-cluster-ramping`
   and the `ramping-enabled` cluster property, with the `RAMP COST` and `RAMP COST BY PLANT` outputs
   [ANT-992] (#2684, #3984)
@@ -41,6 +61,9 @@ toc_depth: 2
 
 #### GEMS / Modeler
 
+* Modeler components can bound the capacity of legacy links with `link-capacity-connection` port type fields;
+  the legacy outputs do not report these effective capacities yet [ANT-4343] (#4066, #4067)
+* Ignore GemsView-related fields in model libraries [ANT-6348] (#4111)
 * Accept expressions as time indices and right-side multiplication / division in shifts
   [ANT-6199] (#4026)
 * Add field checks for model nodes [ANT-6041] (#3976)
@@ -49,6 +72,16 @@ toc_depth: 2
 
 #### Bug fixes
 
+* Fix simulation table time indices when `simulation.start` is greater than 1 [ANT-6078] (#4109)
+* Fix hours of GEMS variables in the adequacy patch [ANT-6131] (#4077)
+* Fix GEMS load counted twice in the adequacy patch CSR DENS bound [ANT-6140] (#4071)
+* Fix an adequacy patch quadratic solve failure when fewer constraints are built than allocated (#4116)
+* Check time shifts of connected port fields [ANT-6255] (#4046)
+* Fix integer overflow in the evaluation of time sums [ANT-6201] (#4072)
+* Report all expression errors, with clearer messages for port fields used without `sum_connections`
+  [ANT-5153] (#4045)
+* Replace spaces in district property IDs of `system-for-views.yml` (#4060)
+* Fix truncation of very large numbers in logs [ANT-4343] (#4100)
 * Fix `t + offset` evaluated with an unsigned wraparound, e.g. `t - 1` at `t = 0` [ANT-6201] (#4025)
 * Fix a scenario-independent GEMS parameter that did not always use its first time series [ANT-5944] (#3969)
 * District output filters are now ignored when `geographic-trimming = false` (#3972)
@@ -64,27 +97,22 @@ toc_depth: 2
 
 * Add Ubuntu Clang workflow with sanitizers and strict warnings (#3763)
 
+#### For developers
+
+* Bump OR-Tools to v9.15-rte1.0 (HiGHS 1.10 -> 1.12, Abseil lts_20250814). OR-Tools now registers its solvers
+  through static initializers, so `libortools.a` is linked whole (`WHOLE_ARCHIVE`); the minimum CMake version is
+  now 3.30. The sanitizer preset defines `NDEBUG_SANITIZER` to stay ABI-compatible with the prebuilt Abseil (#4105)
+
 ## Branch 10.2.x
 
 #### Breaking changes
 
-* Matrix input rows must have consistent widths. The legacy `optNeverFails` mode,
-  which tolerated ragged or incomplete matrices, has been removed. Prefix-based
-  inputs still ignore rows beyond the requested height. Decoded matrices are
-  limited to 8 GiB and 50,000 rows or columns (#3960).
 * A simulation table with no rows no longer produces a header-only file. In practice this means
   no `simulation-table-<year>-optim-nb-2` file at all when the second optimisation pass does not
   run, i.e. when `unit-commitment-mode = milp` or in Expansion mode. See the
   [migration guide](../reference/migration-guides.md)
   
-* Runs that write simulation tables (`--output=simulation-tables` or `--output=all`) with `simplex-range = week` now
-  stop at load if `horizon`, `january.1st`, `leapyear` and `first-month-in-year` contradict each other. The error
-  lists the values of `horizon` that would fix it. See [horizon](../reference/solver/parameters.md#horizon)
-
 #### Features
-
-* Write the Views calendar `views/input/calendar.csv` with the simulation tables: the block and the date of each
-  `absolute_time_index`, computed from `horizon` and the calendar parameters [ANT-6078]
 
 * Write one simulation table per stage of the weekly resolution, so the effect of each
   post-treatment is observable: `optim-nb-1`, `optim-nb-2`, `peak-shaving` (the peak-shaving /
@@ -181,14 +209,6 @@ toc_depth: 2
 * Replace @fast/@short legacy cucumber tags with a 3-tier time taxonomy (#3755)
 * Bump actions/cache, actions/checkout and Sonar scanner (#3721, #3741, #3771)
 * Bump SonarSource/sonarqube-scan-action (#3952)
-
-### 10.2.2
-
-#### For developers
-
-* Bump OR-Tools to v9.15-rte1.0 (HiGHS 1.10 -> 1.12, Abseil lts_20250814). OR-Tools now registers its solvers
-  through static initializers, so `libortools.a` is linked whole (`WHOLE_ARCHIVE`); the minimum CMake version is
-  now 3.30. The sanitizer preset defines `NDEBUG_SANITIZER` to stay ABI-compatible with the prebuilt Abseil (#4105)
 
 ## Branch 10.1.x
 
