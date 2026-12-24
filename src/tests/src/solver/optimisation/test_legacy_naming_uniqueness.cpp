@@ -144,7 +144,7 @@ BOOST_FIXTURE_TEST_CASE(link_component_is_alphabetically_ordered, NamerFixture)
 {
     setupLink("west", "east");
     varNamer.DirectFlow(0);
-    BOOST_CHECK_EQUAL(legacyInfo[0]->component, "east_west");
+    BOOST_CHECK_EQUAL(legacyInfo[0]->component, "east@west");
 }
 
 BOOST_FIXTURE_TEST_CASE(link_component_is_same_regardless_of_direction, NamerFixture)
@@ -164,7 +164,7 @@ BOOST_FIXTURE_TEST_CASE(link_flow_variables_share_component, NamerFixture)
     varNamer.PositiveIndirectFlow(2);
     BOOST_CHECK_EQUAL(legacyInfo[0]->component, legacyInfo[1]->component);
     BOOST_CHECK_EQUAL(legacyInfo[1]->component, legacyInfo[2]->component);
-    BOOST_CHECK_EQUAL(legacyInfo[0]->component, "area1_area2");
+    BOOST_CHECK_EQUAL(legacyInfo[0]->component, "area1@area2");
 }
 
 BOOST_FIXTURE_TEST_CASE(hydro_prod_component_is_area_hydro_storage, NamerFixture)
@@ -209,7 +209,7 @@ BOOST_FIXTURE_TEST_CASE(flow_dissociation_constraint_component_is_link, Constrai
 {
     setupLink("west", "east");
     constrNamer.FlowDissociation(0);
-    BOOST_CHECK_EQUAL(legacyInfo[0]->component, "east_west");
+    BOOST_CHECK_EQUAL(legacyInfo[0]->component, "east@west");
 }
 
 BOOST_FIXTURE_TEST_CASE(final_stock_expression_constraint_is_hydro, ConstraintNamerFixture)
