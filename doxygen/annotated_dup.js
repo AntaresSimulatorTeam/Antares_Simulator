@@ -892,9 +892,6 @@ var annotated_dup =
       [ "PrepareInflows", "classAntares_1_1PrepareInflows.html", "classAntares_1_1PrepareInflows" ],
       [ "DebugData", "structAntares_1_1DebugData.html", "structAntares_1_1DebugData" ]
     ] ],
-    [ "antares_problem_generator", null, [
-      [ "AntaresProblemGeneratorRun", "classantares__problem__generator_1_1AntaresProblemGeneratorRun.html", "classantares__problem__generator_1_1AntaresProblemGeneratorRun" ]
-    ] ],
     [ "benchmark", null, [
       [ "StudyList", "classbenchmark_1_1StudyList.html", "classbenchmark_1_1StudyList" ]
     ] ],
@@ -935,6 +932,9 @@ var annotated_dup =
       [ "sim_return_code", null, [
         [ "simulation_success", "classcheck__on__results_1_1sim__return__code_1_1simulation__success.html", "classcheck__on__results_1_1sim__return__code_1_1simulation__success" ]
       ] ],
+      [ "simu_table_compare", null, [
+        [ "simu_table_compare", "classcheck__on__results_1_1simu__table__compare_1_1simu__table__compare.html", "classcheck__on__results_1_1simu__table__compare_1_1simu__table__compare" ]
+      ] ],
       [ "tolerances", null, [
         [ "Tolerances", "classcheck__on__results_1_1tolerances_1_1Tolerances.html", "classcheck__on__results_1_1tolerances_1_1Tolerances" ],
         [ "Linux_tolerances", "classcheck__on__results_1_1tolerances_1_1Linux__tolerances.html", "classcheck__on__results_1_1tolerances_1_1Linux__tolerances" ],
@@ -955,9 +955,6 @@ var annotated_dup =
     [ "find_reference", null, [
       [ "reference_folder_finder", "classfind__reference_1_1reference__folder__finder.html", "classfind__reference_1_1reference__folder__finder" ]
     ] ],
-    [ "fixtures", null, [
-      [ "check_handler", "classfixtures_1_1check__handler.html", "classfixtures_1_1check__handler" ]
-    ] ],
     [ "fmt", null, [
       [ "formatter< Antares::ModelerStudy::SystemModel::FieldRole >", "structfmt_1_1formatter_3_01Antares_1_1ModelerStudy_1_1SystemModel_1_1FieldRole_01_4.html", "structfmt_1_1formatter_3_01Antares_1_1ModelerStudy_1_1SystemModel_1_1FieldRole_01_4" ]
     ] ],
@@ -974,12 +971,13 @@ var annotated_dup =
       [ "invest_problems", "classinvest__problems_1_1invest__problems.html", "classinvest__problems_1_1invest__problems" ]
     ] ],
     [ "json_collector", null, [
-      [ "error", "classjson__collector_1_1error.html", "classjson__collector_1_1error" ],
-      [ "checksRetriever", "classjson__collector_1_1checksRetriever.html", "classjson__collector_1_1checksRetriever" ],
       [ "jsonCollector", "classjson__collector_1_1jsonCollector.html", "classjson__collector_1_1jsonCollector" ]
     ] ],
     [ "modified_inode", null, [
       [ "UserData", "classmodified__inode_1_1UserData.html", "classmodified__inode_1_1UserData" ]
+    ] ],
+    [ "registered_fixures", null, [
+      [ "check_handler", "classregistered__fixures_1_1check__handler.html", "classregistered__fixures_1_1check__handler" ]
     ] ],
     [ "results_remover", null, [
       [ "results_remover", "classresults__remover_1_1results__remover.html", "classresults__remover_1_1results__remover" ]
@@ -1008,7 +1006,9 @@ var annotated_dup =
       [ "study_modifier", "classstudy__modifier_1_1study__modifier.html", "classstudy__modifier_1_1study__modifier" ]
     ] ],
     [ "study_run", null, [
-      [ "study_run", "classstudy__run_1_1study__run.html", "classstudy__run_1_1study__run" ]
+      [ "StudyRun", "classstudy__run_1_1StudyRun.html", "classstudy__run_1_1StudyRun" ],
+      [ "RunStudyWithSolver", "classstudy__run_1_1RunStudyWithSolver.html", null ],
+      [ "RunStudyWithProblemGenerator", "classstudy__run_1_1RunStudyWithProblemGenerator.html", null ]
     ] ],
     [ "Test", null, [
       [ "Modeler", null, [

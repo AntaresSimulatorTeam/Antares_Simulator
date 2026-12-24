@@ -2062,9 +2062,6 @@ var namespaces_dup =
       [ "logs", "libs_2antares_2logs_2include_2antares_2logs_2logs_8h.html#ac55416af340553a9edcf82172b52e149", null ],
       [ "memory", "memory_8h.html#aa2c4f5581d1f296693a916a8972e6519", null ]
     ] ],
-    [ "antares_problem_generator", null, [
-      [ "AntaresProblemGeneratorRun", "classantares__problem__generator_1_1AntaresProblemGeneratorRun.html", "classantares__problem__generator_1_1AntaresProblemGeneratorRun" ]
-    ] ],
     [ "assertions", null, [
       [ "assert_double_close", "cucumber_2features_2steps_2common__steps_2assertions_8py.html#acd3c2265c9f98c73603fbf713bdcb362", null ],
       [ "check", "run-study-tests_2utils_2assertions_8py.html#a12484173019ff38ad11b727adc616565", null ],
@@ -2119,6 +2116,7 @@ var namespaces_dup =
         [ "create_intergrity_compare", "create__checks_8py.html#a1f8e908de533889fbc40d3baba63ca5d", null ],
         [ "create_mps_compare", "create__checks_8py.html#ac5044d659b2f512fe1387fd922bac8df", null ],
         [ "create_output_compare", "create__checks_8py.html#abff8ff809b7e45730b0cf1f53e8ff199", null ],
+        [ "create_simu_table_compare", "create__checks_8py.html#a42108c1cd356d7621722ba986a567bd0", null ],
         [ "create_unfeasible_problem", "create__checks_8py.html#a3a5a158a42de5673f08cb31349523ad6", null ],
         [ "make_list_of_weeks", "create__checks_8py.html#af14dd080f305f68d37c13635712c3659", null ]
       ] ],
@@ -2139,6 +2137,18 @@ var namespaces_dup =
       [ "sim_return_code", null, [
         [ "simulation_success", "classcheck__on__results_1_1sim__return__code_1_1simulation__success.html", "classcheck__on__results_1_1sim__return__code_1_1simulation__success" ]
       ] ],
+      [ "simu_table_compare", null, [
+        [ "simu_table_compare", "classcheck__on__results_1_1simu__table__compare_1_1simu__table__compare.html", "classcheck__on__results_1_1simu__table__compare_1_1simu__table__compare" ],
+        [ "check_header_conformity", "simu__table__compare_8py.html#a68cf33b472a6490cab2faa963c0f0995", null ],
+        [ "check_row_size", "simu__table__compare_8py.html#aba3f7cfa2770af6f2f8bbcc52c3aa28d", null ],
+        [ "compare_table_files", "simu__table__compare_8py.html#ac091a7cf3a4d9b9328c50d1ba406c764", null ],
+        [ "read_table_rows", "simu__table__compare_8py.html#a1ac8e92ee6be82e9e433f2462189ce52", null ],
+        [ "retrieve_value", "simu__table__compare_8py.html#a843a3d79feb2f2d98914792083728c04", null ],
+        [ "ABSOLUTE_TOLERANCE", "simu__table__compare_8py.html#a4bd410500edb31453e404db8f0f70a45", null ],
+        [ "RELATIVE_TOLERANCE", "simu__table__compare_8py.html#aef9959ac1590edb1fb1e8eec019d5b8a", null ],
+        [ "TABLE_COLUMN_COUNT", "simu__table__compare_8py.html#ab5200ef3b77919146f30a5231e577b50", null ],
+        [ "TABLE_COLUMNS", "simu__table__compare_8py.html#ae0843f8fe63f24659ea779d69c3314b6", null ]
+      ] ],
       [ "tolerances", null, [
         [ "Tolerances", "classcheck__on__results_1_1tolerances_1_1Tolerances.html", "classcheck__on__results_1_1tolerances_1_1Tolerances" ],
         [ "Linux_tolerances", "classcheck__on__results_1_1tolerances_1_1Linux__tolerances.html", "classcheck__on__results_1_1tolerances_1_1Linux__tolerances" ],
@@ -2154,15 +2164,15 @@ var namespaces_dup =
       [ "tests_dir", "run-study-tests_2check__on__results_2____init_____8py.html#a53e405a395fa4203cd219e435a0a1e67", null ]
     ] ],
     [ "conftest", null, [
-      [ "antares_problem_generator_exe", "run-study-tests_2conftest_8py.html#a43e58d952434ecf874033e06947a9ddd", null ],
-      [ "antares_simu_path", "run-study-tests_2conftest_8py.html#a75aa74dbf5a8cc876d721a29b81cf470", null ],
-      [ "named_mps_problems", "run-study-tests_2conftest_8py.html#ab14b209de745d00c3dea31b7fc8b55be", null ],
+      [ "exe_paths", "run-study-tests_2conftest_8py.html#a2362895d2285e5c52e90b3371082858e", null ],
       [ "ortools_solver", "examples_2conftest_8py.html#a54ae42864d0cd3a8e733dfdf653f8274", null ],
-      [ "parallel", "run-study-tests_2conftest_8py.html#a9740f129861e2a7c9214e69368a0a87f", null ],
-      [ "pytest_addoption", "examples_2conftest_8py.html#ab0ebca4c0bae417023a405900453603d", null ],
-      [ "pytest_collection_modifyitems", "run-study-tests_2conftest_8py.html#abe907f64aa904cebe2c9198b2f2caf91", null ],
-      [ "solver_name", "run-study-tests_2conftest_8py.html#abb137afc7ad9747df934f556298017a7", null ],
-      [ "solver_path", "examples_2conftest_8py.html#ac8a0b650cf676deaa4e6df67f7222e6d", null ]
+      [ "pytest_addoption", "examples_2conftest_8py.html#aea79eadbaa3fce35188aa8b16b17788d", null ],
+      [ "solver_path", "examples_2conftest_8py.html#ac8a0b650cf676deaa4e6df67f7222e6d", null ],
+      [ "pytest_plugins", "run-study-tests_2conftest_8py.html#a622179e05a30e19c12718fbf2fa33732", null ]
+    ] ],
+    [ "create_simulation", null, [
+      [ "create_simulation", "create__simulation_8py.html#a655725c9beec94f25558202d59dd45c5", null ],
+      [ "make_study_runner", "create__simulation_8py.html#ac7cbe6a68a0f5f8f5ecd9be2348c9b49", null ]
     ] ],
     [ "csv", null, [
       [ "read_csv", "csv_8py.html#a6a8b3b1499fe55ae04d541f84422bb44", null ]
@@ -2183,15 +2193,6 @@ var namespaces_dup =
     [ "find_reference", null, [
       [ "reference_folder_finder", "classfind__reference_1_1reference__folder__finder.html", "classfind__reference_1_1reference__folder__finder" ],
       [ "find_reference_folder", "find__reference_8py.html#a9a1c9809dbe51b7d00621cd03854ec6e", null ]
-    ] ],
-    [ "fixtures", null, [
-      [ "check_handler", "classfixtures_1_1check__handler.html", "classfixtures_1_1check__handler" ],
-      [ "antares_problem_generator", "fixtures_8py.html#a532fab1323b92d1f3eb74f5213a6b6c0", null ],
-      [ "check_runner", "fixtures_8py.html#aa0d40d47bc787c0a5f6764b31a2a219e", null ],
-      [ "is_problem_generation", "fixtures_8py.html#a6277278f160ef4790de7d95c773b90ad", null ],
-      [ "resultsRemover", "fixtures_8py.html#a4b9048662ccb12913b857b9a3b910084", null ],
-      [ "simulation", "fixtures_8py.html#ac46e8b1ec42c568ff491677c104f3a77", null ],
-      [ "study_path", "fixtures_8py.html#a15dd6c53721f69434e66232668625898", null ]
     ] ],
     [ "Fixtures", null, [
       [ "SingleMixedVarNoObjective", "test-component-filler-to-master-pb_8cpp.html#a2ee0e63b1f20c792b0a2c1eb7049ccde", null ],
@@ -2226,12 +2227,12 @@ var namespaces_dup =
       [ "read_invest_problems", "invest__problems_8py.html#a88eeef54ff71b1627c1997e59a4ce2c3", null ]
     ] ],
     [ "json_collector", null, [
-      [ "error", "classjson__collector_1_1error.html", "classjson__collector_1_1error" ],
-      [ "checksRetriever", "classjson__collector_1_1checksRetriever.html", "classjson__collector_1_1checksRetriever" ],
       [ "jsonCollector", "classjson__collector_1_1jsonCollector.html", "classjson__collector_1_1jsonCollector" ],
-      [ "json_collector", "json__collector_8py.html#ab3452d8338e49d9dea1fba125b0559aa", null ],
-      [ "ROOT_FOLDER", "json__collector_8py.html#a0c62b73bc38896e7325ed89ea6a9346c", null ],
-      [ "study_paths", "json__collector_8py.html#a3a9035b9088b08d576bc6e8981fdf65d", null ]
+      [ "contains_json_config", "json__collector_8py.html#ad6f888c7d8db6b5ef990da1c65e19dfd", null ]
+    ] ],
+    [ "load_check_config", null, [
+      [ "load_check_config", "load__check__config_8py.html#a307215d676fbbbba2e43af94cdc31c7f", null ],
+      [ "SCHEMA_FILE", "load__check__config_8py.html#ac8f6cda8d21dd0113784f2aa7c5c6cf5", null ]
     ] ],
     [ "LocalPolicy", "namespaceLocalPolicy.html", [
       [ "PolicyKey", "namespaceLocalPolicy.html#a47b0c7226dcf5d16ee301e7bbc468b14", null ],
@@ -2302,8 +2303,19 @@ var namespaces_dup =
     [ "print_name", null, [
       [ "printNameDecorator", "print__name_8py.html#a922a8b50fe1e958918e08da49809cc73", null ]
     ] ],
+    [ "registered_fixures", null, [
+      [ "check_handler", "classregistered__fixures_1_1check__handler.html", "classregistered__fixures_1_1check__handler" ],
+      [ "check_runner", "registered__fixures_8py.html#afd6af18cabe5ed5055e46ce88261b692", null ],
+      [ "resultsRemover", "registered__fixures_8py.html#a701740df14ffbe6bebb4c0208ad462c3", null ],
+      [ "study_path", "registered__fixures_8py.html#ab436b9422ac273715dba25670645907a", null ]
+    ] ],
     [ "results_remover", null, [
       [ "results_remover", "classresults__remover_1_1results__remover.html", "classresults__remover_1_1results__remover" ]
+    ] ],
+    [ "retrieve_exe_paths", null, [
+      [ "extract_exe_paths", "retrieve__exe__paths_8py.html#adec4fc23e8fe317942108dfae5b3daf4", null ],
+      [ "load_executables", "retrieve__exe__paths_8py.html#a2ab0402ecb1556c58b81209fc00b721d", null ],
+      [ "read_config_file", "retrieve__exe__paths_8py.html#a55d1ed6e79b720e48f97db1fd1483e10", null ]
     ] ],
     [ "Simulation", null, [
       [ "accumulateByDay", "sim__binding__constraints__rhs_8cpp.html#a3c514958495bb0d352fb8a5a5d3272ad", null ],
@@ -2518,7 +2530,9 @@ var namespaces_dup =
       [ "study_modifier", "classstudy__modifier_1_1study__modifier.html", "classstudy__modifier_1_1study__modifier" ]
     ] ],
     [ "study_run", null, [
-      [ "study_run", "classstudy__run_1_1study__run.html", "classstudy__run_1_1study__run" ]
+      [ "StudyRun", "classstudy__run_1_1StudyRun.html", "classstudy__run_1_1StudyRun" ],
+      [ "RunStudyWithSolver", "classstudy__run_1_1RunStudyWithSolver.html", null ],
+      [ "RunStudyWithProblemGenerator", "classstudy__run_1_1RunStudyWithProblemGenerator.html", null ]
     ] ],
     [ "table_compare", null, [
       [ "as_number", "table__compare_8py.html#a7d45ba21a6c9294bffa2683298b1b54f", null ],
@@ -2540,38 +2554,38 @@ var namespaces_dup =
       [ "BasisStatus", "classTest_1_1BasisStatus.html", "classTest_1_1BasisStatus" ]
     ] ],
     [ "test_from_json", null, [
-      [ "test", "test__from__json_8py.html#ab01e9e9e50b048545929c9a7785cf3cb", null ],
+      [ "test", "test__from__json_8py.html#a9a650fca3412ffbaa202c197c8e56df7", null ],
       [ "cucumber_collector", "test__from__json_8py.html#a9dc5f2551073e6b6877dbbec46d98578", null ],
       [ "cucumber_studies", "test__from__json_8py.html#a314ecf3214be15ff656a6daae7c14b94", null ],
       [ "ids", "test__from__json_8py.html#a867450f24b3634451d7c6c7892cb0e72", null ],
       [ "json_collector", "test__from__json_8py.html#af2f1edd52ced5dc10758d7c340a149e7", null ],
-      [ "ROOT_FOLDER", "test__from__json_8py.html#ab2ba411f3538696d0867db1a003fcbd4", null ],
+      [ "ROOT_FOLDER", "test__from__json_8py.html#a768bcabd71cca0d3e15b06c8b1c76687", null ],
       [ "study_paths", "test__from__json_8py.html#ab3062cb5e76773cb6972a11fffb33dc5", null ]
     ] ],
     [ "test_unfeasible_problem", null, [
-      [ "test_unfeasible_problem_01__error_dry", "test__unfeasible__problem_8py.html#acfacac27434473e20fbc1b946f75a0df", null ],
-      [ "test_unfeasible_problem_01__error_verbose", "test__unfeasible__problem_8py.html#a6250b4ab1e1e64ffc4340dc44fe55d97", null ],
-      [ "test_unfeasible_problem_01__warning_dry", "test__unfeasible__problem_8py.html#a911d25419bd9e2d52d0a5a242a0b3e69", null ],
-      [ "test_unfeasible_problem_01__warning_verbose", "test__unfeasible__problem_8py.html#a5c13d848592a02ab49447d147d8ff393", null ],
-      [ "test_unfeasible_problem_02__error_dry", "test__unfeasible__problem_8py.html#a0ac1ba60349ab650122c5b05bf7427f6", null ],
-      [ "test_unfeasible_problem_02__warning_dry", "test__unfeasible__problem_8py.html#a825aa9b91aaa4c17047a3e6411a13e79", null ],
-      [ "test_unfeasible_problem_03__error_dry", "test__unfeasible__problem_8py.html#a449903b17096662927f4f96c04a69a15", null ],
-      [ "test_unfeasible_problem_03__warning_dry", "test__unfeasible__problem_8py.html#aaa20c0461e407703747b279515c85eb1", null ],
-      [ "test_unfeasible_problem_04__error_dry", "test__unfeasible__problem_8py.html#ac41d239e7de5764cb05052c82a3334d3", null ],
-      [ "test_unfeasible_problem_04__warning_dry", "test__unfeasible__problem_8py.html#ae6a034599f760239ceed63966493da8c", null ],
-      [ "test_unfeasible_problem_05__error_dry", "test__unfeasible__problem_8py.html#ad02fff63ef4d71cede1f4fd5b275f712", null ],
-      [ "test_unfeasible_problem_05__warning_dry", "test__unfeasible__problem_8py.html#afd37deb9d82f989bef8189788ab8662c", null ],
-      [ "test_unfeasible_problem_06__error_dry", "test__unfeasible__problem_8py.html#a7ac0f43284f75a8d84a2aade08eb20e6", null ],
-      [ "test_unfeasible_problem_06__warning_dry", "test__unfeasible__problem_8py.html#a74a95ced77bc48058c4c21e717c1b534", null ],
-      [ "test_unfeasible_problem_07__error_dry", "test__unfeasible__problem_8py.html#af4caad2befc9ced97732cb5c30e90f3e", null ],
-      [ "test_unfeasible_problem_07__warning_dry", "test__unfeasible__problem_8py.html#af96a734de816ee651afb418c002320d3", null ],
-      [ "test_unfeasible_problem_08__error_dry", "test__unfeasible__problem_8py.html#a08c2e8bafa69d1c63b1b1d86c946040e", null ],
-      [ "test_unfeasible_problem_08__warning_dry", "test__unfeasible__problem_8py.html#a603fbf7c03f02e4468228eb3319020e1", null ],
-      [ "test_unfeasible_problem_09__error_dry", "test__unfeasible__problem_8py.html#af566739e5415d727192131e9821ffe76", null ],
-      [ "test_unfeasible_problem_09__warning_dry", "test__unfeasible__problem_8py.html#a08716db6ef1d87ab63133ff33935018d", null ],
-      [ "test_unfeasible_problem_10__error_dry", "test__unfeasible__problem_8py.html#a62e542b3df57acdf62f2c88c17ea9dd1", null ],
-      [ "test_unfeasible_problem_10__warning_dry", "test__unfeasible__problem_8py.html#a0b7e31937b0dfbde8744b4cd283adadb", null ],
-      [ "ALL_STUDIES_PATH", "test__unfeasible__problem_8py.html#addd803da5b8b645af37901eb79573e75", null ]
+      [ "test_unfeasible_problem_01__error_dry", "test__unfeasible__problem_8py.html#acdae13a2ca376d21d1ebcfc9621ecf57", null ],
+      [ "test_unfeasible_problem_01__error_verbose", "test__unfeasible__problem_8py.html#af2c9e3bc16570c218749c8d5b57908b6", null ],
+      [ "test_unfeasible_problem_01__warning_dry", "test__unfeasible__problem_8py.html#a0980a4f1c78aea61a15734f1d42be593", null ],
+      [ "test_unfeasible_problem_01__warning_verbose", "test__unfeasible__problem_8py.html#ad707cae265fa3ef27af1b7bfc8f3bdc3", null ],
+      [ "test_unfeasible_problem_02__error_dry", "test__unfeasible__problem_8py.html#a525ec9bb700283dce9045f115f373ceb", null ],
+      [ "test_unfeasible_problem_02__warning_dry", "test__unfeasible__problem_8py.html#a6423e5aabcb333c0df3d2613da3e3811", null ],
+      [ "test_unfeasible_problem_03__error_dry", "test__unfeasible__problem_8py.html#a673c13a205695fab72e654b0ddf59034", null ],
+      [ "test_unfeasible_problem_03__warning_dry", "test__unfeasible__problem_8py.html#a8788a305e1df4fc3a055f554bfe93581", null ],
+      [ "test_unfeasible_problem_04__error_dry", "test__unfeasible__problem_8py.html#a8e319ee8c1adefef6368ff07f343d375", null ],
+      [ "test_unfeasible_problem_04__warning_dry", "test__unfeasible__problem_8py.html#af495e8ffe9f194fe2a68aa18e58ac957", null ],
+      [ "test_unfeasible_problem_05__error_dry", "test__unfeasible__problem_8py.html#ac39374af4857c5750e07c969a5478f97", null ],
+      [ "test_unfeasible_problem_05__warning_dry", "test__unfeasible__problem_8py.html#ab74e0f1ae04842eacf8dab0d79238973", null ],
+      [ "test_unfeasible_problem_06__error_dry", "test__unfeasible__problem_8py.html#a9b704775fd1bd114ccf7b5fc939927b4", null ],
+      [ "test_unfeasible_problem_06__warning_dry", "test__unfeasible__problem_8py.html#a59780d791e1d1a0fc8573965acff37de", null ],
+      [ "test_unfeasible_problem_07__error_dry", "test__unfeasible__problem_8py.html#a5980eeb20bf3f5a015bbda6d76b473bc", null ],
+      [ "test_unfeasible_problem_07__warning_dry", "test__unfeasible__problem_8py.html#a890a1b28e6cee9f082b221f9bccad4a1", null ],
+      [ "test_unfeasible_problem_08__error_dry", "test__unfeasible__problem_8py.html#ad9c662656c9e947c606a9828825742cf", null ],
+      [ "test_unfeasible_problem_08__warning_dry", "test__unfeasible__problem_8py.html#a91c5ad3eae689594403ff6de97439121", null ],
+      [ "test_unfeasible_problem_09__error_dry", "test__unfeasible__problem_8py.html#ad16f3d85343c021b6e1d7ab126193b00", null ],
+      [ "test_unfeasible_problem_09__warning_dry", "test__unfeasible__problem_8py.html#afb759cd1c0ad846fdb589f62d34eba62", null ],
+      [ "test_unfeasible_problem_10__error_dry", "test__unfeasible__problem_8py.html#a7f1f10d0facf7680de22628650821b90", null ],
+      [ "test_unfeasible_problem_10__warning_dry", "test__unfeasible__problem_8py.html#a2d159c683550735a0936f53c9d16de76", null ],
+      [ "ALL_STUDIES_PATH", "test__unfeasible__problem_8py.html#a9a245780e6698fe35aac2b30fc194dad", null ]
     ] ],
     [ "VariableManagement", null, [
       [ "VariableManager", "classVariableManagement_1_1VariableManager.html", "classVariableManagement_1_1VariableManager" ]

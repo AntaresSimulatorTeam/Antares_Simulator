@@ -11,6 +11,7 @@ var hierarchy =
         [ "check_on_results.integrity_compare.integrity_compare", "classcheck__on__results_1_1integrity__compare_1_1integrity__compare.html", null ],
         [ "check_on_results.output_compare.output_compare", "classcheck__on__results_1_1output__compare_1_1output__compare.html", null ],
         [ "check_on_results.sim_return_code.simulation_success", "classcheck__on__results_1_1sim__return__code_1_1simulation__success.html", null ],
+        [ "check_on_results.simu_table_compare.simu_table_compare", "classcheck__on__results_1_1simu__table__compare_1_1simu__table__compare.html", null ],
         [ "check_on_results.unfeasible_problem.unfeasible_problem", "classcheck__on__results_1_1unfeasible__problem_1_1unfeasible__problem.html", null ]
       ] ]
     ] ],
@@ -45,7 +46,6 @@ var hierarchy =
     [ "Antares::Data::AllCapacityReservations", "structAntares_1_1Data_1_1AllCapacityReservations.html", null ],
     [ "Antares::Data::AllVariablesPrintInfo", "classAntares_1_1Data_1_1AllVariablesPrintInfo.html", null ],
     [ "Antares::Solver::Simulation::annualCostsStatistics", "classAntares_1_1Solver_1_1Simulation_1_1annualCostsStatistics.html", null ],
-    [ "antares_problem_generator.AntaresProblemGeneratorRun", "classantares__problem__generator_1_1AntaresProblemGeneratorRun.html", null ],
     [ "Antares::API::APIInternal", "classAntares_1_1API_1_1APIInternal.html", null ],
     [ "Antares::Solver::Application", "classAntares_1_1Solver_1_1Application.html", null ],
     [ "Antares::Data::Area", "classAntares_1_1Data_1_1Area.html", null ],
@@ -135,10 +135,9 @@ var hierarchy =
     ] ],
     [ "CaptureStdout", "classCaptureStdout.html", null ],
     [ "CellColumnData", "classCellColumnData.html", null ],
-    [ "fixtures.check_handler", "classfixtures_1_1check__handler.html", null ],
+    [ "registered_fixures.check_handler", "classregistered__fixures_1_1check__handler.html", null ],
     [ "check_on_results.check_general.check_list", "classcheck__on__results_1_1check__general_1_1check__list.html", null ],
     [ "Antares::Logs::Verbosity::Checkpoint", "structAntares_1_1Logs_1_1Verbosity_1_1Checkpoint.html", null ],
-    [ "json_collector.checksRetriever", "classjson__collector_1_1checksRetriever.html", null ],
     [ "Antares::Data::Cluster", "classAntares_1_1Data_1_1Cluster.html", [
       [ "Antares::Data::RenewableCluster", "classAntares_1_1Data_1_1RenewableCluster.html", null ],
       [ "Antares::Data::ThermalCluster", "classAntares_1_1Data_1_1ThermalCluster.html", null ]
@@ -420,7 +419,6 @@ var hierarchy =
     [ "Antares::Data::EnvForLoading", "classAntares_1_1Data_1_1EnvForLoading.html", null ],
     [ "Antares::API::Error", "structAntares_1_1API_1_1Error.html", null ],
     [ "Antares::Logs::Verbosity::Error", "structAntares_1_1Logs_1_1Verbosity_1_1Error.html", null ],
-    [ "json_collector.error", "classjson__collector_1_1error.html", null ],
     [ "Antares::LinearProblem::EvaluationContext", "classAntares_1_1LinearProblem_1_1EvaluationContext.html", null ],
     [ "Antares::Expressions::Visitors::EvaluationResult", "classAntares_1_1Expressions_1_1Visitors_1_1EvaluationResult.html", null ],
     [ "FSWalker::EventsRegistry", "classFSWalker_1_1EventsRegistry.html", null ],
@@ -1499,7 +1497,6 @@ var hierarchy =
     ] ],
     [ "study_input_handler.study_input_handler", "classstudy__input__handler_1_1study__input__handler.html", null ],
     [ "study_modifier.study_modifier", "classstudy__modifier_1_1study__modifier.html", null ],
-    [ "study_run.study_run", "classstudy__run_1_1study__run.html", null ],
     [ "StudyBuilder", "structStudyBuilder.html", [
       [ "HydroMaxPowerStudy", "structHydroMaxPowerStudy.html", null ],
       [ "StudyFixture< FirstDay, LastDay >", "structStudyFixture.html", null ],
@@ -1699,6 +1696,12 @@ var hierarchy =
     [ "Antares::Solver::Simulation::yearRandomNumbers", "classAntares_1_1Solver_1_1Simulation_1_1yearRandomNumbers.html", null ],
     [ "YAML::YmlTreeDisplayer", "classYAML_1_1YmlTreeDisplayer.html", null ],
     [ "Antares::Solver::ZipWriteJob< ContentT >", "classAntares_1_1Solver_1_1ZipWriteJob.html", null ],
+    [ "ABC", null, [
+      [ "study_run.StudyRun", "classstudy__run_1_1StudyRun.html", [
+        [ "study_run.RunStudyWithProblemGenerator", "classstudy__run_1_1RunStudyWithProblemGenerator.html", null ],
+        [ "study_run.RunStudyWithSolver", "classstudy__run_1_1RunStudyWithSolver.html", null ]
+      ] ]
+    ] ],
     [ "Enum", null, [
       [ "simulation_table_reader.OutputFormat", "classsimulation__table__reader_1_1OutputFormat.html", null ],
       [ "solver_output_handler.result_type", "classsolver__output__handler_1_1result__type.html", null ]
