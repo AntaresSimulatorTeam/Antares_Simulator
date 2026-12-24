@@ -4,9 +4,12 @@ build:
   os: "ubuntu-24.04"
   tools:
     python: "3.13"
-
-python:
-  install:
-    - requirements: requirements-doc.txt
-mkdocs:
-  configuration: mkdocs.yml
+  jobs:
+    install:
+      - pip install -r requirements-doc.txt
+    build:
+      html:
+        - zensical build --strict
+    post_build:
+      - mkdir -p $READTHEDOCS_OUTPUT/html/
+      - cp --recursive site/* $READTHEDOCS_OUTPUT/html/
