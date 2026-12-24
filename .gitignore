@@ -77,3 +77,7 @@ html/
 # mkdocs
 site/
 
+
+# Local build artifacts
+/src/build/
+/src/tests/run-study-tests/executables.ini
