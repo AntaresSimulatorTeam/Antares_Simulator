@@ -10,7 +10,7 @@
 
 using namespace Antares::Data::AdequacyPatch;
 
-bool ADQ_PATCH_CSR(const SingleOptimOptions& options,
+bool ADQ_PATCH_CSR(const QuadraticOptimOptions& options,
                    PROBLEME_ANTARES_A_RESOUDRE&,
                    HourlyCSRProblem&,
                    const AdqPatchParams&,

@@ -8,6 +8,10 @@ toc_depth: 2
 
 #### Breaking changes
 
+* Matrix input rows must have consistent widths. The legacy `optNeverFails` mode,
+  which tolerated ragged or incomplete matrices, has been removed. Prefix-based
+  inputs still ignore rows beyond the requested height. Decoded matrices are
+  limited to 8 GiB and 50,000 rows or columns (#3960).
 * A simulation table with no rows no longer produces a header-only file. In practice this means
   no `simulation-table-<year>-optim-nb-2` file at all when the second optimisation pass does not
   run, i.e. when `unit-commitment-mode = milp` or in Expansion mode. See the
@@ -110,6 +114,14 @@ toc_depth: 2
 * Replace @fast/@short legacy cucumber tags with a 3-tier time taxonomy (#3755)
 * Bump actions/cache, actions/checkout and Sonar scanner (#3721, #3741, #3771)
 * Bump SonarSource/sonarqube-scan-action (#3952)
+
+### 10.2.2
+
+#### For developers
+
+* Bump OR-Tools to v9.15-rte1.0 (HiGHS 1.10 -> 1.12, Abseil lts_20250814). OR-Tools now registers its solvers
+  through static initializers, so `libortools.a` is linked whole (`WHOLE_ARCHIVE`); the minimum CMake version is
+  now 3.30. The sanitizer preset defines `NDEBUG_SANITIZER` to stay ABI-compatible with the prebuilt Abseil (#4105)
 
 ## Branch 10.1.x
 
@@ -3417,4 +3429,3 @@ features to be used without hassle.
 ----------------------------
 
 - Refer to project development archives (TRAC thread)
-

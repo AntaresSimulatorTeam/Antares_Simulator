@@ -62,7 +62,7 @@ Code
     block:
         This is an integer representing the time block solved within the year.
         If the resolution is weekly, the value is "1" for all lines of the first week, "2" for all lines of the second week, etc.
-        If the resolution is daily, the value is "1" for all lines of the first day, "2" for the second day, etc.
+        If the resolution is daily, the value is "1" for all lines of the first day, "2" for the second day, etc., counted from the first simulated day.
         In pure Modeler mode, the resolution is currently annual, so the value is always "1".
 
     component:

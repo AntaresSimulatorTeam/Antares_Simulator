@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.14) # FetchContent_MakeAvailable
+cmake_minimum_required(VERSION 3.30) # WHOLE_ARCHIVE overrides default link feature
 
 # Version
 set(ANTARES_VERSION_HI 10)
@@ -7,7 +7,7 @@ set(ANTARES_VERSION_REVISION 0)
 
 # Beta release
 set(ANTARES_BETA 0)
-set(ANTARES_RC 3)
+set(ANTARES_RC 5)
 
 set(ANTARES_VERSION_YEAR 2026)
 
@@ -363,6 +363,11 @@ if (BUILD_TESTING)
     enable_testing()
 
     add_subdirectory("src/tests")
+endif ()
+
+option(BUILD_MATRIX_BENCHMARKS "Build the matrix microbenchmark" OFF)
+if (BUILD_MATRIX_BENCHMARKS)
+    add_subdirectory("src/tests/benchmark")
 endif ()
 
 OMESSAGE("")
