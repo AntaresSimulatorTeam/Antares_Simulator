@@ -1,5 +1,12 @@
 var NAVTREEINDEX41 =
 {
+"structBenchmarking_1_1DurationCollector_1_1OperationTimer.html#abd4f288e9df1ca66ab70994eb4fa61db":[9,0,3,0,0,0],
+"structBenchmarking_1_1OptimizationInfo.html":[9,0,3,4],
+"structBenchmarking_1_1OptimizationInfo.html#a7e561afa84d4526d96888694b024ad0a":[9,0,3,4,1],
+"structBenchmarking_1_1OptimizationInfo.html#ab015293c71a92d90e2df2e31cab5d3df":[9,0,3,4,0],
+"structBindingConstraintDayData.html":[9,0,47],
+"structBindingConstraintDayData.html#a1a3ae4aab40166a7f90466ad04835476":[9,0,47,1],
+"structBindingConstraintDayData.html#a224a13daef5725eae8c74110d1f9cfc7":[9,0,47,4],
 "structBindingConstraintDayData.html#a536bbe6c4c54d0f8cb781ab0e25444b1":[9,0,47,0],
 "structBindingConstraintDayData.html#a7b73f821a71c7b3e81572bcc296929ae":[9,0,47,3],
 "structBindingConstraintDayData.html#af214d428ca3586d3b9c605957f6f2607":[9,0,47,2],
@@ -242,12 +249,5 @@ var NAVTREEINDEX41 =
 "structCsrFlowDissociationData.html#a99b40eb333618c461b87c125e2045201":[9,0,97,0],
 "structCsrFlowDissociationData.html#acf0b85ed962447402e8701eb8c06526e":[9,0,97,5],
 "structCsrFlowDissociationData.html#af590589d8a533f78817f12f230616736":[9,0,97,4],
-"structCsrMaxEnsLoadData.html":[9,0,99],
-"structCsrMaxEnsLoadData.html#a17e84a4b2224330b65709bbbc98fc09e":[9,0,99,3],
-"structCsrMaxEnsLoadData.html#a2ebe483460df965696c3f46eca50e5b0":[9,0,99,2],
-"structCsrMaxEnsLoadData.html#a507d6c65689d7f66d26f7f30a7f20cdc":[9,0,99,1],
-"structCsrMaxEnsLoadData.html#aea255f637a38513aa9d04cf1ebbb62bf":[9,0,99,0],
-"structCsvCreationFixture.html":[9,0,100],
-"structCsvCreationFixture.html#a511c24c7f011d1bec6f8da48aaf77474":[9,0,100,1],
-"structCsvCreationFixture.html#a9a4f917679a071414c3b32074e2f6330":[9,0,100,0]
+"structCsrMaxEnsLoadData.html":[9,0,99]
 };

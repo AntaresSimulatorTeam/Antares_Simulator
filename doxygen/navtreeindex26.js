@@ -1,5 +1,7 @@
 var NAVTREEINDEX26 =
 {
+"classStructureIndex.html#a4437f51d44493886e8ff8544806a5631":[9,0,343,3],
+"classStructureIndex.html#a46bfd9bb0791f6d37b083e6ac5363c5e":[9,0,343,5],
 "classStructureIndex.html#a4988962fca4c47fec65e240818c13ecb":[9,0,343,12],
 "classStructureIndex.html#a4dae679f27ab8d124a2ff20d3628ebf1":[9,0,343,8],
 "classStructureIndex.html#aad74d8ce653507e3ef5b7216d64cdcb2":[9,0,343,9],
@@ -247,7 +249,5 @@ var NAVTREEINDEX26 =
 "classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlOptimConfig_1_1ConstraintOutOfBoundsProcessing_01_4.html":[9,0,25,14],
 "classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlOptimConfig_1_1Constraint_01_4.html":[9,0,25,13],
 "classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlOptimConfig_1_1Model_01_4.html":[9,0,25,16],
-"classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlOptimConfig_1_1Objective_01_4.html":[9,0,25,15],
-"classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlOptimConfig_1_1OptimConfig_01_4.html":[9,0,25,18],
-"classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlOptimConfig_1_1ScenarioScope_01_4.html":[9,0,25,17]
+"classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlOptimConfig_1_1Objective_01_4.html":[9,0,25,15]
 };

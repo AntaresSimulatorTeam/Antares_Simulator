@@ -1,5 +1,12 @@
 var NAVTREEINDEX37 =
 {
+"structAntares_1_1Expressions_1_1Visitors_1_1NodeVisitsProvider.html#ae4babfda37309f09bedfc434e9d77024":[9,0,0,7,1,15,0],
+"structAntares_1_1Expressions_1_1Visitors_1_1SafeDivides.html":[9,0,0,7,1,8],
+"structAntares_1_1Expressions_1_1Visitors_1_1SafeDivides.html#a4613499a02cc557e9dcb71f3478fec68":[9,0,0,7,1,8,0],
+"structAntares_1_1Expressions_1_1Visitors_1_1SafeDivides.html#a90819b18926bb75109e000f2d413e189":[9,0,0,7,1,8,1],
+"structAntares_1_1Expressions_1_1Visitors_1_1TimeSumWindow.html":[9,0,0,7,1,17],
+"structAntares_1_1Expressions_1_1Visitors_1_1TimeSumWindow.html#a4699b2f81503ce17007745bbcbccd201":[9,0,0,7,1,17,1],
+"structAntares_1_1Expressions_1_1Visitors_1_1TimeSumWindow.html#ad0a817b05a3c4f9bad50ef7ea90d7cf6":[9,0,0,7,1,17,0],
 "structAntares_1_1Expressions_1_1Visitors_1_1TimeSumWindow.html#aff13bc630d035735c5d37c8d9966e8b8":[9,0,0,7,1,17,2],
 "structAntares_1_1IO_1_1CSVCell.html":[9,0,0,8,3],
 "structAntares_1_1IO_1_1CSVCell.html#a227456ef3fd3c6527885f858844cbe5d":[9,0,0,8,3,1],
@@ -242,12 +249,5 @@ var NAVTREEINDEX37 =
 "structAntares_1_1Optimization_1_1CmdLineOptimOptions.html#a8c0b967f1ae451646ebca471ca472e03":[9,0,0,13,3,1],
 "structAntares_1_1Optimization_1_1CmdLineOptimOptions.html#a99c849fe747b9179a0507d495f9129a9":[9,0,0,13,3,0],
 "structAntares_1_1Optimization_1_1CmdLineOptimOptions.html#aa4a5418a699ea7b073483ad18ce29d29":[9,0,0,13,3,3],
-"structAntares_1_1Optimization_1_1CmdLineOptimOptions.html#aae0af03a0f1d485656e89b9567c83880":[9,0,0,13,3,7],
-"structAntares_1_1Optimization_1_1LegacySolution.html":[9,0,0,13,27],
-"structAntares_1_1Optimization_1_1LegacySolution.html#a97d88772a95dea036be0adb2b870111a":[9,0,0,13,27,1],
-"structAntares_1_1Optimization_1_1LegacySolution.html#aa601c2195c5117848be315a6053fae44":[9,0,0,13,27,0],
-"structAntares_1_1Optimization_1_1LegacyVariableInfo.html":[9,0,0,13,31],
-"structAntares_1_1Optimization_1_1LegacyVariableInfo.html#a4ad2494aadb94b87d4c13ef02bb6453e":[9,0,0,13,31,0],
-"structAntares_1_1Optimization_1_1LegacyVariableInfo.html#ae2808fc8cf18bf3e85495fcaeb02bee3":[9,0,0,13,31,1],
-"structAntares_1_1Optimization_1_1LegacyVariableInfo.html#ae47cb152ff265ff007d6febf687b1483":[9,0,0,13,31,2]
+"structAntares_1_1Optimization_1_1CmdLineOptimOptions.html#aae0af03a0f1d485656e89b9567c83880":[9,0,0,13,3,7]
 };

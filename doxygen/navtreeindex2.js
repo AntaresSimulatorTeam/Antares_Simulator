@@ -50,8 +50,10 @@ var NAVTREEINDEX2 =
 "bindConstraints_8h_source.html":[10,0,0,8,11,0,0,0,0,9],
 "bindConstraints_8hxx_source.html":[10,0,0,8,11,0,0,0,0,10],
 "bindingConstraintsMarginalCost_8h_source.html":[10,0,0,8,11,0,0,0,0,3,0,0],
+"calendar_8cpp.html#aa674a802586a4f7c4e508bb6d63b7403":[8,0,0,22,7],
 "calendar_8cpp.html#ab085300cfe14733d33ea355924da4612":[8,0,0,22,4],
 "calendar_8cpp.html#ac2701aedf0a6ebea556eb5a8dab5719f":[8,0,0,22,5],
+"calendar_8h.html#ae661360e0f8063c1b5a2ba0d1e46a1ce":[8,0,0,22,6],
 "calendar_8h.html#afe4b8dff7612d6c8b7dbf572728b4de0":[8,0,0,22,3],
 "calendar_8h_source.html":[10,0,0,12,0,0,0,0],
 "capacityReservation_8h.html#ab868a7ba57134afa72fd7f5559497073":[8,0,0,4,158],
@@ -247,7 +249,5 @@ var NAVTREEINDEX2 =
 "classAntares_1_1Data_1_1AdequacyPatch_1_1CurtailmentSharing.html#ae9378bfae0647a5877491ed62c3ec827":[9,0,0,3,0,0,0],
 "classAntares_1_1Data_1_1AllVariablesPrintInfo.html":[9,0,0,3,92],
 "classAntares_1_1Data_1_1AllVariablesPrintInfo.html#a06e8d2606d1f9e2b7c0a9db74fc9e759":[9,0,0,3,92,3],
-"classAntares_1_1Data_1_1AllVariablesPrintInfo.html#a1513085b201ffdf878d5e43adb3f7cb7":[9,0,0,3,92,8],
-"classAntares_1_1Data_1_1AllVariablesPrintInfo.html#a1750d1c91c96a4a284cff482a1c2e67d":[9,0,0,3,92,11],
-"classAntares_1_1Data_1_1AllVariablesPrintInfo.html#a177f9fe4124968285d523e56e0a13145":[9,0,0,3,92,17]
+"classAntares_1_1Data_1_1AllVariablesPrintInfo.html#a1513085b201ffdf878d5e43adb3f7cb7":[9,0,0,3,92,8]
 };

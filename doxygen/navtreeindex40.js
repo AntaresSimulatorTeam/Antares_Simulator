@@ -1,5 +1,12 @@
 var NAVTREEINDEX40 =
 {
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardStaticLinkBase.html":[9,0,0,14,7,5,50],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardStaticLinkBase.html#a11c3ff3d963e2aef330f236d15abf438":[9,0,0,14,7,5,50,0],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardStaticLinkBase.html#a4e1e0615db407216edacc01eb01b47b1":[9,0,0,14,7,5,50,1],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardStaticLinkBase.html#aa930dfdd04505885d700daf8f605365a":[9,0,0,14,7,5,50,2],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardTimeSeriesBase.html":[9,0,0,14,7,5,16],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardTimeSeriesBase.html#a04ad5e4066b38c1b2c80ed10d6a8325d":[9,0,0,14,7,5,16,5],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardTimeSeriesBase.html#a6c61d2d66aadcd9af843930955991f0f":[9,0,0,14,7,5,16,2],
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardTimeSeriesBase.html#a8c8731d903a46c3f7167745f92b71ad7":[9,0,0,14,7,5,16,1],
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardTimeSeriesBase.html#adc3a2a4924ad5f146ea08c238e25d9e6":[9,0,0,14,7,5,16,3],
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1VCardTimeSeriesBase.html#ae3490cf14380addc26f51773888d0b49":[9,0,0,14,7,5,16,4],
@@ -242,12 +249,5 @@ var NAVTREEINDEX40 =
 "structBenchmarking_1_1DurationCollector_1_1OperationTimer.html":[9,0,3,0,0],
 "structBenchmarking_1_1DurationCollector_1_1OperationTimer.html#a15f19480e305dd073f543190a4704065":[9,0,3,0,0,3],
 "structBenchmarking_1_1DurationCollector_1_1OperationTimer.html#a82a7dc82b25e72f523d0f56298ad0078":[9,0,3,0,0,2],
-"structBenchmarking_1_1DurationCollector_1_1OperationTimer.html#a946f5f2b178260061876172143ca1569":[9,0,3,0,0,1],
-"structBenchmarking_1_1DurationCollector_1_1OperationTimer.html#abd4f288e9df1ca66ab70994eb4fa61db":[9,0,3,0,0,0],
-"structBenchmarking_1_1OptimizationInfo.html":[9,0,3,4],
-"structBenchmarking_1_1OptimizationInfo.html#a7e561afa84d4526d96888694b024ad0a":[9,0,3,4,1],
-"structBenchmarking_1_1OptimizationInfo.html#ab015293c71a92d90e2df2e31cab5d3df":[9,0,3,4,0],
-"structBindingConstraintDayData.html":[9,0,47],
-"structBindingConstraintDayData.html#a1a3ae4aab40166a7f90466ad04835476":[9,0,47,1],
-"structBindingConstraintDayData.html#a224a13daef5725eae8c74110d1f9cfc7":[9,0,47,4]
+"structBenchmarking_1_1DurationCollector_1_1OperationTimer.html#a946f5f2b178260061876172143ca1569":[9,0,3,0,0,1]
 };

@@ -1,5 +1,12 @@
 var NAVTREEINDEX38 =
 {
+"structAntares_1_1Optimization_1_1LegacySolution.html":[9,0,0,13,27],
+"structAntares_1_1Optimization_1_1LegacySolution.html#a97d88772a95dea036be0adb2b870111a":[9,0,0,13,27,1],
+"structAntares_1_1Optimization_1_1LegacySolution.html#aa601c2195c5117848be315a6053fae44":[9,0,0,13,27,0],
+"structAntares_1_1Optimization_1_1LegacyVariableInfo.html":[9,0,0,13,31],
+"structAntares_1_1Optimization_1_1LegacyVariableInfo.html#a4ad2494aadb94b87d4c13ef02bb6453e":[9,0,0,13,31,0],
+"structAntares_1_1Optimization_1_1LegacyVariableInfo.html#ae2808fc8cf18bf3e85495fcaeb02bee3":[9,0,0,13,31,1],
+"structAntares_1_1Optimization_1_1LegacyVariableInfo.html#ae47cb152ff265ff007d6febf687b1483":[9,0,0,13,31,2],
 "structAntares_1_1Optimization_1_1LinearOptimOptions.html":[9,0,0,13,1],
 "structAntares_1_1Optimization_1_1LinearOptimOptions.html#a2b0c6618623ebac87f807a205b674ac0":[9,0,0,13,1,0],
 "structAntares_1_1Optimization_1_1LinearOptimOptions.html#a4e62668af303f8f53e2f766a178be0e5":[9,0,0,13,1,1],
@@ -242,12 +249,5 @@ var NAVTREEINDEX38 =
 "structAntares_1_1Solver_1_1Variable_1_1Common_1_1VCardProxy.html":[9,0,0,14,7,2,7],
 "structAntares_1_1Solver_1_1Variable_1_1Common_1_1VCardProxy.html#a32c1c5444e58201fc070103e9b9929a3":[9,0,0,14,7,2,7,5],
 "structAntares_1_1Solver_1_1Variable_1_1Common_1_1VCardProxy.html#a673a99772e1d89bf3dab49608d5ed58d":[9,0,0,14,7,2,7,4],
-"structAntares_1_1Solver_1_1Variable_1_1Common_1_1VCardProxy.html#a6ce988d38a7a4a76ea166b5468f018d4":[9,0,0,14,7,2,7,3],
-"structAntares_1_1Solver_1_1Variable_1_1Common_1_1VCardProxy.html#a70d69ceb941a8f90fb487b631f60134c":[9,0,0,14,7,2,7,2],
-"structAntares_1_1Solver_1_1Variable_1_1Common_1_1VCardProxy.html#ab978c0f6d4af01ec9449180f86ce184e":[9,0,0,14,7,2,7,1],
-"structAntares_1_1Solver_1_1Variable_1_1Common_1_1VCardProxy.html#acb325c8a2b5905eb7e17feeaedba9a12":[9,0,0,14,7,2,7,6],
-"structAntares_1_1Solver_1_1Variable_1_1Common_1_1VCardProxy_1_1Multiple.html":[9,0,0,14,7,2,7,0],
-"structAntares_1_1Solver_1_1Variable_1_1ContainerScopeDefaults.html":[9,0,0,14,7,15],
-"structAntares_1_1Solver_1_1Variable_1_1ContainerScopeDefaults.html#a0866bd54ac1b61fef63100596ca5ac25":[9,0,0,14,7,15,1],
-"structAntares_1_1Solver_1_1Variable_1_1ContainerScopeDefaults.html#a09a3440e3c1e83695d5862b33ff6dee8":[9,0,0,14,7,15,13]
+"structAntares_1_1Solver_1_1Variable_1_1Common_1_1VCardProxy.html#a6ce988d38a7a4a76ea166b5468f018d4":[9,0,0,14,7,2,7,3]
 };

@@ -1,5 +1,12 @@
 var NAVTREEINDEX45 =
 {
+"structStartUpCostsData.html#a8f6c4582f8093bfd53709a4c9a5eabef":[9,0,334,0],
+"structStorageFixture.html":[9,0,335],
+"structStorageFixture.html#a28d7f8d1ab2a2ea51feafdc132c80781":[9,0,335,6],
+"structStorageFixture.html#a3bba7dfb0c06c5ca18c51962a3815ae0":[9,0,335,13],
+"structStorageFixture.html#a4362cdea2f812c2c7c47098cdc75b79b":[9,0,335,9],
+"structStorageFixture.html#a449afe4c02f2d6f63334610ae6f411c6":[9,0,335,7],
+"structStorageFixture.html#a61680e1819b323591c90612d3b0c7c00":[9,0,335,8],
 "structStorageFixture.html#a748db3b9643131bcf519527e980df9d4":[9,0,335,11],
 "structStorageFixture.html#a8b326201702f87af5aff7b270b5baa99":[9,0,335,0],
 "structStorageFixture.html#ab09e202ae1de26fc6838359add57c07c":[9,0,335,1],
@@ -30,9 +37,9 @@ var NAVTREEINDEX45 =
 "structStudyFixture.html#a79050046161e92da8d3cd1d036aeee12":[9,0,355,6],
 "structStudyFixture.html#a7bb40e5d558cca55d2e8635fb9b8741c":[9,0,355,5],
 "structStudyFixture.html#a7f9294e12e51c105bfe982bcc69ec640":[9,0,355,12],
+"structStudyFixture.html#a9833119d966e476890849b374047fd57":[9,0,355,2],
 "structStudyFixture.html#a9833119d966e476890849b374047fd57":[9,0,355,1],
 "structStudyFixture.html#a9833119d966e476890849b374047fd57":[9,0,355,0],
-"structStudyFixture.html#a9833119d966e476890849b374047fd57":[9,0,355,2],
 "structStudyFixture.html#ad030b15ed14595081f9c90fb6f7c2049":[9,0,355,8],
 "structStudyFixture.html#ae65400ddc7129fa01c5ae1ae44a6e00f":[9,0,355,10],
 "structStudyFixture.html#aebfb8a290fdbc5cc45b4fa56787601a9":[9,0,355,11],
@@ -242,12 +249,5 @@ var NAVTREEINDEX45 =
 "structtests__fixture.html":[9,0,376],
 "study_2area_2list_8cpp.html#a1ac643a41b01faf964754d627b58f771":[8,0,0,4,132],
 "study_2area_2list_8cpp.html#a3e192abe2a8eb7279dbc205c4e33c96b":[8,0,0,4,140],
-"study_2area_2list_8cpp.html#a4f8d5f6e1f9b26cf4a8cc96443112aa1":[8,0,0,4,171],
-"study_2area_2list_8cpp.html#a54ae43bdd456a3689a5861bc156a8ba7":[8,0,0,4,146],
-"study_2area_2list_8cpp.html#a5b38ed65d78c097519a449b80755a665":[8,0,0,4,141],
-"study_2area_2list_8cpp.html#a68721780b8cf30d6fe8e85371129d2ce":[8,0,0,4,144],
-"study_2area_2list_8cpp.html#a7d9146ad4c745ca4ab65948e29f12f85":[8,0,0,4,138],
-"study_2area_2list_8cpp.html#aa9d3ed30f8af5772579a6b0ad3c9ecdc":[8,0,0,4,221],
-"study_2area_2list_8cpp.html#aacc0789e87683ab8874eceb3a4a7181c":[8,0,0,4,145],
-"study_2area_2list_8cpp.html#abda8a1bf7fb2343130d5da31237fa1f6":[8,0,0,4,142]
+"study_2area_2list_8cpp.html#a4f8d5f6e1f9b26cf4a8cc96443112aa1":[8,0,0,4,171]
 };

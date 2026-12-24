@@ -1,5 +1,7 @@
 var NAVTREEINDEX19 =
 {
+"classAntares_1_1Solver_1_1Variable_1_1SurveyResults.html#a86498589b67e74a9681fb8201b7b93e0":[9,0,0,14,7,60,6],
+"classAntares_1_1Solver_1_1Variable_1_1SurveyResults.html#a9bc5ae944289790cc214a37b05d11d11":[9,0,0,14,7,60,1],
 "classAntares_1_1Solver_1_1Variable_1_1SurveyResults.html#aa5a1b7d507f6d77d2aca09f0add98fa1":[9,0,0,14,7,60,0],
 "classAntares_1_1Solver_1_1Variable_1_1SurveyResults.html#aad0a03c3f5ba6745f0ea0f58b83ef883":[9,0,0,14,7,60,10],
 "classAntares_1_1Solver_1_1Variable_1_1SurveyResults.html#aad35ad10748abd21ed376fb046353610":[9,0,0,14,7,60,21],
@@ -247,7 +249,5 @@ var NAVTREEINDEX19 =
 "classCellColumnData.html#a13728f9093d577c292c9b3cbf328cb52":[9,0,61,3],
 "classCellColumnData.html#a2b8c47c484cfd3364a20b1597f17bc16":[9,0,61,2],
 "classCellColumnData.html#a9de1ff0803326e7a7cddc04ec579871c":[9,0,61,0],
-"classCellColumnData.html#acf382fdbf28ef94507b5a787a122e3d5":[9,0,61,4],
-"classConsistenceNumberOfDispatchableUnits.html":[9,0,67],
-"classConsistenceNumberOfDispatchableUnits.html#a82a171181e16d287fa192f56f3c29b82":[9,0,67,0]
+"classCellColumnData.html#acf382fdbf28ef94507b5a787a122e3d5":[9,0,61,4]
 };

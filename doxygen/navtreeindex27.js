@@ -1,5 +1,7 @@
 var NAVTREEINDEX27 =
 {
+"classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlOptimConfig_1_1OptimConfig_01_4.html":[9,0,25,18],
+"classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlOptimConfig_1_1ScenarioScope_01_4.html":[9,0,25,17],
 "classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlOptimConfig_1_1Variable_01_4.html":[9,0,25,12],
 "classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlSystem_1_1AreaConnection_01_4.html":[9,0,25,22],
 "classYAML_1_1convert_3_01Antares_1_1IO_1_1Inputs_1_1YmlSystem_1_1Component_01_4.html":[9,0,25,20],
@@ -247,7 +249,5 @@ var NAVTREEINDEX27 =
 "classresults__remover_1_1results__remover.html#ad3dc0e1c623d2226779ca77e11cffc13":[9,0,14,0,4],
 "classresults__remover_1_1results__remover.html#ae69127e4bd82db6fb85189166c9bd37e":[9,0,14,0,0],
 "classresults__remover_1_1results__remover.html#af66d866dd4d41fcf29a0b77a267ebb01":[9,0,14,0,1],
-"classsimulation__table_1_1SimulationTable.html":[9,0,15,0],
-"classsimulation__table_1_1SimulationTable.html#a31e111ee2343ec8dfa00803d32f8f1a1":[9,0,15,0,6],
-"classsimulation__table_1_1SimulationTable.html#a46bfa0635f1ba8dd52fdd1e71a8cabe4":[9,0,15,0,0]
+"classsimulation__table_1_1SimulationTable.html":[9,0,15,0]
 };

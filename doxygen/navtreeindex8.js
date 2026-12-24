@@ -1,5 +1,7 @@
 var NAVTREEINDEX8 =
 {
+"classAntares_1_1Data_1_1ThermalCluster_1_1Ramping.html#ab01b773c60803aedccbb234bc5730e4d":[9,0,0,3,75,1,4],
+"classAntares_1_1Data_1_1ThermalCluster_1_1Ramping.html#abf2f83800404220d20ba7e960c81b478":[9,0,0,3,75,1,5],
 "classAntares_1_1Data_1_1ThermalCluster_1_1Ramping.html#ac79b864094c1af67379a22f6e66b08b9":[9,0,0,3,75,1,2],
 "classAntares_1_1Data_1_1ThermalReserveLoader.html":[9,0,0,3,72],
 "classAntares_1_1Data_1_1TimeSeries.html":[9,0,0,3,11],
@@ -247,7 +249,5 @@ var NAVTREEINDEX8 =
 "classAntares_1_1Expressions_1_1Nodes_1_1ComparisonNode.html":[9,0,0,7,0,6],
 "classAntares_1_1Expressions_1_1Nodes_1_1ComparisonNode.html#a893c3edcae6c95ac309885357683b003":[9,0,0,7,0,6,0],
 "classAntares_1_1Expressions_1_1Nodes_1_1DivisionNode.html":[9,0,0,7,0,7],
-"classAntares_1_1Expressions_1_1Nodes_1_1DivisionNode.html#a893c3edcae6c95ac309885357683b003":[9,0,0,7,0,7,0],
-"classAntares_1_1Expressions_1_1Nodes_1_1DivisionNode.html#aea3f863df2b0af5b5e5efd1cb20c5197":[9,0,0,7,0,7,1],
-"classAntares_1_1Expressions_1_1Nodes_1_1EqualNode.html":[9,0,0,7,0,8]
+"classAntares_1_1Expressions_1_1Nodes_1_1DivisionNode.html#a893c3edcae6c95ac309885357683b003":[9,0,0,7,0,7,0]
 };
