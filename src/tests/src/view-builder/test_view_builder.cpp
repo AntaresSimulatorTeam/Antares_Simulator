@@ -886,6 +886,23 @@ BOOST_AUTO_TEST_CASE(thermal_component)
     BOOST_CHECK(found);
 }
 
+BOOST_AUTO_TEST_CASE(must_run_thermal_component)
+{
+    thermalCluster->mustrun = true;
+    const auto components = generateSystemForView(*study)["system"]["components"];
+    bool found = false;
+    for (const auto& comp: components)
+    {
+        if (comp["id"].as<std::string>() == "france_thermal_nuc_fr")
+        {
+            found = true;
+            BOOST_CHECK_EQUAL(comp["model"].as<std::string>(),
+                              "antares_legacy_models.thermal_must_run");
+        }
+    }
+    BOOST_CHECK(found);
+}
+
 BOOST_AUTO_TEST_CASE(renewable_component)
 {
     YAML::Node root = generateSystemForView(*study);
