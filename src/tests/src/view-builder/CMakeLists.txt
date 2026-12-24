@@ -13,4 +13,5 @@ add_boost_test(test-views-calendar
     SRC test_calendar.cpp
     LIBS
     Antares::view-builder
-    Antares::antares-core)
+    Antares::antares-core
+    Antares::result_writer)

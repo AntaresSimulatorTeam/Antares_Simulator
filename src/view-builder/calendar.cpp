@@ -6,13 +6,17 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <fmt/format.h>
 #include <optional>
 #include <vector>
 
+#include <antares/antares/constants.h>
 #include <antares/antares/fatal-error.h>
 #include <antares/date/date.h>
+#include <antares/io/outputs/SimulationTableGenerator.h>
 #include <antares/study/parameters.h>
 #include <antares/utils/utils.h>
+#include <antares/writer/i_writer.h>
 
 using namespace std::chrono;
 
@@ -166,6 +170,63 @@ std::string calendarDate(sys_days firstDay, unsigned hour)
                   static_cast<unsigned>(date.day()),
                   hour % 24);
     return buffer;
+}
+
+namespace
+{
+std::string calendarRow(sys_days firstDay, unsigned index, unsigned block)
+{
+    return fmt::format("{},{},{}\n", index, block, calendarDate(firstDay, index));
+}
+
+// Hours before the first simulated week: no table row uses them, they are all in block 0.
+std::string rowsBeforeFirstWeek(sys_days firstDay, unsigned firstHour)
+{
+    std::string rows;
+    for (unsigned hour = 0; hour < firstHour; ++hour)
+    {
+        rows += calendarRow(firstDay, hour, 0);
+    }
+    return rows;
+}
+
+// The fill context and block origin of a weekly optimisation (LpFiller::buildFillContext,
+// LegacyBlockOrigin), so the rows carry the same indices as the simulation tables.
+std::string rowsOfWeek(sys_days firstDay, unsigned firstHour, unsigned week)
+{
+    using Constants::nbHoursInAWeek;
+    const unsigned weekStart = firstHour + week * nbHoursInAWeek;
+    const LinearProblem::Api::FillContext fillContext(0,
+                                                      nbHoursInAWeek - 1,
+                                                      weekStart,
+                                                      weekStart + nbHoursInAWeek - 1,
+                                                      0);
+    const IO::Outputs::BlockOrigin origin{.block = week, .firstTimeStep = weekStart};
+
+    std::string rows;
+    for (unsigned hour = 0; hour < nbHoursInAWeek; ++hour)
+    {
+        const auto time = IO::Outputs::toTimeBlock(fillContext, origin, hour);
+        rows += calendarRow(firstDay, static_cast<unsigned>(*time.absoluteTimeIndex), time.block);
+    }
+    return rows;
+}
+} // namespace
+
+void exportCalendar(const Data::Parameters& parameters,
+                    sys_days firstDay,
+                    Solver::IResultWriter& resultWriter)
+{
+    std::string csv = "absolute_time_index,block,granular_date\n";
+
+    // First hour of the first simulated week, as pStartTime in the solver's week loop.
+    const unsigned firstHour = 24 * parameters.simulationDays.first;
+    csv += rowsBeforeFirstWeek(firstDay, firstHour);
+    for (unsigned week = 0; week < parameters.simulationDays.numberOfWeeks(); ++week)
+    {
+        csv += rowsOfWeek(firstDay, firstHour, week);
+    }
+    resultWriter.addEntryFromBuffer("views/input/calendar.csv", csv);
 }
 
 } // namespace Antares::ViewBuilder
