@@ -9,6 +9,8 @@
 #include <antares/expressions/visitors/NodeVisitor.h>
 #include <antares/expressions/visitors/TimeSumUtils.h>
 #include <antares/expressions/visitors/VariabilityVisitor.h>
+#include <antares/io/inputs/forbidden-nodes/ForbiddenNodes.h>
+#include <antares/io/inputs/forbidden-nodes/ForbiddenNodesVisitor.h>
 #include <antares/optimisation/linear-problem-api/ILinearProblemData.h>
 #include <antares/solver/optim-model-filler/TimeDependentLinearExpression.h>
 #include "antares/exception/InvalidArgumentError.hpp"
@@ -27,6 +29,7 @@
  */
 using namespace Antares::Expressions;
 using namespace Antares::Optimization;
+using namespace Antares::IO::Inputs;
 
 namespace Antares::LinearProblem
 {
@@ -215,6 +218,8 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(
 
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeShiftNode* node)
 {
+    checkForbiddenInTimeArgument(node->right(), node);
+
     auto expression = dispatch(node->left());
     const auto timeShift = Visitors::resolveTimeShift(node->right(), evalVisitor_);
     if (expression.isConstant())
@@ -227,24 +232,27 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
 
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeIndexNode* node)
 {
+    checkForbiddenInTimeArgument(node->right(), node);
+
     auto expression = dispatch(node->left());
     Visitors::VariabilityVisitor variabilityVisitor(optimEntityContainer_, component_);
     const auto timeIndex = Antares::Expressions::Visitors::resolveTimeIndex(node->right(),
                                                                             evalVisitor_,
                                                                             variabilityVisitor);
 
+    const auto indexableSize = expression.isConstant() ? nbtimeSteps_ : expression.size();
+    if (timeIndex < 0 || static_cast<std::size_t>(timeIndex) >= indexableSize)
+    {
+        Expressions::Visitors::PrintVisitor visitor;
+        throw Error::LoadingError(
+          fmt::format("TimeIndexNode: index {} is out of range in expression '{}' ({} time steps)",
+                      timeIndex,
+                      visitor.dispatch(node),
+                      indexableSize));
+    }
     if (expression.isConstant())
     {
         return expression;
-    }
-    if (timeIndex < 0 || static_cast<std::size_t>(timeIndex) >= expression.size())
-    {
-        Expressions::Visitors::PrintVisitor visitor;
-        throw Error::LoadingError(fmt::format(
-          "TimeIndexNode: index {} is out of range in expression '{}' (expression size: {})",
-          timeIndex,
-          visitor.dispatch(node),
-          expression.size()));
     }
     return TimeDependentLinearExpression(std::move(expression[timeIndex]));
 }
@@ -252,12 +260,18 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeSumNode* node)
 {
     auto expression = dispatch(node->expression());
+
+    checkForbiddenInTimeArgument(node->from(), node);
+    checkForbiddenInTimeArgument(node->to(), node);
     Visitors::VariabilityVisitor variabilityVisitor(optimEntityContainer_, component_);
 
     // Variability checks are independent of the local timestep (AST is immutable,
     // visitor doesn't use current timestep), so perform them once before the loop.
     Antares::Expressions::Visitors::checkTimeSumBoundVariability(node->from(), variabilityVisitor);
     Antares::Expressions::Visitors::checkTimeSumBoundVariability(node->to(), variabilityVisitor);
+
+    // Block length as an int, to compare with the (signed) resolved bounds
+    const auto nbSteps = static_cast<int>(nbtimeSteps_);
 
     if (expression.isConstant())
     {
@@ -266,10 +280,12 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
         {
             const auto from = Antares::Expressions::Visitors::resolveTimeSumBound(node->from(),
                                                                                   evalVisitor_,
-                                                                                  localTimeStep);
+                                                                                  localTimeStep,
+                                                                                  nbSteps);
             const auto to = Antares::Expressions::Visitors::resolveTimeSumBound(node->to(),
                                                                                 evalVisitor_,
-                                                                                localTimeStep);
+                                                                                localTimeStep,
+                                                                                nbSteps);
             if (from <= to)
             {
                 // Constant expression: a single term, so there is nothing to cancel and it can
@@ -307,10 +323,12 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
     {
         const auto from = Antares::Expressions::Visitors::resolveTimeSumBound(node->from(),
                                                                               evalVisitor_,
-                                                                              localTimeStep);
+                                                                              localTimeStep,
+                                                                              nbSteps);
         const auto to = Antares::Expressions::Visitors::resolveTimeSumBound(node->to(),
                                                                             evalVisitor_,
-                                                                            localTimeStep);
+                                                                            localTimeStep,
+                                                                            nbSteps);
         const auto window = Antares::Expressions::Visitors::splitTimeSumWindow(from, to, size);
         if (window.fullCycles > 0)
         {
@@ -461,6 +479,15 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Fu
     default:
         throw std::runtime_error("Function " + node->typeToString() + " is not implemented.");
     }
+}
+
+void ReadLinearExpressionVisitor::checkForbiddenInTimeArgument(const Nodes::Node* argument,
+                                                               const Nodes::Node* parent)
+{
+    Expressions::Visitors::PrintVisitor printVisitor;
+    std::string exprStr = printVisitor.dispatch(parent);
+    ForbidNodes::ForbiddenNodesVisitor checker(ForbidNodes::forbiddenInTimeArguments, exprStr);
+    checker.dispatch(argument);
 }
 
 } // Namespace Antares::LinearProblem

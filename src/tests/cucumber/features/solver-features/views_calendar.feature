@@ -99,3 +99,12 @@ Feature: Views calendar
     When I run antares simulator with --output=simulation-tables
     Then the simulation fails
     And the message "gives no year. Expected YYYY, or YYYY-(YYYY+1) when first-month-in-year is not january." is reported in the logs
+
+  @short
+  Scenario: Simulation tables are written with a zip output
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/hybrid_week_2"
+    And the first month of the year is "july"
+    And the horizon is "2017-2018"
+    When I run antares simulator with --output=simulation-tables --zip-output
+    Then the simulation succeeds
+    And the output file "simulation-tables/simulation-table-0-optim-nb-1.csv" exists

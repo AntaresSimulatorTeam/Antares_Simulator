@@ -2,11 +2,14 @@
 // SPDX-License-Identifier: MPL-2.0
 
 #include <algorithm>
+#include <fmt/format.h>
 #include <map>
 #include <tuple>
 
+#include <antares/exception/InvalidArgumentError.hpp>
 #include <antares/expressions/nodes/ExpressionsNodes.h>
 #include <antares/expressions/visitors/EvalVisitor.h>
+#include <antares/expressions/visitors/PrintVisitor.h>
 #include <antares/expressions/visitors/TimeSumUtils.h>
 #include <antares/expressions/visitors/VariabilityVisitor.h>
 #include <antares/solver/optim-model-filler/outOfBoundsTimeShift.h>
@@ -113,12 +116,15 @@ bool checkUncached(const Expressions::Nodes::Node* node,
         const auto localLast = static_cast<long long>(ctx.getLocalLastTimeStep());
         const auto localTimeStep = static_cast<unsigned>(static_cast<long long>(timeStep)
                                                          - localFirst);
+        const auto blockSize = static_cast<int>(localLast - localFirst + 1);
         const long long from = Expressions::Visitors::resolveTimeSumBound(timeSumNode->from(),
                                                                           evalVisitor,
-                                                                          localTimeStep);
+                                                                          localTimeStep,
+                                                                          blockSize);
         const long long to = Expressions::Visitors::resolveTimeSumBound(timeSumNode->to(),
                                                                         evalVisitor,
-                                                                        localTimeStep);
+                                                                        localTimeStep,
+                                                                        blockSize);
         if (from > to)
         {
             return false;
@@ -158,7 +164,12 @@ bool checkUncached(const Expressions::Nodes::Node* node,
         if (selectedTimeStep < static_cast<long long>(ctx.getLocalFirstTimeStep())
             || selectedTimeStep > static_cast<long long>(ctx.getLocalLastTimeStep()))
         {
-            return true;
+            // An absolute index outside the block is an error, not a reason to drop the constraint
+            Expressions::Visitors::PrintVisitor printVisitor;
+            throw Error::InvalidArgumentError(
+              fmt::format("TimeIndexNode: index {} is out of range in expression '{}'.",
+                          index,
+                          printVisitor.dispatch(timeIndexNode)));
         }
         return check(timeIndexNode->left(),
                      static_cast<unsigned>(selectedTimeStep),

@@ -170,6 +170,7 @@ def parse_options(context, options):
     context.named_mps_problems = False
     context.parallel = False
     context.force = False
+    context.zip_output = False
     if options is not None:
         context.force = "--force" in options.split()
         if options.count("--named-mps-problems") > 0 or options.count("-s") > 0:
@@ -177,6 +178,9 @@ def parse_options(context, options):
 
         if options.count("--parallel") > 0:
             context.parallel = True
+
+        if options.count("--zip-output") > 0:
+            context.zip_output = True
 
         for opt in options.split():
             if opt.startswith("--output="):
@@ -555,6 +559,8 @@ def build_antares_solver_command(context):
         command.append('--force-parallel=4')
     if getattr(context, "force", False):
         command.append('--force')
+    if getattr(context, "zip_output", False):
+        command.append('--zip-output')
     if hasattr(context, "output_selection"):
         command.append(f'--output={context.output_selection}')
     if hasattr(context, "simulation_table_stages"):
