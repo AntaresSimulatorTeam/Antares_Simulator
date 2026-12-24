@@ -57,6 +57,14 @@ Rules that follow:
 - If a post-process needs the modeler side, read `ortoolsProblem_` + `optimEntityContainer`.
   Do not add a second holder or a "retain" flag.
 
+## Per-year accumulators
+
+Output variables fill `State::…ForYear` members (`thermalClusterOperatingCostForYear`,
+`reserveData`...) with `+=` in `hourForEachArea`. A new accumulator must be zeroed in
+`State::yearEndResetThermal()` (`solver/variable/.../state.hxx`). Otherwise each Monte-Carlo
+year starts from the previous year's totals: year 1 is right, later years drift (see #3573 for
+the `reserveData` reset).
+
 ## Simulation tables
 
 `IO::Outputs::SimulationTable` is filled at stages (optimisation passes, post-processes
