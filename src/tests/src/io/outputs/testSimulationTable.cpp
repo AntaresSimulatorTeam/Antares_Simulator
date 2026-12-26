@@ -9,7 +9,10 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <optional>
 #include <sstream>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include <boost/test/data/test_case.hpp>
@@ -115,6 +118,18 @@ BOOST_AUTO_TEST_CASE(StatusToString_ValidOptional)
     BOOST_CHECK_EQUAL(StatusToString(status), "Basic");
 }
 
+BOOST_AUTO_TEST_CASE(SimulationTableEntry_ExposesKeyAndSample)
+{
+    const ComponentOutputKey key("comp1", "var1");
+    const Sample sample(1, 10, 5, 2, 42.5, MipBasisStatus::BASIC);
+    const SimulationTableEntry entry(key, sample);
+
+    BOOST_CHECK_EQUAL(entry.componentOutputKey().component().value(), "comp1");
+    BOOST_CHECK_EQUAL(entry.componentOutputKey().output(), "var1");
+    BOOST_CHECK_EQUAL(entry.sample().block(), 1u);
+    BOOST_CHECK_EQUAL(entry.sample().value().value(), 42.5);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 struct SimulationTableFileFixture
@@ -150,6 +165,23 @@ std::string readFileContent(fs::path& path)
     return std::string{std::istreambuf_iterator<char>(file_istream), {}};
 }
 
+std::vector<std::string> csvDataRows(const std::string& content)
+{
+    std::istringstream stream(content);
+    std::string line;
+    std::getline(stream, line); // header
+    std::vector<std::string> rows;
+    while (std::getline(stream, line))
+    {
+        if (!line.empty())
+        {
+            rows.push_back(line);
+        }
+    }
+    std::ranges::sort(rows);
+    return rows;
+}
+
 fs::path makeTemporaryOutputDirectory()
 {
     const auto nonce = std::chrono::steady_clock::now().time_since_epoch().count();
@@ -159,19 +191,33 @@ fs::path makeTemporaryOutputDirectory()
     return path;
 }
 
+SimulationTableEntry makeEntry(unsigned block,
+                               std::optional<std::string> component,
+                               std::string output,
+                               std::optional<unsigned> absoluteTimeIndex,
+                               std::optional<unsigned> blockTimeIndex,
+                               unsigned scenarioIndex,
+                               std::optional<double> value,
+                               std::optional<MipBasisStatus> status)
+{
+    return SimulationTableEntry(
+      ComponentOutputKey(std::move(component), std::move(output)),
+      Sample(block, absoluteTimeIndex, blockTimeIndex, scenarioIndex, value, status));
+}
+
 BOOST_AUTO_TEST_SUITE(SimulationTableCsvTests)
 
 BOOST_FIXTURE_TEST_CASE(AddEntry_SingleEntry, SimulationTableFileFixture)
 {
     SimulationTable table;
-    SimulationTableEntry entry{.block = 1,
-                               .component = "comp1",
-                               .output = "var1",
-                               .absolute_time_index = 100,
-                               .block_time_index = 50,
-                               .scenario_index = 2,
-                               .value = 42.5,
-                               .status = MipBasisStatus::BASIC};
+    SimulationTableEntry entry = makeEntry(1,
+                                           "comp1",
+                                           "var1",
+                                           100,
+                                           50,
+                                           2,
+                                           42.5,
+                                           MipBasisStatus::BASIC);
 
     table.addEntry(entry);
     simulation_table_writer.writeTable(table);
@@ -185,14 +231,14 @@ BOOST_FIXTURE_TEST_CASE(AddEntry_SingleEntry, SimulationTableFileFixture)
 BOOST_FIXTURE_TEST_CASE(AddEntry_WithNullOptionals, SimulationTableFileFixture)
 {
     SimulationTable table;
-    SimulationTableEntry entry{.block = 2,
-                               .component = "comp2",
-                               .output = "var2",
-                               .absolute_time_index = std::nullopt,
-                               .block_time_index = std::nullopt,
-                               .scenario_index = 0,
-                               .value = std::nullopt,
-                               .status = std::nullopt};
+    SimulationTableEntry entry = makeEntry(2,
+                                           "comp2",
+                                           "var2",
+                                           std::nullopt,
+                                           std::nullopt,
+                                           0,
+                                           std::nullopt,
+                                           std::nullopt);
 
     table.addEntry(entry);
     simulation_table_writer.writeTable(table);
@@ -206,9 +252,11 @@ BOOST_FIXTURE_TEST_CASE(AddEntry_WithNullOptionals, SimulationTableFileFixture)
 BOOST_FIXTURE_TEST_CASE(RoundTrip_DataIntegrity, SimulationTableFileFixture)
 {
     SimulationTable table;
-    table.addEntry({1, "comp1", "var1", 10, 5, 1, 123.456, MipBasisStatus::BASIC});
-    table.addEntry({2, "comp2", "var2", std::nullopt, std::nullopt, 0, std::nullopt, std::nullopt});
-    table.addEntry({3, "comp3", "var3", 20, 10, 2, -456.789, MipBasisStatus::AT_UPPER_BOUND});
+    table.addEntry(makeEntry(1, "comp1", "var1", 10, 5, 1, 123.456, MipBasisStatus::BASIC));
+    table.addEntry(
+      makeEntry(2, "comp2", "var2", std::nullopt, std::nullopt, 0, std::nullopt, std::nullopt));
+    table.addEntry(
+      makeEntry(3, "comp3", "var3", 20, 10, 2, -456.789, MipBasisStatus::AT_UPPER_BOUND));
 
     BOOST_CHECK_EQUAL(table.rowCount(), 3u);
     simulation_table_writer.writeTable(table);
@@ -225,14 +273,14 @@ BOOST_FIXTURE_TEST_CASE(RoundTrip_DataIntegrity, SimulationTableFileFixture)
 BOOST_AUTO_TEST_CASE(Clear_RemovesAllEntries)
 {
     SimulationTable table;
-    SimulationTableEntry entry{.block = 1,
-                               .component = "comp1",
-                               .output = "var1",
-                               .absolute_time_index = 100,
-                               .block_time_index = 50,
-                               .scenario_index = 2,
-                               .value = 42.5,
-                               .status = MipBasisStatus::BASIC};
+    SimulationTableEntry entry = makeEntry(1,
+                                           "comp1",
+                                           "var1",
+                                           100,
+                                           50,
+                                           2,
+                                           42.5,
+                                           MipBasisStatus::BASIC);
 
     table.addEntry(entry);
     BOOST_CHECK(!table.columns().empty());
@@ -241,6 +289,25 @@ BOOST_AUTO_TEST_CASE(Clear_RemovesAllEntries)
 
     // After clear
     BOOST_CHECK(table.rowCount() == 0);
+    BOOST_CHECK_EQUAL(table.columns()[0]->size(), 0u);
+}
+
+BOOST_AUTO_TEST_CASE(AddEntry_GroupsByComponentAndOutputThenSortsKeys)
+{
+    SimulationTable table;
+    table.addEntry(makeEntry(1, "compB", "var", 10, 1, 0, 1.0, MipBasisStatus::BASIC));
+    table.addEntry(makeEntry(2, "compA", "var", 20, 2, 0, 2.0, MipBasisStatus::FREE));
+    table.addEntry(makeEntry(3, "compB", "var", 30, 3, 0, 3.0, MipBasisStatus::BASIC));
+
+    BOOST_CHECK_EQUAL(table.rowCount(), 3u);
+
+    const auto& columns = table.columns();
+    BOOST_CHECK_EQUAL(columns[1]->toString(0), "compA");
+    BOOST_CHECK_EQUAL(columns[0]->toString(0), "2");
+    BOOST_CHECK_EQUAL(columns[1]->toString(1), "compB");
+    BOOST_CHECK_EQUAL(columns[0]->toString(1), "1");
+    BOOST_CHECK_EQUAL(columns[1]->toString(2), "compB");
+    BOOST_CHECK_EQUAL(columns[0]->toString(2), "3");
 }
 
 // The writer flushes its buffer to disk in chunks rather than holding the whole CSV in
@@ -252,14 +319,14 @@ BOOST_FIXTURE_TEST_CASE(WriteTable_LargeTableCrossingFlushBoundary, SimulationTa
     const size_t numEntries = 50000;
     for (size_t i = 0; i < numEntries; ++i)
     {
-        SimulationTableEntry entry{.block = static_cast<unsigned>(i + 1),
-                                   .component = "comp" + std::to_string(i),
-                                   .output = "var" + std::to_string(i),
-                                   .absolute_time_index = i * 10,
-                                   .block_time_index = i % 168,
-                                   .scenario_index = static_cast<unsigned>(i % 10),
-                                   .value = static_cast<double>(i),
-                                   .status = MipBasisStatus::BASIC};
+        SimulationTableEntry entry = makeEntry(static_cast<unsigned>(i + 1),
+                                               "comp" + std::to_string(i),
+                                               "var" + std::to_string(i),
+                                               i * 10,
+                                               i % 168,
+                                               static_cast<unsigned>(i % 10),
+                                               static_cast<double>(i),
+                                               MipBasisStatus::BASIC);
         table.addEntry(entry);
     }
 
@@ -288,23 +355,22 @@ BOOST_AUTO_TEST_CASE(WriteTo_CreatesCorrectFiles)
     OptimisationsSimulationTable tables{nullptr};
 
     // Add entries to both tables
-    SimulationTableEntry entry1{.block = 1,
-                                .component = "comp1",
-                                .output = "var1",
-                                .absolute_time_index = 1,
-                                .block_time_index = 1,
-                                .scenario_index = 0,
-                                .value = 10.0,
-                                .status = MipBasisStatus::BASIC};
-
-    SimulationTableEntry entry2{.block = 2,
-                                .component = "comp2",
-                                .output = "var2",
-                                .absolute_time_index = 2,
-                                .block_time_index = 2,
-                                .scenario_index = 1,
-                                .value = 20.0,
-                                .status = MipBasisStatus::FREE};
+    SimulationTableEntry entry1 = makeEntry(1,
+                                            "comp1",
+                                            "var1",
+                                            1,
+                                            1,
+                                            0,
+                                            10.0,
+                                            MipBasisStatus::BASIC);
+    SimulationTableEntry entry2 = makeEntry(2,
+                                            "comp2",
+                                            "var2",
+                                            2,
+                                            2,
+                                            1,
+                                            20.0,
+                                            MipBasisStatus::FREE);
 
     tables.firstOptimSimulationTable()->addEntry(entry1);
     tables.secondOptimSimulationTable()->addEntry(entry2);
@@ -349,14 +415,14 @@ static void addWeekEntries(SimulationTable& table, unsigned week)
 {
     for (unsigned h = 0; h < 3; ++h)
     {
-        table.addEntry({.block = week + 1,
-                        .component = "comp" + std::to_string(h),
-                        .output = "var",
-                        .absolute_time_index = week * 168 + h,
-                        .block_time_index = h,
-                        .scenario_index = 0,
-                        .value = 1.5 * (week + h),
-                        .status = MipBasisStatus::BASIC});
+        table.addEntry(makeEntry(week + 1,
+                                 "comp" + std::to_string(h),
+                                 "var",
+                                 week * 168 + h,
+                                 h,
+                                 0,
+                                 1.5 * (week + h),
+                                 MipBasisStatus::BASIC));
     }
 }
 
@@ -395,7 +461,10 @@ BOOST_AUTO_TEST_CASE(Streaming_CsvFlushPerWeek_IsIdenticalToOneShotWrite)
     auto streamed = tablesDir / "simulation-table-21-optim-nb-1.csv";
     BOOST_REQUIRE(std::filesystem::exists(ref));
     BOOST_REQUIRE(std::filesystem::exists(streamed));
-    BOOST_CHECK_EQUAL(readFileContent(streamed), readFileContent(ref));
+    // One-shot write sorts every (component, output) group of the year together.
+    // Streaming sorts each weekly flush independently, so row order can differ
+    // while the set of rows stays the same.
+    BOOST_CHECK(csvDataRows(readFileContent(streamed)) == csvDataRows(readFileContent(ref)));
     std::filesystem::remove_all(tempDir);
 }
 
@@ -433,22 +502,10 @@ BOOST_AUTO_TEST_CASE(Streaming_ParquetFlushPerWeek_WritesOneRowGroupPerFlush)
 BOOST_AUTO_TEST_CASE(WriteTo_ParquetFormat_CreatesCorrectFiles)
 {
     OptimisationsSimulationTable tables{nullptr};
-    tables.firstOptimSimulationTable()->addEntry({.block = 1,
-                                                  .component = "comp1",
-                                                  .output = "var1",
-                                                  .absolute_time_index = 1,
-                                                  .block_time_index = 1,
-                                                  .scenario_index = 0,
-                                                  .value = 10.0,
-                                                  .status = MipBasisStatus::BASIC});
-    tables.secondOptimSimulationTable()->addEntry({.block = 2,
-                                                   .component = "comp2",
-                                                   .output = "var2",
-                                                   .absolute_time_index = 2,
-                                                   .block_time_index = 2,
-                                                   .scenario_index = 1,
-                                                   .value = 20.0,
-                                                   .status = MipBasisStatus::FREE});
+    tables.firstOptimSimulationTable()->addEntry(
+      makeEntry(1, "comp1", "var1", 1, 1, 0, 10.0, MipBasisStatus::BASIC));
+    tables.secondOptimSimulationTable()->addEntry(
+      makeEntry(2, "comp2", "var2", 2, 2, 1, 20.0, MipBasisStatus::FREE));
 
     auto tempDir = makeTemporaryOutputDirectory();
     const auto tablesDir = simulationTableOutputDirectory(tempDir);
@@ -500,14 +557,7 @@ BOOST_AUTO_TEST_CASE(TableForStage_CreatesOnDemandAndKeepsPointersStable)
     BOOST_CHECK(tables.tableForStage(Stage::firstOptim) == first);
     BOOST_CHECK_EQUAL(tables.stages().size(), 3u);
 
-    remix->addEntry({.block = 0,
-                     .component = "comp",
-                     .output = "var",
-                     .absolute_time_index = 0,
-                     .block_time_index = 0,
-                     .scenario_index = 0,
-                     .value = 1.0,
-                     .status = std::nullopt});
+    remix->addEntry(makeEntry(0, "comp", "var", 0, 0, 0, 1.0, std::nullopt));
     BOOST_CHECK_EQUAL(remix->rowCount(), 1u);
 
     // clear() empties every table but keeps the stages, which recur every year.
@@ -519,14 +569,14 @@ BOOST_AUTO_TEST_CASE(TableForStage_CreatesOnDemandAndKeepsPointersStable)
 BOOST_AUTO_TEST_CASE(WriteTo_NamesOneFilePerStage)
 {
     OptimisationsSimulationTable tables{nullptr};
-    const SimulationTableEntry entry{.block = 1,
-                                     .component = "comp1",
-                                     .output = "var1",
-                                     .absolute_time_index = 1,
-                                     .block_time_index = 1,
-                                     .scenario_index = 0,
-                                     .value = 10.0,
-                                     .status = MipBasisStatus::BASIC};
+    const SimulationTableEntry entry = makeEntry(1,
+                                                 "comp1",
+                                                 "var1",
+                                                 1,
+                                                 1,
+                                                 0,
+                                                 10.0,
+                                                 MipBasisStatus::BASIC);
     tables.firstOptimSimulationTable()->addEntry(entry);
     tables.secondOptimSimulationTable()->addEntry(entry);
     tables.tableForStage(Stage::peakShaving)->addEntry(entry);
@@ -548,14 +598,8 @@ BOOST_AUTO_TEST_CASE(WriteTo_NamesOneFilePerStage)
 BOOST_AUTO_TEST_CASE(WriteTo_SkipsStagesWithNoRows)
 {
     OptimisationsSimulationTable tables{nullptr};
-    tables.firstOptimSimulationTable()->addEntry({.block = 1,
-                                                  .component = "comp1",
-                                                  .output = "var1",
-                                                  .absolute_time_index = 1,
-                                                  .block_time_index = 1,
-                                                  .scenario_index = 0,
-                                                  .value = 10.0,
-                                                  .status = MipBasisStatus::BASIC});
+    tables.firstOptimSimulationTable()->addEntry(
+      makeEntry(1, "comp1", "var1", 1, 1, 0, 10.0, MipBasisStatus::BASIC));
     // Asked for, but never filled -- a post-process dump that declined to run.
     tables.tableForStage(Stage::peakShaving);
 
@@ -729,14 +773,14 @@ BOOST_AUTO_TEST_CASE(SelectStages_WriterOnlyEmitsSelectedStages)
     OptimisationsSimulationTable tables{nullptr};
     tables.selectStages({Stage::firstOptim});
 
-    const SimulationTableEntry entry{.block = 1,
-                                     .component = "comp1",
-                                     .output = "var1",
-                                     .absolute_time_index = 1,
-                                     .block_time_index = 1,
-                                     .scenario_index = 0,
-                                     .value = 10.0,
-                                     .status = MipBasisStatus::BASIC};
+    const SimulationTableEntry entry = makeEntry(1,
+                                                 "comp1",
+                                                 "var1",
+                                                 1,
+                                                 1,
+                                                 0,
+                                                 10.0,
+                                                 MipBasisStatus::BASIC);
     tables.firstOptimSimulationTable()->addEntry(entry);
 
     auto tempDir = makeTemporaryOutputDirectory();
@@ -1257,14 +1301,14 @@ BOOST_AUTO_TEST_SUITE(EdgeCaseStressTests)
 BOOST_FIXTURE_TEST_CASE(EmptyStrings_AllFields, SimulationTableFileFixture)
 {
     SimulationTable table;
-    SimulationTableEntry entry{.block = 0,
-                               .component = "",
-                               .output = "",
-                               .absolute_time_index = std::nullopt,
-                               .block_time_index = std::nullopt,
-                               .scenario_index = 0,
-                               .value = std::nullopt,
-                               .status = std::nullopt};
+    SimulationTableEntry entry = makeEntry(0,
+                                           "",
+                                           "",
+                                           std::nullopt,
+                                           std::nullopt,
+                                           0,
+                                           std::nullopt,
+                                           std::nullopt);
 
     table.addEntry(entry);
 
@@ -1277,7 +1321,7 @@ BOOST_FIXTURE_TEST_CASE(EmptyStrings_AllFields, SimulationTableFileFixture)
 BOOST_FIXTURE_TEST_CASE(UnicodeCharacters_InNames, SimulationTableFileFixture)
 {
     SimulationTable table;
-    table.addEntry({1, "cömpönént_测试", "vär_αβγ", 1, 1, 0, 42.0, MipBasisStatus::BASIC});
+    table.addEntry(makeEntry(1, "cömpönént_测试", "vär_αβγ", 1, 1, 0, 42.0, MipBasisStatus::BASIC));
     simulation_table_writer.writeTable(table);
 
     const std::string content = readFileContent(out_file_path);
@@ -1289,7 +1333,7 @@ BOOST_FIXTURE_TEST_CASE(VeryLongStrings_ComponentNames, SimulationTableFileFixtu
     SimulationTable table;
     const std::string longComponent(10000, 'a');
     const std::string longOutput(5000, 'b');
-    table.addEntry({1, longComponent, longOutput, 1, 1, 0, 1.0, MipBasisStatus::BASIC});
+    table.addEntry(makeEntry(1, longComponent, longOutput, 1, 1, 0, 1.0, MipBasisStatus::BASIC));
     simulation_table_writer.writeTable(table);
 
     const std::string content = readFileContent(out_file_path);
@@ -1300,8 +1344,14 @@ BOOST_FIXTURE_TEST_CASE(VeryLongStrings_ComponentNames, SimulationTableFileFixtu
 BOOST_FIXTURE_TEST_CASE(SpecialCharacters_InNames, SimulationTableFileFixture)
 {
     SimulationTable table;
-    table.addEntry(
-      {1, "comp@with-dashes", "var#with_underscores", 1, 1, 0, 1.0, MipBasisStatus::BASIC});
+    table.addEntry(makeEntry(1,
+                             "comp@with-dashes",
+                             "var#with_underscores",
+                             1,
+                             1,
+                             0,
+                             1.0,
+                             MipBasisStatus::BASIC));
     simulation_table_writer.writeTable(table);
 
     const std::string content = readFileContent(out_file_path);
@@ -1312,7 +1362,7 @@ BOOST_FIXTURE_TEST_CASE(SpecialCharacters_InNames, SimulationTableFileFixture)
 BOOST_FIXTURE_TEST_CASE(ZeroValues_HandledCorrectly, SimulationTableFileFixture)
 {
     SimulationTable table;
-    table.addEntry({0, "", "", 0, 0, 0, 0.0, MipBasisStatus::FREE});
+    table.addEntry(makeEntry(0, "", "", 0, 0, 0, 0.0, MipBasisStatus::FREE));
     simulation_table_writer.writeTable(table);
 
     const std::string content = readFileContent(out_file_path);
@@ -1323,14 +1373,14 @@ BOOST_FIXTURE_TEST_CASE(LargeValues_HandledCorrectly, SimulationTableFileFixture
 {
     SimulationTable table;
     constexpr unsigned max = std::numeric_limits<unsigned>::max();
-    table.addEntry({max,
-                    "large_comp",
-                    "large_var",
-                    max,
-                    max,
-                    max,
-                    std::numeric_limits<double>::max(),
-                    MipBasisStatus::BASIC});
+    table.addEntry(makeEntry(max,
+                             "large_comp",
+                             "large_var",
+                             max,
+                             max,
+                             max,
+                             std::numeric_limits<double>::max(),
+                             MipBasisStatus::BASIC));
     simulation_table_writer.writeTable(table);
 
     const std::string content = readFileContent(out_file_path);
@@ -1358,14 +1408,14 @@ BOOST_FIXTURE_TEST_CASE(DoubleValues_PrecisionBoundaries, SimulationTableFileFix
     SimulationTable table;
     for (size_t i = 0; i < values.size(); ++i)
     {
-        table.addEntry({static_cast<unsigned>(i),
-                        "comp",
-                        "var",
-                        std::nullopt,
-                        std::nullopt,
-                        0,
-                        values[i],
-                        MipBasisStatus::BASIC});
+        table.addEntry(makeEntry(static_cast<unsigned>(i),
+                                 "comp",
+                                 "var",
+                                 std::nullopt,
+                                 std::nullopt,
+                                 0,
+                                 values[i],
+                                 MipBasisStatus::BASIC));
     }
 
     auto parquetPath = out_file_path;

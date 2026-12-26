@@ -98,14 +98,14 @@ void FillLegacySimulationTable(SimulationTable& simulationTable,
         const auto time = IO::Outputs::toTimeBlock(fillContext,
                                                    blockOrigin,
                                                    info->timeIndex - weekStart);
-        simulationTable.addEntry({.block = time.block,
-                                  .component = info->component,
-                                  .output = nameMapper.mapOutput(info->name),
-                                  .absolute_time_index = time.absoluteTimeIndex,
-                                  .block_time_index = time.blockTimeIndex,
-                                  .scenario_index = fillContext.getYear(),
-                                  .value = solution.primal[static_cast<std::size_t>(index)],
-                                  .status = std::nullopt});
+        simulationTable.addEntry(IO::Outputs::SimulationTableEntry(
+          IO::Outputs::ComponentOutputKey(info->component, nameMapper.mapOutput(info->name)),
+          IO::Outputs::Sample(time.block,
+                              time.absoluteTimeIndex,
+                              time.blockTimeIndex,
+                              fillContext.getYear(),
+                              solution.primal[static_cast<std::size_t>(index)],
+                              std::nullopt)));
     }
 
     AddLegacyExtraOutputs(simulationTable,

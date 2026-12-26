@@ -3,6 +3,7 @@
 # ===================================
 set(SRC_SIMU_TABLE
         SimulationTable.cpp
+        SimulationTableEntry.cpp
         OptimisationsSimulationTable.cpp
         include/antares/io/outputs/OptimisationsSimulationTable.h
         include/antares/io/outputs/SimulationTableStage.h

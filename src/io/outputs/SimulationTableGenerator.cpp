@@ -95,14 +95,14 @@ void addVariableEntries(SimulationTable& simulationTable,
                                                 .absoluteTimeIndex = std::nullopt};
             const auto& var = componentVariables[timeStep.value_or(0)];
             simulationTable.addEntry(
-              {.block = tb.block,
-               .component = componentId,
-               .output = modelVar.Id(),
-               .absolute_time_index = tb.absoluteTimeIndex,
-               .block_time_index = tb.blockTimeIndex,
-               .scenario_index = scenIdx,
-               .value = var->solutionValue(),
-               .status = isLp ? var->getMipBasisStatus() : MipBasisStatus::NOT_AVAILABLE});
+              SimulationTableEntry(ComponentOutputKey(componentId, modelVar.Id()),
+                                   Sample(tb.block,
+                                          tb.absoluteTimeIndex,
+                                          tb.blockTimeIndex,
+                                          scenIdx,
+                                          var->solutionValue(),
+                                          isLp ? var->getMipBasisStatus()
+                                               : MipBasisStatus::NOT_AVAILABLE)));
         };
 
         if (scenDep && timeDep)
@@ -231,15 +231,14 @@ void addConstraintEntries(SimulationTable& simulationTable,
                                           .blockTimeIndex = std::nullopt,
                                           .absoluteTimeIndex = std::nullopt};
             simulationTable.addEntry(
-              SimulationTableEntry{.block = tb.block,
-                                   .component = componentId,
-                                   .output = constraintId,
-                                   .absolute_time_index = tb.absoluteTimeIndex,
-                                   .block_time_index = tb.blockTimeIndex,
-                                   .scenario_index = scenIdx,
-                                   .value = std::nullopt,
-                                   .status = isLp ? activeConstraint->getMipBasisStatus()
-                                                  : MipBasisStatus::NOT_AVAILABLE});
+              SimulationTableEntry(ComponentOutputKey(componentId, constraintId),
+                                   Sample(tb.block,
+                                          tb.absoluteTimeIndex,
+                                          tb.blockTimeIndex,
+                                          scenIdx,
+                                          std::nullopt,
+                                          isLp ? activeConstraint->getMipBasisStatus()
+                                               : MipBasisStatus::NOT_AVAILABLE)));
         };
 
         handleDependingOnVariability(fillContext, year, variability, handle);
@@ -253,14 +252,13 @@ void addObjectiveValue(SimulationTable& simulation,
                        unsigned year)
 {
     // TODO : handle scenario-independent objectives in full-modeler mode
-    simulation.addEntry({.block = currentBlock,
-                         .component = std::nullopt,
-                         .output = "OBJECTIVE_VALUE",
-                         .absolute_time_index = std::nullopt,
-                         .block_time_index = std::nullopt,
-                         .scenario_index = year,
-                         .value = objectiveValue,
-                         .status = MipBasisStatus::NOT_AVAILABLE});
+    simulation.addEntry(SimulationTableEntry(ComponentOutputKey(std::nullopt, "OBJECTIVE_VALUE"),
+                                             Sample(currentBlock,
+                                                    std::nullopt,
+                                                    std::nullopt,
+                                                    year,
+                                                    objectiveValue,
+                                                    MipBasisStatus::NOT_AVAILABLE)));
 }
 
 void addEntriesForNode(SimulationTable& simulationTable,
@@ -308,14 +306,13 @@ void addEntriesForNode(SimulationTable& simulationTable,
                                       .blockTimeIndex = std::nullopt,
                                       .absoluteTimeIndex = std::nullopt};
         auto val = ts ? value.getValueInVector(ts.value()) : value.valueAsDouble();
-        simulationTable.addEntry({.block = tb.block,
-                                  .component = componentId,
-                                  .output = outputName,
-                                  .absolute_time_index = tb.absoluteTimeIndex,
-                                  .block_time_index = tb.blockTimeIndex,
-                                  .scenario_index = scenIdx,
-                                  .value = val,
-                                  .status = MipBasisStatus::NOT_AVAILABLE});
+        simulationTable.addEntry(SimulationTableEntry(ComponentOutputKey(componentId, outputName),
+                                                      Sample(tb.block,
+                                                             tb.absoluteTimeIndex,
+                                                             tb.blockTimeIndex,
+                                                             scenIdx,
+                                                             val,
+                                                             MipBasisStatus::NOT_AVAILABLE)));
     };
     handleDependingOnVariability(fillContext, year, variability, handle);
 }
@@ -352,14 +349,14 @@ void addPortEntries(const SimulationTable& simulationTable,
 
             auto value = ts.has_value() ? portValue.valuesAsVector()[ts.value()]
                                         : portValue.valueAsDouble();
-            simulationTable.addEntry({.block = tb.block,
-                                      .component = componentId,
-                                      .output = portFieldKey.portId + "." + portFieldKey.fieldId,
-                                      .absolute_time_index = tb.absoluteTimeIndex,
-                                      .block_time_index = tb.blockTimeIndex,
-                                      .scenario_index = scenIdx,
-                                      .value = value,
-                                      .status = MipBasisStatus::NOT_AVAILABLE});
+            simulationTable.addEntry(SimulationTableEntry(
+              ComponentOutputKey(componentId, portFieldKey.portId + "." + portFieldKey.fieldId),
+              Sample(tb.block,
+                     tb.absoluteTimeIndex,
+                     tb.blockTimeIndex,
+                     scenIdx,
+                     value,
+                     MipBasisStatus::NOT_AVAILABLE)));
         };
 
         handleDependingOnVariability(fillContext, year, variability, handle);

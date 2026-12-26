@@ -183,14 +183,14 @@ void LegacyExtraOutputEmitter::emit(const std::string& output,
                                     double value) const
 {
     const auto time = toTimeBlock(fillContext_, blockOrigin_, static_cast<unsigned>(pdt));
-    table_.addEntry({.block = time.block,
-                     .component = component,
-                     .output = output,
-                     .absolute_time_index = time.absoluteTimeIndex,
-                     .block_time_index = time.blockTimeIndex,
-                     .scenario_index = fillContext_.getYear(),
-                     .value = value,
-                     .status = std::nullopt});
+    table_.addEntry(
+      IO::Outputs::SimulationTableEntry(IO::Outputs::ComponentOutputKey(component, output),
+                                        IO::Outputs::Sample(time.block,
+                                                            time.absoluteTimeIndex,
+                                                            time.blockTimeIndex,
+                                                            fillContext_.getYear(),
+                                                            value,
+                                                            std::nullopt)));
 }
 
 double LegacyExtraOutputEmitter::numberOfUnitsOn(uint32_t pays, int index, int pdt)

@@ -21,7 +21,7 @@ class LegacySimulationTablesWriter
 public:
     LegacySimulationTablesWriter(const std::filesystem::path& folder,
                                  const unsigned year,
-                                 TableFormat tableFormat = TableFormat::CSV);
+                                 TableFormat tableFormat = TableFormat::Parquet);
 
     /// One-shot write of everything in `tables` (flush + finish). Tables are
     /// left untouched.
