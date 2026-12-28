@@ -212,9 +212,9 @@ $(document).ready(function(){initNavTree('opt__rename__problem_8h_source.html','
 <div class="line"><a name="l00083"></a><span class="lineno">   83</span>&#160;{</div>
 <div class="line"><a name="l00084"></a><span class="lineno">   84</span>&#160;    <span class="keywordflow">if</span> (origin &lt; destination)</div>
 <div class="line"><a name="l00085"></a><span class="lineno">   85</span>&#160;    {</div>
-<div class="line"><a name="l00086"></a><span class="lineno">   86</span>&#160;        <span class="keywordflow">return</span> Antares::SanitizeId(origin + <span class="stringliteral">&quot;_&quot;</span> + destination);</div>
+<div class="line"><a name="l00086"></a><span class="lineno">   86</span>&#160;        <span class="keywordflow">return</span> Antares::SanitizeId(origin + <span class="stringliteral">&quot;@&quot;</span> + destination);</div>
 <div class="line"><a name="l00087"></a><span class="lineno">   87</span>&#160;    }</div>
-<div class="line"><a name="l00088"></a><span class="lineno">   88</span>&#160;    <span class="keywordflow">return</span> Antares::SanitizeId(destination + <span class="stringliteral">&quot;_&quot;</span> + origin);</div>
+<div class="line"><a name="l00088"></a><span class="lineno">   88</span>&#160;    <span class="keywordflow">return</span> Antares::SanitizeId(destination + <span class="stringliteral">&quot;@&quot;</span> + origin);</div>
 <div class="line"><a name="l00089"></a><span class="lineno">   89</span>&#160;}</div>
 <div class="line"><a name="l00090"></a><span class="lineno">   90</span>&#160; </div>
 <div class="line"><a name="l00091"></a><span class="lineno">   91</span>&#160;<span class="comment">// Structured legacy descriptions, parallel to the names vector.</span></div>
