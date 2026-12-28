@@ -24,6 +24,11 @@ namespace Antares::Data
 class InactiveComponentsAnalyzer;
 }
 
+namespace Antares::LinearProblem
+{
+class VariableBoundOverrides;
+}
+
 namespace Antares::Solver::Optimization::Simplex
 {
 
@@ -58,7 +63,7 @@ public:
      * @brief Execute the full solve flow.
      * @return SimplexResult with timing, objective value, and success flag.
      */
-    SimplexResult solve();
+    SimplexResult solve(const LinearProblem::VariableBoundOverrides* boundOverrides);
 
 private:
     void exportMps();
@@ -76,7 +81,7 @@ private:
     /**
      * @brief Create and fill the LP problem.
      */
-    void createAndFillLp();
+    void createAndFillLp(const LinearProblem::VariableBoundOverrides* boundOverrides);
 
     // Configuration
     Antares::Optimization::LinearOptimOptions options_;

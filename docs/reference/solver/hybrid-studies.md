@@ -350,6 +350,9 @@ For more details why we adpot these conventions, please read [this article](http
   with
   the default sequential-subproblems mode, the solver will fail. Use `resolution-mode: benders-decomposition` in
   the `optim-config.yml` file for investment studies with scenario-independent variables.
+- GEMS thermal [heuristics](../modeler/06-heuristics.md) are intended for weekly sequential-subproblem runs in
+  Economy or Adequacy. In Adequacy, hybrid studies solve every week, even when the legacy residual-load check
+  alone would skip the solve.
 
 ## Troubleshooting
 

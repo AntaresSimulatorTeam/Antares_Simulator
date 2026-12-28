@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -41,13 +42,13 @@ double OPT_CalculerAireMaxPminJour(int PremierPdt,
     for (int hour = 0; hour < PremierPdt; hour++)
     {
         NbGrpOpt[hour] = NbMx;
-        Cout += (double)(NbGrpOpt[hour] - NbGrpCourbeGuide[hour]);
+        Cout += static_cast<double>(NbGrpOpt[hour]) - NbGrpCourbeGuide[hour];
     }
 
     for (int hour = DernierPdt; hour < NombreDePasDeTemps; hour++)
     {
         NbGrpOpt[hour] = NbMx;
-        Cout += (double)(NbGrpOpt[hour] - NbGrpCourbeGuide[hour]);
+        Cout += static_cast<double>(NbGrpOpt[hour]) - NbGrpCourbeGuide[hour];
     }
 
     int hour = PremierPdt;
@@ -67,7 +68,7 @@ double OPT_CalculerAireMaxPminJour(int PremierPdt,
         for (countMUT = 0; countMUT < MUTetMDT && hour < DernierPdt; countMUT++, hour++)
         {
             NbGrpOpt[hour] = NbMx;
-            Cout += (double)(NbGrpOpt[hour] - NbGrpCourbeGuide[hour]);
+            Cout += static_cast<double>(NbGrpOpt[hour]) - NbGrpCourbeGuide[hour];
         }
     }
 
@@ -96,14 +97,16 @@ void OPT_CalculerLaCourbeGuideDuNombreDeGroupes(int NombreDePasDeTemps,
             continue;
         }
 
-        if (TailleUnitaireDUnGroupe > ZERO_PMIN)
+        const double rounded = std::ceil(
+          TailleUnitaireDUnGroupe > ZERO_PMIN ? P / TailleUnitaireDUnGroupe : P);
+        if (!std::isfinite(rounded) || rounded < std::numeric_limits<int>::min()
+            || rounded > std::numeric_limits<int>::max())
         {
-            nbGroupes = static_cast<int>(ceil(P / TailleUnitaireDUnGroupe));
+            throw std::invalid_argument(
+              "Fast thermal heuristic: guide unit count out of range at time step "
+              + std::to_string(Pdt));
         }
-        else
-        {
-            nbGroupes = static_cast<int>(ceil(P));
-        }
+        nbGroupes = static_cast<int>(rounded);
     }
 }
 

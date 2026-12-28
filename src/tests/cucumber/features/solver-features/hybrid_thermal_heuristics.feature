@@ -93,6 +93,7 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
     # pmin (700 MW) forces 100 MW of spillage at each of these hours (50 MW at hour 12).
     Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster"
     And in system.yml, component "G" uses model "antares_legacy_models.thermal_fast" with integer strategy "heuristic fast"
+    And the reference fast heuristic uses effective thermal limits
     When I run antares simulator with --output=all
     Then the simulation succeeds
     And the modeler outputs are read from stage "optim-nb-2"
@@ -108,6 +109,53 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
       | 0     | node      | spilled_energy   | 13-19    | 0        | 100   |
       | 0     | node      | spilled_energy   | 20-167   | 0        | 0     |
     And the modeler outputs contain no "num_units_on" entries for component "G"
+
+  @short
+  Scenario: fast_heuristic_preserves_spinning_derated_capacity
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster"
+    And in system.yml, component "G" uses model "antares_legacy_models.thermal_fast" with integer strategy "heuristic fast"
+    And the fast thermal cluster has spinning reserve and derated availability
+    And the reference fast heuristic uses effective thermal limits
+    When I run antares simulator with --output=all
+    Then the simulation succeeds
+    And the modeler outputs from stage "optim-nb-1" contain the following entries with relative tolerance 1e-6
+      | block | component | output           | timestep | scenario | value |
+      | 0     | G         | generation_power | 11       | 0        | 1500  |
+    And the modeler outputs from stage "optim-nb-2" contain the following entries with relative tolerance 1e-6
+      | block | component | output           | timestep | scenario | value |
+      | 0     | G         | generation_power | 11       | 0        | 1600  |
+
+  @short
+  Scenario: hybrid_adequacy_solves_later_weeks_with_only_gems_demand
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster"
+    And in system.yml, component "G" has integer strategy "heuristic accurate"
+    And the two-week hybrid Adequacy study has demand only in week two
+    When I run antares simulator with --output=all
+    Then the simulation succeeds
+    And the modeler outputs from stage "optim-nb-1" contain the following entries with relative tolerance 1e-6
+      | block | component | output           | timestep | scenario | value |
+      | 1     | G         | generation_power | 168      | 0        | 2000  |
+    And the modeler outputs from stage "optim-nb-2" contain the following entries with relative tolerance 1e-6
+      | block | component | output           | timestep | scenario | value |
+      | 1     | G         | generation_power | 168      | 0        | 2000  |
+
+  @short
+  Scenario: legacy_only_adequacy_keeps_the_zero_residual_shortcut
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster"
+    And the two-week hybrid Adequacy study has demand only in week two
+    And the study has no GEMS system
+    When I run antares simulator
+    Then the simulation succeeds
+    And the solver skips the second week
+
+  @short
+  Scenario: infeasibility_analysis_rebuilds_with_second_pass_overrides
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster"
+    And in system.yml, component "G" has integer strategy "heuristic accurate"
+    And the accurate thermal model has an additional 2050 MW generation constraint
+    When I run antares simulator
+    Then the simulation fails
+    And the message "modified linear problem could not be solved" is reported in the logs
 
   # ---------------------------------------------------------------------------------------------
   # One cluster without minimum generation: the demand is 2050 MW at hour 12 only.
@@ -161,6 +209,7 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
     # No start-up nor fixed cost in the thermal_fast model
     Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster_no_pmin"
     And in system.yml, component "G" uses model "antares_legacy_models.thermal_fast" with integer strategy "heuristic fast"
+    And the reference fast heuristic uses effective thermal limits
     When I run antares simulator with --output=all
     Then the simulation succeeds
     And the modeler outputs are read from stage "optim-nb-2"
@@ -218,6 +267,7 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
     Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/two_clusters_low_load"
     And in system.yml, component "G1" uses model "antares_legacy_models.thermal_fast" with integer strategy "heuristic fast"
     And in system.yml, component "G2" uses model "antares_legacy_models.thermal_fast" with integer strategy "heuristic fast"
+    And the reference fast heuristic uses effective thermal limits
     When I run antares simulator with --output=all
     Then the simulation succeeds
     And the modeler outputs are read from stage "optim-nb-2"
@@ -237,6 +287,7 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
   @short
   Scenario: four_clusters_mixed_strategies
     Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/four_clusters_mixed_strategies"
+    And the reference fast heuristic uses effective thermal limits
     When I run antares simulator with --output=all
     Then the simulation succeeds
     # First optimisation: G4 (accurate) is relaxed
@@ -317,6 +368,22 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
       | 0     | G              | num_units_on      | 12       | 0        | 3     |
       | 0     | G              | num_units_on      | 13-167   | 0        | 2     |
       | 0     | node           | unsupplied_energy | 0-167    | 0        | 0     |
+
+  @short
+  Scenario: a_gems_only_second_pass_keeps_legacy_day_ahead_reserve
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster_uc_milp_legacy_cluster"
+    And in system.yml, component "G" has integer strategy "heuristic accurate"
+    And the legacy area has 10 MW of day-ahead reserve
+    When I run antares simulator with --output=all
+    Then the simulation succeeds
+    And the modeler outputs from stage "optim-nb-1" contain the following entries with relative tolerance 1e-6
+      | block | component      | output           | timestep | scenario | value |
+      | 0     | node_thermal_l | generation_power | 0        | 0        | 150   |
+      | 0     | G              | generation_power | 0        | 0        | 2010  |
+    And the modeler outputs from stage "optim-nb-2" contain the following entries with relative tolerance 1e-6
+      | block | component      | output           | timestep | scenario | value |
+      | 0     | node_thermal_l | generation_power | 0        | 0        | 60    |
+      | 0     | G              | generation_power | 0        | 0        | 2100  |
 
   @short
   Scenario: one_cluster_expansion_heuristic_accurate

@@ -76,7 +76,8 @@ SimplexOrchestrator::SimplexOrchestrator(
 {
 }
 
-SimplexResult SimplexOrchestrator::solve()
+SimplexResult SimplexOrchestrator::solve(
+  const LinearProblem::VariableBoundOverrides* boundOverrides)
 {
     const auto& ProblemeAResoudre = problemeHebdo_.ProblemeAResoudre;
 
@@ -95,7 +96,7 @@ SimplexResult SimplexOrchestrator::solve()
     problemeHebdo_.ortoolsProblem_ = ortoolsProblem_;
 
     // Step 2: Fill LP
-    createAndFillLp();
+    createAndFillLp(boundOverrides);
 
     // Step 3: Store solver reference
     solver_ = ortoolsProblem_->getMpSolver();
@@ -177,7 +178,8 @@ bool SimplexOrchestrator::handleSolve() const
     return true;
 }
 
-void SimplexOrchestrator::createAndFillLp()
+void SimplexOrchestrator::createAndFillLp(
+  const LinearProblem::VariableBoundOverrides* boundOverrides)
 {
     fillCtx_ = LpFiller::buildFillContext(problemeHebdo_, NumIntervalle_);
     const auto& modelerData = problemeHebdo_.modelerData;
@@ -193,7 +195,8 @@ void SimplexOrchestrator::createAndFillLp()
     LpFiller::fillLinearProblem(*fillCtx_,
                                 problemeHebdo_,
                                 *optimEntityContainer_,
-                                bendersDecomposition);
+                                bendersDecomposition,
+                                boundOverrides);
 }
 
 void SimplexOrchestrator::exportMps()

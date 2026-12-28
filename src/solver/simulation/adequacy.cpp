@@ -8,9 +8,11 @@
 #include <antares/exception/AssertionError.hpp>
 #include <antares/exception/UnfeasibleProblemError.hpp>
 #include "antares/io/outputs/OptimisationsSimulationTable.h"
+#include "antares/solver/modeler/ModelerData.h"
 #include "antares/solver/optimisation/LegacySimulationTableSnapshot.h"
 #include "antares/solver/simulation/solver_utils.h"
 #include "antares/study/InactiveComponentsAnalyzerBuilder.h"
+#include "antares/study/system-model/system.h"
 #include "antares/writer/LegacySimulationTablesWriter.h"
 
 using namespace Yuni;
@@ -92,6 +94,12 @@ bool Adequacy::simplexIsRequired(uint hourInTheYear,
                                  uint numSpace,
                                  const HYDRO_VENTILATION_RESULTS& hydroVentilationResults) const
 {
+    const auto* modelerData = pProblemesHebdo[numSpace].modelerData;
+    if (modelerData && modelerData->system && !modelerData->system->Components().empty())
+    {
+        return true;
+    }
+
     uint areaCount = study.areas.size();
     uint indx = hourInTheYear;
 

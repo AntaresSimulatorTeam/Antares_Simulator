@@ -58,7 +58,7 @@ library:
           upper-bound: p_max_cluster
         - id: nb_units_on
           lower-bound: 0
-          upper-bound: p_max_cluster / p_max_unit
+          upper-bound: ceil(p_max_cluster / p_max_unit)
           variable-type: integer
         - id: invested
           lower-bound: 0
@@ -129,7 +129,7 @@ AccurateHeuristic accurateHeuristic()
     using enum HeuristicElement;
     using enum HeuristicInputSource;
     return {.numUnitsOnOpt = {NUM_UNITS_ON_OPT, "nb_units_on", VARIABLE_SOLUTION},
-            .numUnitsMax = {NUM_UNITS_MAX, "nb_units_on", VARIABLE_LOWER_BOUND},
+            .numUnitsMax = {NUM_UNITS_MAX, "nb_units_on", VARIABLE_UPPER_BOUND},
             .minUpDuration = {MIN_UP_DURATION, "invested", VARIABLE_SOLUTION},
             .minDownDuration = {MIN_DOWN_DURATION, "d_min_down_scenario", PARAMETER},
             .minimumNumUnitsOn = {MINIMUM_NUM_UNITS_ON,
@@ -148,8 +148,8 @@ struct GemsHeuristicsFixture
         setHeuristics({fastHeuristic(), accurateHeuristic()});
 
         DataSeriesRepository dataSeries;
-        auto pmax = std::make_unique<TimeSeriesSet>("pmax_ts", 4);
-        pmax->add(std::vector{150., 150., 0., 0.});
+        auto pmax = std::make_unique<TimeSeriesSet>("pmax_ts", 8);
+        pmax->add(std::vector{150., 150., 0., 0., 150., 150., 150., 150.});
         dataSeries.addDataSeries(std::move(pmax));
         auto dmin = std::make_unique<TimeSeriesSet>("dmin_ts", 1);
         dmin->add(std::vector{1.});
@@ -244,13 +244,13 @@ BOOST_AUTO_TEST_CASE(inputs_are_captured_after_the_first_optimisation)
     solveFirstOptimisation();
     Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx);
 
-    // generation at its upper bound p_max_cluster, nb_units_on at p_max_cluster / p_max_unit
+    // generation and nb_units_on at their authored upper bounds
     checkEqual(state.solutions.at({"G", "generation"}), {150., 150., 0., 0.});
-    checkEqual(state.solutions.at({"H", "nb_units_on"}), {1.5, 1.5, 0., 0.});
+    checkEqual(state.solutions.at({"H", "nb_units_on"}), {2., 2., 0., 0.});
     // a constant variable is repeated at each time step
     checkEqual(state.solutions.at({"H", "invested"}), {2., 2., 2., 2.});
     checkEqual(state.upperBounds.at({"G", "invested"}), {2., 2., 2., 2.});
-    checkEqual(state.lowerBounds.at({"H", "nb_units_on"}), {0., 0., 0., 0.});
+    checkEqual(state.upperBounds.at({"H", "nb_units_on"}), {2., 2., 0., 0.});
     // inputs read from parameters are not captured
     BOOST_CHECK(!state.solutions.contains({"G", "p_max_cluster"}));
 }
@@ -266,9 +266,34 @@ BOOST_AUTO_TEST_CASE(heuristics_compute_the_bounds_of_the_second_optimisation)
     BOOST_CHECK(state.boundOverrides.contains("G", "generation"));
     checkEqual(overriddenLowerBounds("G", "generation"), {100., 100., 0., 0.});
 
-    // accurate: ceil(1.5) = 2 units, applied to the upper bound (output target of the test)
+    // accurate: 2 units, applied to the upper bound (output target of the test)
     BOOST_CHECK(state.boundOverrides.contains("H", "nb_units_on"));
     checkEqual(overriddenUpperBounds("H", "nb_units_on"), {2., 2., 0., 0.});
+}
+
+BOOST_AUTO_TEST_CASE(fast_uses_full_length_cyclic_blocks_for_gems)
+{
+    setHeuristics({fastHeuristic()});
+    Optimization::resetGemsHeuristicsState(state, 0, 8);
+    state.solutions[{"G", "generation"}] = {0., 0., 0., 0., 0., 100., 100., 0.};
+    state.upperBounds[{"G", "invested"}] = {3.};
+    Optimization::runGemsThermalHeuristics(state, modelerData, 0);
+    const auto* bounds = state.boundOverrides.find("G", "generation");
+    BOOST_REQUIRE(bounds);
+    // No optimum is allowed to leave only the two guide hours on.
+    BOOST_CHECK_EQUAL(bounds->lower[5], 50.);
+    BOOST_CHECK_EQUAL(bounds->lower[6], 50.);
+    BOOST_CHECK_EQUAL(std::ranges::count(bounds->lower, 50.), 3);
+
+    state.solutions.at({"G", "generation"}) = {100., 0., 0., 0., 0., 0., 0., 100.};
+    Optimization::runGemsThermalHeuristics(state, modelerData, 0);
+    BOOST_CHECK_EQUAL(bounds->lower.front(), 50.);
+    BOOST_CHECK_EQUAL(bounds->lower.back(), 50.);
+    BOOST_CHECK_EQUAL(std::ranges::count(bounds->lower, 50.), 3);
+
+    state.upperBounds.at({"G", "invested"}).front() = 5.;
+    Optimization::runGemsThermalHeuristics(state, modelerData, 0);
+    checkEqual(bounds->lower, {50., 50., 0., 0., 50., 50., 50., 50.});
 }
 
 BOOST_AUTO_TEST_CASE(reset_clears_the_previous_week)
@@ -399,9 +424,9 @@ void runWithInputValue(GemsHeuristicsFixture& fixture,
 
 BOOST_AUTO_TEST_CASE(accurate_rejects_an_infinite_maximum_number_of_units)
 {
-    // num_units_max is the lower bound of nb_units_on for H
+    // num_units_max is the upper bound of nb_units_on for H
     BOOST_CHECK_EXCEPTION(runWithInputValue(*this,
-                                            state.lowerBounds,
+                                            state.upperBounds,
                                             {"H", "nb_units_on"},
                                             std::numeric_limits<double>::infinity()),
                           Optimization::GemsHeuristicError,
@@ -426,8 +451,14 @@ BOOST_AUTO_TEST_CASE(fast_rejects_a_number_of_units_above_int_max)
     // 1e12 MW / 100 MW per unit = 1e10 units, above INT_MAX
     BOOST_CHECK_EXCEPTION(runWithInputValue(*this, state.solutions, {"G", "generation"}, 1e12),
                           Optimization::GemsHeuristicError,
-                          containsMessage("of heuristic input 'generation_power' cannot be "
-                                          "converted to a number of units"));
+                          containsMessage("heuristic input 'generation_power': Fast thermal "
+                                          "heuristic: guide unit count out of range"));
+}
+
+BOOST_AUTO_TEST_CASE(accurate_rejects_negative_availability)
+{
+    BOOST_CHECK_THROW(runWithInputValue(*this, state.upperBounds, {"H", "nb_units_on"}, -0.25),
+                      Optimization::GemsHeuristicError);
 }
 
 BOOST_AUTO_TEST_CASE(a_zero_horizon_is_rejected)
@@ -499,7 +530,7 @@ BOOST_AUTO_TEST_SUITE_END()
 namespace
 {
 // A thermal model whose generation is coupled to the number of units on: 80 MW <= generation per
-// unit <= 100 MW, at most 1.5 units (fractional maximum), generation bounded by generation_max
+// unit <= 100 MW, generation bounded by generation_max and demand
 const auto coupledLibraryYaml = R"(
 library:
   id: lib
@@ -534,9 +565,11 @@ library:
           expression: generation >= p_min_unit * nb_units_on
         - id: max_generation
           expression: generation <= p_max_unit * nb_units_on
+        - id: demand
+          expression: generation >= 150
       objective-contributions:
         - id: cost
-          expression: sum(nb_units_on - generation)
+          expression: sum(nb_units_on + generation)
 )"s;
 
 std::string constantParameter(const std::string& id, double value)
@@ -564,7 +597,7 @@ AccurateHeuristic coupledAccurateHeuristic()
 /// optimisation, the accurate heuristic, then a second optimisation with its bounds
 struct CoupledBoundsFixture
 {
-    explicit CoupledBoundsFixture(double generationMax)
+    explicit CoupledBoundsFixture(double generationMax, double unitCap = 2.)
     {
         IO::Inputs::YmlModel::Parser modelParser;
         modelerData.libraries.push_back(
@@ -582,7 +615,7 @@ struct CoupledBoundsFixture
       parameters:)" + constantParameter("p_min_unit", 80.)
                                 + constantParameter("p_max_unit", 100.)
                                 + constantParameter("d_min", 1.)
-                                + constantParameter("nb_units_max", 1.5)
+                                + constantParameter("nb_units_max", unitCap)
                                 + constantParameter("generation_max", generationMax) + "\n";
         IO::Inputs::YmlSystem::Parser systemParser;
         modelerData.system = std::make_unique<System>(
@@ -646,10 +679,19 @@ BOOST_AUTO_TEST_CASE(generation_bound_covering_the_rounded_units_keeps_the_secon
     // First pass: 1.5 units at 150 MW (100 MW per unit); the heuristic rounds up to 2 units
     checkEqual(fixture.state.solutions.at({"C", "nb_units_on"}), {1.5, 1.5, 1.5, 1.5});
     std::vector<double> lb(4, 0.);
-    std::vector<double> ub(4, 1.5);
+    std::vector<double> ub(4, 2.);
     fixture.state.boundOverrides.apply("C", "nb_units_on", fixture.ctx, lb, ub);
     checkEqual(lb, {2., 2., 2., 2.});
+    checkEqual(ub, {2., 2., 2., 2.});
     BOOST_CHECK(status == Api::MipStatus::OPTIMAL);
+}
+
+BOOST_AUTO_TEST_CASE(rounded_guide_cannot_exceed_a_fractional_hard_cap)
+{
+    CoupledBoundsFixture fixture(160., 1.5);
+    BOOST_CHECK_EXCEPTION(fixture.solveBothOptimisations(),
+                          Optimization::GemsHeuristicError,
+                          containsMessage("exceeds the available whole units"));
 }
 
 BOOST_AUTO_TEST_CASE(generation_bound_below_the_rounded_units_makes_the_second_pass_infeasible)

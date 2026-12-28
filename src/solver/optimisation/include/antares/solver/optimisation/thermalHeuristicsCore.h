@@ -29,12 +29,12 @@ void OPT_CalculerLaCourbeGuideDuNombreDeGroupes(int NombreDePasDeTemps,
 
 /// Heuristic "accurate": adjusts the minimum number of units on to respect the minimum up and
 /// down durations (auxiliary linear problem). NbMinOptDeGroupesEnMarche is updated in place when
-/// the auxiliary problem has a solution.
+/// the auxiliary problem has a representable solution. Returns whether it was updated.
 /// Contract: NombreDePasDeTempsProblemeHebdo > 0, both durations in [1,
 /// NombreDePasDeTempsProblemeHebdo] (the legacy durations are bounded to [1, 168] when the study is
 /// loaded, the GEMS ones to [1, horizon]), and both vectors hold at least
 /// NombreDePasDeTempsProblemeHebdo values. Throws std::invalid_argument otherwise.
-void OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(
+bool OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(
   std::vector<int>& NbMinOptDeGroupesEnMarche,
   const std::vector<int>& NombreMaxDeGroupesEnMarcheDuPalierThermique,
   int DureeMinimaleDeMarcheDUnGroupeDuPalierThermique,

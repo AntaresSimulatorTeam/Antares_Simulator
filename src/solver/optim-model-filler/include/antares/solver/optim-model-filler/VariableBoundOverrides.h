@@ -20,8 +20,7 @@ namespace Antares::LinearProblem
  * optimisation problem is built.
  *
  * Values are indexed by time step, index 0 being the global time step given to reset().
- * A lower bound override never loosens the lower bound of the model, and raises the upper bound if
- * needed to keep the variable feasible (and conversely for an upper bound override).
+ * Overrides are intersected with the model bounds, which are never loosened.
  */
 class VariableBoundOverrides final
 {
@@ -55,24 +54,23 @@ public:
     }
 
     /**
-     * Applies the overrides of a variable to its bounds. A model bound loosened to keep the
-     * variable feasible is reported by a warning.
+     * Applies the overrides of a variable to its bounds. Throws std::invalid_argument if their
+     * intersection is empty or a proposed bound is non-finite.
      * @param lb, ub bounds of the variable, indexed by local time step of ctx
-     * @return the number of time steps where a model bound was loosened
      */
-    unsigned apply(std::string_view componentId,
-                   std::string_view variableId,
-                   const Api::FillContext& ctx,
-                   std::vector<double>& lb,
-                   std::vector<double>& ub) const;
+    void apply(std::string_view componentId,
+               std::string_view variableId,
+               const Api::FillContext& ctx,
+               std::vector<double>& lb,
+               std::vector<double>& ub) const;
 
     /// Same as above with the bounds given by find(): a single lookup per variable
-    unsigned apply(std::string_view componentId,
-                   std::string_view variableId,
-                   const Bounds& bounds,
-                   const Api::FillContext& ctx,
-                   std::vector<double>& lb,
-                   std::vector<double>& ub) const;
+    void apply(std::string_view componentId,
+               std::string_view variableId,
+               const Bounds& bounds,
+               const Api::FillContext& ctx,
+               std::vector<double>& lb,
+               std::vector<double>& ub) const;
 
 private:
     /// Orders the (component id, variable id) keys, and compares them to pairs of string views

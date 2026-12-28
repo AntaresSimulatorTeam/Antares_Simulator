@@ -375,10 +375,6 @@ void SingleProblemGetter::fillProblem(LinearProblem::Api::ILinearProblem& proble
       buildFillContext(pb_, numeroDeLIntervalle);
     const auto modelerData = pb_.modelerData;
     bool hasModelerData = modelerData != nullptr;
-    const LinearProblem::Api::ILinearProblemData* modelerDataSeries = hasModelerData
-                                                                        ? modelerData->dataSeries
-                                                                            .get()
-                                                                        : nullptr;
 
     LinearProblem::OptimEntityContainer optimEntityContainer(problem);
     if (hasModelerData)
@@ -386,10 +382,12 @@ void SingleProblemGetter::fillProblem(LinearProblem::Api::ILinearProblem& proble
         modelerData->bendersDecomposition.setCurrentProblemId(problemName({id.year, id.week + 1}));
     }
 
-    Solver::Optimization::Simplex::LpFiller::fillLinearProblem(fillCtx,
-                                                               pb_,
-                                                               optimEntityContainer,
-                                                               &modelerData->bendersDecomposition);
+    Solver::Optimization::Simplex::LpFiller::fillLinearProblem(
+      fillCtx,
+      pb_,
+      optimEntityContainer,
+      hasModelerData ? &modelerData->bendersDecomposition : nullptr,
+      nullptr);
 }
 
 const YearlyData& SingleProblemGetter::getYearlyData(unsigned year)

@@ -51,11 +51,11 @@ public:
      * @param optimEntityContainer Container holding the LP problem and entities.
      * @param bendersDecomposition Optional Benders decomposition data.
      */
-    static void fillLinearProblem(
-      const LinearProblem::Api::FillContext& fillCtx,
-      PROBLEME_HEBDO& problemeHebdo,
-      LinearProblem::OptimEntityContainer& optimEntityContainer,
-      LinearProblem::BendersDecomposition* bendersDecomposition = nullptr);
+    static void fillLinearProblem(const LinearProblem::Api::FillContext& fillCtx,
+                                  PROBLEME_HEBDO& problemeHebdo,
+                                  LinearProblem::OptimEntityContainer& optimEntityContainer,
+                                  LinearProblem::BendersDecomposition* bendersDecomposition,
+                                  const LinearProblem::VariableBoundOverrides* boundOverrides);
 
 private:
     /**

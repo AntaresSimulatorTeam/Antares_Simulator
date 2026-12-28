@@ -31,7 +31,8 @@ bool OPT_AppelDuSimplexe(const Antares::Optimization::LinearOptimOptions& option
                          const OptPeriodStringGenerator& optPeriodStringGenerator,
                          IResultWriter& writer,
                          IO::Outputs::SimulationTable* simulationTable,
-                         const Antares::Data::InactiveComponentsAnalyzer* inactiveComponents)
+                         const Antares::Data::InactiveComponentsAnalyzer* inactiveComponents,
+                         const LinearProblem::VariableBoundOverrides* boundOverrides)
 {
     SimplexOrchestrator orchestrator(options,
                                      problemeHebdo,
@@ -41,7 +42,7 @@ bool OPT_AppelDuSimplexe(const Antares::Optimization::LinearOptimOptions& option
                                      writer,
                                      simulationTable,
                                      inactiveComponents);
-    auto result = orchestrator.solve();
+    auto result = orchestrator.solve(boundOverrides);
 
     if (result.success)
     {
@@ -56,7 +57,8 @@ bool OPT_AppelDuSimplexe(const Antares::Optimization::LinearOptimOptions& option
                                               NumIntervalle,
                                               optPeriodStringGenerator,
                                               writer,
-                                              optimizationNumber);
+                                              optimizationNumber,
+                                              boundOverrides);
     }
 }
 

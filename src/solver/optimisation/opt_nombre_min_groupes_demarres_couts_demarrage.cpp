@@ -1,6 +1,8 @@
 // Copyright 2007-2026, RTE (https://www.rte-france.com)
 // SPDX-License-Identifier: MPL-2.0
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -314,17 +316,15 @@ void checkAccurateHeuristicArguments(const std::vector<int>& minNumberOfUnits,
     }
     // Size of the matrix of the auxiliary problem, computed in int below
     const std::int64_t n = nbTimeSteps;
-    const std::int64_t nbTerms = n
-                                 * (7 + 1 + 2 * std::int64_t{minUpDuration} + 1
-                                    + std::int64_t{minDownDuration});
-    if (nbTerms > std::numeric_limits<int>::max())
+    const auto termsPerStep = 9 + 2 * std::int64_t{minUpDuration} + minDownDuration;
+    if (termsPerStep > std::numeric_limits<int>::max() / n)
     {
         throw std::invalid_argument("Accurate thermal heuristic: auxiliary problem too large");
     }
 }
 } // namespace
 
-void OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(
+bool OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(
   std::vector<int>& NbMinOptDeGroupesEnMarche,
   const std::vector<int>& NombreMaxDeGroupesEnMarcheDuPalierThermique,
   int DureeMinimaleDeMarcheDUnGroupeDuPalierThermique,
@@ -480,14 +480,10 @@ void OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(
         {
             t1moins1 = NombreDePasDeTempsProblemeHebdo + t1moins1;
         }
-        Xmax[var] = 0;
-        if (NombreMaxDeGroupesEnMarcheDuPalierThermique[t1moins1]
-              - NombreMaxDeGroupesEnMarcheDuPalierThermique[t1]
-            > 0)
-        {
-            Xmax[var] = NombreMaxDeGroupesEnMarcheDuPalierThermique[t1moins1]
-                        - NombreMaxDeGroupesEnMarcheDuPalierThermique[t1];
-        }
+        Xmax[var] = std::max(0.,
+                             static_cast<double>(
+                               NombreMaxDeGroupesEnMarcheDuPalierThermique[t1moins1])
+                               - NombreMaxDeGroupesEnMarcheDuPalierThermique[t1]);
 
         NombreDeTermes = 0;
         IndicesDebutDeLigne[NombreDeContraintes] = NbTermesMatrice;
@@ -562,14 +558,10 @@ void OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(
             {
                 t1moins1 = NombreDePasDeTempsProblemeHebdo + t1moins1;
             }
-            if (NombreMaxDeGroupesEnMarcheDuPalierThermique[t1]
-                  - NombreMaxDeGroupesEnMarcheDuPalierThermique[t1moins1]
-                > 0)
-            {
-                SecondMembre[NombreDeContraintes] += NombreMaxDeGroupesEnMarcheDuPalierThermique[t1]
-                                                     - NombreMaxDeGroupesEnMarcheDuPalierThermique
-                                                       [t1moins1];
-            }
+            SecondMembre[NombreDeContraintes] += std::max(
+              0.,
+              static_cast<double>(NombreMaxDeGroupesEnMarcheDuPalierThermique[t1])
+                - NombreMaxDeGroupesEnMarcheDuPalierThermique[t1moins1]);
         }
         NombreDeContraintes++;
     }
@@ -630,19 +622,23 @@ void OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(
     PROBLEME_SPX* ProbSpx = nullptr;
     ProbSpx = SPX_Simplexe(&Probleme, ProbSpx);
 
-    if (Probleme.ExistenceDUneSolution == OUI_SPX)
+    if (Probleme.ExistenceDUneSolution != OUI_SPX)
     {
-        for (int pdt = 0; pdt < NombreDePasDeTempsProblemeHebdo; ++pdt)
+        return false;
+    }
+    for (const auto variable: NumeroDeVariableDeM)
+    {
+        const double rounded = std::ceil(Xsolution[variable]);
+        if (!std::isfinite(rounded) || rounded < std::numeric_limits<int>::min()
+            || rounded > std::numeric_limits<int>::max())
         {
-            const auto t = static_cast<std::size_t>(pdt);
-            const auto variable = static_cast<std::size_t>(NumeroDeVariableDeM[t]);
-            NbMinOptDeGroupesEnMarche[t] = static_cast<int>(ceil(Xsolution[variable]));
+            return false;
         }
+        Xsolution[variable] = rounded;
     }
-    else
+    for (std::size_t t = 0; t < nbTimeSteps; ++t)
     {
-#ifdef TRACES
-        printf("Pas de solution au probleme auxiliaire\n");
-#endif
+        NbMinOptDeGroupesEnMarche[t] = static_cast<int>(Xsolution[NumeroDeVariableDeM[t]]);
     }
+    return true;
 }

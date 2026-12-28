@@ -11,7 +11,6 @@
 #include "antares/solver/optimisation/LegacyFiller.h"
 #include "antares/solver/optimisation/LinkCapacityFiller.h"
 #include "antares/solver/optimisation/ThermalCapacityFiller.h"
-#include "antares/solver/optimisation/gemsThermalHeuristics.h"
 #include "antares/study/system-model/system.h"
 
 using Antares::LinearProblem::BendersDecomposition;
@@ -76,7 +75,8 @@ LinearProblem::Api::FillContext LpFiller::buildFillContext(PROBLEME_HEBDO& probl
 void LpFiller::fillLinearProblem(const LinearProblem::Api::FillContext& fillCtx,
                                  PROBLEME_HEBDO& problemeHebdo,
                                  LinearProblem::OptimEntityContainer& optimEntityContainer,
-                                 LinearProblem::BendersDecomposition* bendersDecomposition)
+                                 LinearProblem::BendersDecomposition* bendersDecomposition,
+                                 const LinearProblem::VariableBoundOverrides* boundOverrides)
 {
     problemeHebdo.linkCapacityConstraints.clear();
     std::vector<std::unique_ptr<LinearProblem::Api::LinearProblemFiller>> fillersCollection;
@@ -86,15 +86,11 @@ void LpFiller::fillLinearProblem(const LinearProblem::Api::FillContext& fillCtx,
     TimeMeasurement measure;
     if (problemeHebdo.modelerData)
     {
-        // All LP variables coordinates (component id, variable id, scenario, time step)
-        // The bounds computed by the heuristics of GEMS components (integer strategy
-        // "heuristic") are applied when the second optimisation is built
-        const auto& gemsHeuristicsState = problemeHebdo.gemsHeuristicsState;
         fillModelerComponents(fillersCollection,
                               *problemeHebdo.modelerData,
                               optimEntityContainer,
                               bendersDecomposition,
-                              gemsHeuristicsState ? &gemsHeuristicsState->boundOverrides : nullptr);
+                              boundOverrides);
 
         // Add compatibility filler that connects components to areas
         // Must be the last one, because it uses constraints defined by the other fillers !!

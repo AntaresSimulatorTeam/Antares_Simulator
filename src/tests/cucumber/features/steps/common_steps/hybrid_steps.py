@@ -6,7 +6,7 @@
 from pathlib import Path
 
 import yaml
-from behave import given
+from behave import given, then
 
 
 def _system_file(context) -> Path:
@@ -61,3 +61,94 @@ def set_component_model_and_integer_strategy(context, component_id, model, strat
         component["integer-strategy"] = _parse_integer_strategy(strategy)
 
     _update_component(context, component_id, update)
+
+
+@given('the two-week hybrid Adequacy study has demand only in week two')
+def configure_two_week_adequacy(context):
+    assert hasattr(context, "tmp_workdir")
+    context.sih.set_parameter_value("mode", "Adequacy", "general")
+    context.sih.set_parameter_value("simulation.end", "14", "general")
+    demand = context.study_path / "input" / "data-series" / "demand-ts.csv"
+    demand.write_text("0\n" * 168 + "2000\n" * 168, encoding="utf-8")
+
+
+@given('the study has no GEMS system')
+def remove_gems_system(context):
+    system_file = _system_file(context)
+    system_file.unlink()
+    system_file.with_name("optim-config.yml").unlink()
+
+
+@then('the solver skips the second week')
+def assert_second_week_skipped(context):
+    assert "Problem 0-0 solved" in context.logs_out
+    assert "Problem 0-1 solved" not in context.logs_out
+
+
+@given('the legacy area has 10 MW of day-ahead reserve')
+def configure_legacy_day_ahead_reserve(context):
+    reserve_file = _system_file(context).parent / "reserves" / "node.txt"
+    reserve_file.write_text("0\t0\t0\t10\n" * 8760, encoding="utf-8")
+
+
+@given('the fast thermal cluster has spinning reserve and derated availability')
+def configure_fast_spinning_reserve(context):
+    def update(component):
+        parameters = {item["id"]: item for item in component["parameters"]}
+        parameters["spinning"]["value"] = 20
+        parameters["min_power_per_unit"]["value"] = 750
+        parameters["cluster_max_generation"].update({"time-dependent": True, "value": "available-ts"})
+
+    _update_component(context, "G", update)
+    input_dir = context.study_path / "input"
+    (input_dir / "data-series" / "available-ts.csv").write_text(
+        "3000\n" * 11 + "2000\n" + "3000\n" * 156, encoding="utf-8"
+    )
+    (input_dir / "data-series" / "demand-ts.csv").write_text(
+        "1500\n" * 12 + "2050\n" + "1500\n" * 155, encoding="utf-8"
+    )
+    library_file = input_dir / "model-libraries" / "thermal_variants_for_heuristic.yml"
+    library = yaml.safe_load(library_file.read_text(encoding="utf-8"))
+    fast = next(model for model in library["library"]["models"] if model["id"] == "thermal_fast")
+    next(p for p in fast["parameters"] if p["id"] == "cluster_max_generation")["time-dependent"] = True
+    library_file.write_text(yaml.safe_dump(library, sort_keys=False), encoding="utf-8")
+
+
+@given('the reference fast heuristic uses effective thermal limits')
+def bind_fast_effective_limits(context):
+    system_file = _system_file(context)
+    system = yaml.safe_load(system_file.read_text(encoding="utf-8"))
+    for component in system["system"]["components"]:
+        if not component["model"].endswith(".thermal_fast"):
+            continue
+        parameters = {p["id"]: p["value"] for p in component["parameters"]}
+        effective_power = float(parameters["max_power_per_unit"]) * (1 - float(parameters["spinning"]) / 100)
+        component["parameters"].append({
+            "id": "effective_unit_power", "value": effective_power,
+            "time-dependent": False, "scenario-dependent": False,
+        })
+    system_file.write_text(yaml.safe_dump(system, sort_keys=False), encoding="utf-8")
+
+    input_dir = system_file.parent
+    library_file = input_dir / "model-libraries" / "thermal_variants_for_heuristic.yml"
+    library = yaml.safe_load(library_file.read_text(encoding="utf-8"))
+    fast = next(model for model in library["library"]["models"] if model["id"] == "thermal_fast")
+    fast["parameters"].append({"id": "effective_unit_power", "time-dependent": False, "scenario-dependent": False})
+    library_file.write_text(yaml.safe_dump(library, sort_keys=False), encoding="utf-8")
+
+    config_file = input_dir / "optim-config.yml"
+    config = yaml.safe_load(config_file.read_text(encoding="utf-8"))
+    model = next(model for model in config["models"] if model["id"].endswith(".thermal_fast"))
+    bindings = {binding["heuristic-element"]: binding for binding in model["heuristics"][0]["inputs"]}
+    bindings["cluster_max_generation"].update({"id": "generation_power", "type": "variable-upper-bound"})
+    bindings["max_power_per_unit"]["id"] = "effective_unit_power"
+    config_file.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+
+
+@given('the accurate thermal model has an additional 2050 MW generation constraint')
+def constrain_accurate_generation(context):
+    library_file = _system_file(context).parent / "model-libraries" / "thermal_variants_for_heuristic.yml"
+    library = yaml.safe_load(library_file.read_text(encoding="utf-8"))
+    thermal = next(model for model in library["library"]["models"] if model["id"] == "thermal")
+    thermal["constraints"].append({"id": "hard_generation_limit", "expression": "generation_power <= 2050"})
+    library_file.write_text(yaml.safe_dump(library, sort_keys=False), encoding="utf-8")

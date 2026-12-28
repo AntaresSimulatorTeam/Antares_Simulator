@@ -756,4 +756,22 @@ BOOST_AUTO_TEST_CASE(integer_strategy_relaxed_and_heuristic)
     BOOST_CHECK(!exact.heuristicType().has_value());
 }
 
+BOOST_AUTO_TEST_CASE(heuristic_id_must_match_the_integer_strategy)
+{
+    Model model = createModelWithoutParameters();
+    const auto build = [&model](IntegerStrategy strategy)
+    {
+        return ComponentBuilder{}
+          .withId("component")
+          .withModel(&model)
+          .withIntegerStrategy(strategy)
+          .build();
+    };
+    BOOST_CHECK_THROW(build({IntegerStrategyKind::HEURISTIC, std::nullopt}), std::invalid_argument);
+    BOOST_CHECK_THROW(build({IntegerStrategyKind::EXACT, HeuristicType::FAST}),
+                      std::invalid_argument);
+    BOOST_CHECK_THROW(build({IntegerStrategyKind::RELAXED, HeuristicType::FAST}),
+                      std::invalid_argument);
+}
+
 BOOST_AUTO_TEST_SUITE_END()

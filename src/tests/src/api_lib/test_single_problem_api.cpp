@@ -619,7 +619,7 @@ BOOST_AUTO_TEST_CASE(weeks_not_independent_multiple_areas_one_non_compliant)
 BOOST_AUTO_TEST_SUITE_END()
 BOOST_AUTO_TEST_SUITE(WithModelerData)
 
-ModelerData OneParameterOneVariableOneConstraint()
+ModelerData OneParameterOneVariableOneConstraint(IntegerStrategy strategy = {})
 {
     std::vector<Model> models;
     //---
@@ -677,6 +677,7 @@ ModelerData OneParameterOneVariableOneConstraint()
                               .withModel(&libraries.at(0).Models().at("model"))
                               .withParameterValues(parameterValues)
                               .withScenarioGroupId("scenario_group")
+                              .withIntegerStrategy(strategy)
                               .build());
     auto system = std::make_unique<ModelerStudy::SystemModel::System>(
       SystemBuilder().withId("system").withComponents(std::move(components)).build());
@@ -798,5 +799,22 @@ BOOST_AUTO_TEST_CASE(simple_model_one_component)
     checkFiles(outputs);
     //-- check problem in memory
     checkProblems(getter);
+}
+
+BOOST_AUTO_TEST_CASE(heuristic_component_exports_original_bounds_without_running_the_heuristic)
+{
+    auto study = buildStudy(true, true);
+    auto data = OneParameterOneVariableOneConstraint(
+      {.kind = IntegerStrategyKind::HEURISTIC, .heuristic = HeuristicType::FAST});
+    data.resolutionMode = ResolutionMode::SEQUENTIAL_SUBPROBLEMS;
+    study->setModelerData(std::make_unique<ModelerData>(std::move(data)));
+    Implementation::SingleProblemGetter getter({std::move(study), nullptr});
+    const auto ids = getter.getProblemIds();
+    BOOST_REQUIRE(!ids.empty());
+    const auto problem = getter.getWeeklyProblem(ids.front());
+    const auto& variable = problem->getVariables().back();
+    BOOST_CHECK_EQUAL(variable->getName(), "component.x");
+    BOOST_CHECK_EQUAL(variable->getLb(), 0.);
+    BOOST_CHECK_EQUAL(variable->getUb(), 55.);
 }
 BOOST_AUTO_TEST_SUITE_END()

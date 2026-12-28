@@ -133,7 +133,8 @@ bool runWeeklyOptimization(const LinearOptimOptions& options,
                            int optimizationNumber,
                            Simulation::ISimulationObserver& simulationObserver,
                            SimulationTable* simulationTable,
-                           const Antares::Data::InactiveComponentsAnalyzer* inactiveComponents)
+                           const Antares::Data::InactiveComponentsAnalyzer* inactiveComponents,
+                           const LinearProblem::VariableBoundOverrides* boundOverrides)
 {
     const int NombreDePasDeTempsPourUneOptimisation = problemeHebdo
                                                         ->NombreDePasDeTempsPourUneOptimisation;
@@ -180,7 +181,8 @@ bool runWeeklyOptimization(const LinearOptimOptions& options,
                                                                 *optPeriodStringGenerator,
                                                                 writer,
                                                                 simulationTable,
-                                                                inactiveComponents))
+                                                                inactiveComponents,
+                                                                boundOverrides))
         {
             return false;
         }
@@ -333,7 +335,8 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
                                      PREMIERE_OPTIMISATION,
                                      simulationObserver,
                                      firstOptimSimulationTable,
-                                     inactiveComponents);
+                                     inactiveComponents,
+                                     nullptr);
 
     // The 2nd optimization is needed when a heuristic adjusts bounds between the two: the legacy
     // thermal heuristic (legacy clusters NOT solved with integer variables) or the GEMS
@@ -362,7 +365,10 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
                                      DEUXIEME_OPTIMISATION,
                                      simulationObserver,
                                      secondOptimSimulationTable,
-                                     inactiveComponents);
+                                     inactiveComponents,
+                                     useGemsThermalHeuristics
+                                       ? &problemeHebdo->gemsHeuristicsState->boundOverrides
+                                       : nullptr);
     }
     return ret;
 }

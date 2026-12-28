@@ -97,18 +97,18 @@ public:
         auto zero = fixture.literal(0);
         auto ct_node = fixture.nodeRegistry.template create<Nodes::GreaterThanOrEqualNode>(var_node,
                                                                                            zero);
-        if (masterOnly)
+        if (masterOnly || integerVariable)
         {
-            // Variable located in the master problem only: subproblem builds return null.
             fixture.createModel("some_model",
                                 parameterIds,
                                 {{"x",
-                                  ValueType::FLOAT,
+                                  integerVariable ? ValueType::INTEGER : ValueType::FLOAT,
                                   lower_bound,
                                   fixture.literal(10),
                                   timeDependent,
                                   false,
-                                  Config::Location::MASTER}},
+                                  masterOnly ? Config::Location::MASTER
+                                             : Config::Location::SUBPROBLEMS}},
                                 {{"ct1", ct_node}},
                                 objective);
         }
@@ -146,14 +146,13 @@ public:
             scenarioGroupRepository.addScenario(id, std::move(scenario));
         }
         setComponents(fixture.components); // Component model may not be the system model
-        if (heuristic)
+        if (strategy.kind != IntegerStrategyKind::EXACT)
         {
             ComponentBuilder componentBuilder;
             components.front() = componentBuilder.withId(components.front().Id())
                                    .withModel(components.front().getModel())
                                    .withParameterValues(components.front().getParameterValues())
-                                   .withIntegerStrategy({.kind = IntegerStrategyKind::HEURISTIC,
-                                                         .heuristic = HeuristicType::FAST})
+                                   .withIntegerStrategy(strategy)
                                    .build();
         }
         SystemBuilder builder;
@@ -205,7 +204,8 @@ public:
     Nodes::Node* lower_bound = fixture.literal(0.0);
     bool timeDependent{false};
     bool masterOnly{false};
-    bool heuristic{false};
+    bool integerVariable{false};
+    IntegerStrategy strategy;
     bool exportMps{false};
     ResolutionMode resolutionMode{ResolutionMode::SEQUENTIAL_SUBPROBLEMS};
     std::map<std::string, PTV> parameters{};
@@ -230,6 +230,19 @@ BOOST_AUTO_TEST_CASE(Minimal_system_minimize_to_0)
     modeler.run();
     auto* solution = modeler.subProbSolution();
     BOOST_CHECK_EQUAL(solution->getObjectiveValue(), 0);
+}
+
+BOOST_AUTO_TEST_CASE(relaxed_integer_variable_uses_the_lp_backend)
+{
+    InMemoryLoader loader;
+    loader.integerVariable = true;
+    loader.lower_bound = loader.fixture.literal(0.5);
+    loader.strategy = {.kind = IntegerStrategyKind::RELAXED, .heuristic = std::nullopt};
+    Modeler modeler(loader, {}, TableFormat::CSV);
+    modeler.run();
+    const auto* solution = modeler.subProbSolution();
+    BOOST_REQUIRE(solution);
+    BOOST_CHECK_EQUAL(solution->getObjectiveValue(), 0.5);
 }
 
 BOOST_AUTO_TEST_CASE(system_with_one_constant_serie_value_10)
@@ -599,7 +612,8 @@ BOOST_AUTO_TEST_CASE(read_scenario_indexes_skips_malformed_rows)
 BOOST_AUTO_TEST_CASE(heuristic_integer_strategy_is_rejected)
 {
     InMemoryLoader inMemoryLoader;
-    inMemoryLoader.heuristic = true;
+    inMemoryLoader.strategy = {.kind = IntegerStrategyKind::HEURISTIC,
+                               .heuristic = HeuristicType::FAST};
 
     try
     {

@@ -99,16 +99,9 @@ struct FastHeuristic
 
 /// Model elements bound to the fixed schema of the accurate heuristic.
 ///
-/// The heuristic rounds up the number of units on of the first optimisation and the maximum number
-/// of units (num_units_max may be fractional, as the legacy maximum available power divided by the
-/// power of a unit), then sets only the lower bound of the number of units on. The other bounds
-/// and constraints of the model are not adjusted: the model must remain feasible for any whole
-/// number of units up to ceil(num_units_max). In particular, a generation bounded above while
-/// bounded below by min_power_per_unit * num_units_on needs an upper bound of at least
-/// min_power_per_unit * ceil(num_units_max), as the legacy heuristic raises the available power
-/// and as the reference thermal model does with
-/// max(cluster_max_generation, min_power_per_unit * ceil(cluster_max_generation /
-/// max_power_per_unit)).
+/// The heuristic rounds up first-pass commitment and the available-unit estimate, then caps the
+/// schedule by the whole units permitted by the output variable's authored upper bound. The
+/// coupled constraints and all other model bounds remain unchanged and must allow that schedule.
 struct AccurateHeuristic
 {
     HeuristicInput numUnitsOnOpt;

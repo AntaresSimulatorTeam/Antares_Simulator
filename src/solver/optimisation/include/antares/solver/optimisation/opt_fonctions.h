@@ -20,7 +20,8 @@
 namespace Antares::LinearProblem
 {
 class OptimEntityContainer;
-}
+class VariableBoundOverrides;
+} // namespace Antares::LinearProblem
 
 using AdqPatchParams = AdequacyPatch::AdqPatchParams;
 using OptimizationOptions = Antares::Optimization::OptimizationOptions;
@@ -82,7 +83,8 @@ bool OPT_AppelDuSimplexe(
   const OptPeriodStringGenerator&,
   Solver::IResultWriter& writer,
   IO::Outputs::SimulationTable* simulationTable,
-  const Antares::Data::InactiveComponentsAnalyzer* inactiveComponents = nullptr);
+  const Antares::Data::InactiveComponentsAnalyzer* inactiveComponents = nullptr,
+  const LinearProblem::VariableBoundOverrides* boundOverrides = nullptr);
 } // namespace Antares::Solver::Optimization
 
 bool OPT_OptimisationLineaire(const OptimizationOptions& options,

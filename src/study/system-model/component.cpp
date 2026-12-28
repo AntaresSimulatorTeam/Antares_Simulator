@@ -31,6 +31,13 @@ static void checkComponentDataValidity(const ComponentData& data)
     {
         throw std::invalid_argument("A component can't have an empty model");
     }
+    const auto& strategy = data.integer_strategy;
+    if ((strategy.kind == IntegerStrategyKind::HEURISTIC) != strategy.heuristic.has_value())
+    {
+        throw std::invalid_argument(fmt::format("Component '{}': a heuristic ID is required for, "
+                                                "and only for, the heuristic integer strategy",
+                                                data.id));
+    }
     // Check that parameters values are coherent with the model
     if (data.model->Parameters().size() != data.parameter_values.size())
     {

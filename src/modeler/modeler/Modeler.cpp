@@ -233,7 +233,8 @@ LocationAnalysis analyzeLocation(const ModelerData& data, const Config::Location
 
             result.hasCompatibleVariable = true;
 
-            if (variable.Type() != ModelerStudy::SystemModel::ValueType::FLOAT)
+            if (!component.hasRelaxedIntegerVariables()
+                && variable.Type() != ModelerStudy::SystemModel::ValueType::FLOAT)
             {
                 result.isMip = true;
                 return result;

@@ -6,9 +6,11 @@
 #include <algorithm>
 #include <cmath>
 #include <fmt/format.h>
+#include <functional>
 #include <limits>
 #include <span>
 #include <stdexcept>
+#include <type_traits>
 #include <variant>
 
 #include <antares/logs/logs.h>
@@ -164,7 +166,7 @@ double scalarInputValue(const GemsHeuristicsState& state,
 int checkedCeilToInt(double value, const Component& component, HeuristicElement element)
 {
     const double rounded = Antares::Utils::ceil(value);
-    if (!std::isfinite(rounded) || rounded < static_cast<double>(std::numeric_limits<int>::min())
+    if (!std::isfinite(rounded) || value < 0.
         || rounded > static_cast<double>(std::numeric_limits<int>::max()))
     {
         throw GemsHeuristicError(
@@ -175,6 +177,44 @@ int checkedCeilToInt(double value, const Component& component, HeuristicElement 
                       toString(element)));
     }
     return static_cast<int>(rounded);
+}
+
+// The legacy partition can leave a short block. For GEMS, put the remainder in the last
+// block and try all cyclic placements of that block (only duration phases if evenly divisible).
+std::vector<int> fastSchedule(std::span<const int> guide, std::size_t duration)
+{
+    const auto horizon = guide.size();
+    const auto blocks = horizon / duration;
+    const auto remainder = horizon % duration;
+    const auto phases = blocks == 1 ? 1 : (remainder == 0 ? duration : horizon);
+    std::vector<int> best(horizon), candidate(horizon);
+    auto bestScore = std::numeric_limits<double>::infinity();
+    for (std::size_t start = 0; start < phases; ++start)
+    {
+        double score = 0.;
+        auto offset = start;
+        for (std::size_t block = 0; block < blocks; ++block)
+        {
+            const auto length = duration + (block + 1 == blocks ? remainder : 0);
+            int units = 0;
+            for (std::size_t t = offset; t < offset + length; ++t)
+            {
+                units = std::max(units, guide[t % horizon]);
+            }
+            for (std::size_t t = offset; t < offset + length; ++t)
+            {
+                candidate[t % horizon] = units;
+            }
+            score += static_cast<double>(units) * length;
+            offset += length;
+        }
+        if (score < bestScore)
+        {
+            bestScore = score;
+            best.swap(candidate);
+        }
+    }
+    return best;
 }
 
 /// Duration in time steps, bounded to [1, nbTimeSteps] as the legacy durations. The bounds are
@@ -227,6 +267,13 @@ void runHeuristic(GemsHeuristicsState& state,
     const double minPowerPerUnit = scalar(heuristic.minPowerPerUnit);
     const double maxPowerPerUnit = scalar(heuristic.maxPowerPerUnit);
 
+    if (!std::isfinite(minPowerPerUnit) || minPowerPerUnit < 0. || !std::isfinite(maxPowerPerUnit)
+        || maxPowerPerUnit < 0.)
+    {
+        throw GemsHeuristicError(
+          fmt::format("Component '{}': invalid power per unit", component.Id()));
+    }
+
     if (std::fabs(minPowerPerUnit) < ZERO_PMIN)
     {
         return;
@@ -241,29 +288,33 @@ void runHeuristic(GemsHeuristicsState& state,
                                                       component,
                                                       HeuristicElement::MIN_DOWN_DURATION));
 
-    // The legacy guide computes ceil(production / maxPowerPerUnit) as an int
-    for (const double power: production)
-    {
-        checkedCeilToInt(maxPowerPerUnit > ZERO_PMIN ? power / maxPowerPerUnit : power,
-                         component,
-                         HeuristicElement::GENERATION_POWER);
-    }
-
     const int nbTimeSteps = static_cast<int>(state.nbTimeSteps);
     std::vector<int> guide(state.nbTimeSteps);
-    std::vector<int> numberOfUnits(state.nbTimeSteps);
-    OPT_CalculerLaCourbeGuideDuNombreDeGroupes(
-      nbTimeSteps,
-      [&production](int t) { return production[static_cast<std::size_t>(t)]; },
-      maxPowerPerUnit,
-      guide);
-    if (!OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(nbTimeSteps,
-                                                         minUpDownDuration,
-                                                         guide,
-                                                         numberOfUnits))
+    try
     {
-        return;
+        OPT_CalculerLaCourbeGuideDuNombreDeGroupes(
+          nbTimeSteps,
+          [&production](int t)
+          {
+              const auto power = production[t];
+              if (power <= -ZERO_PMIN)
+              {
+                  throw std::invalid_argument("negative generation at time step "
+                                              + std::to_string(t));
+              }
+              return power;
+          },
+          maxPowerPerUnit,
+          guide);
     }
+    catch (const std::invalid_argument& error)
+    {
+        throw GemsHeuristicError(
+          fmt::format("Component '{}': heuristic input 'generation_power': {}",
+                      component.Id(),
+                      error.what()));
+    }
+    const auto numberOfUnits = fastSchedule(guide, minUpDownDuration);
 
     std::vector<double> minimumGeneration(state.nbTimeSteps);
     for (std::size_t t = 0; t < minimumGeneration.size(); ++t)
@@ -290,6 +341,11 @@ void runHeuristic(GemsHeuristicsState& state,
 
     const auto numUnitsOn = input(heuristic.numUnitsOnOpt);
     const auto numUnitsMax = input(heuristic.numUnitsMax);
+    const auto& output = heuristic.minimumNumUnitsOn;
+    const HeuristicInput targetUpperBound{HeuristicElement::MINIMUM_NUM_UNITS_ON,
+                                          output.id,
+                                          HeuristicInputSource::VARIABLE_UPPER_BOUND};
+    const auto& hardUpper = capturedInput(state, component, targetUpperBound);
     const int minUpDuration = toDuration(scalar(heuristic.minUpDuration),
                                          state.nbTimeSteps,
                                          component,
@@ -303,20 +359,36 @@ void runHeuristic(GemsHeuristicsState& state,
     std::vector<int> maxNumUnits(state.nbTimeSteps);
     for (std::size_t t = 0; t < minNumUnits.size(); ++t)
     {
-        minNumUnits[t] = checkedCeilToInt(numUnitsOn[t],
-                                          component,
-                                          HeuristicElement::NUM_UNITS_ON_OPT);
-        maxNumUnits[t] = std::max(checkedCeilToInt(numUnitsMax[t],
-                                                   component,
-                                                   HeuristicElement::NUM_UNITS_MAX),
-                                  minNumUnits[t]);
+        const double unitsOn = numUnitsOn[t] < 0. && numUnitsOn[t] > -1e-6 ? 0. : numUnitsOn[t];
+        minNumUnits[t] = checkedCeilToInt(unitsOn, component, HeuristicElement::NUM_UNITS_ON_OPT);
+        const int available = checkedCeilToInt(numUnitsMax[t],
+                                               component,
+                                               HeuristicElement::NUM_UNITS_MAX);
+        const auto upper = std::min(static_cast<double>(available), std::floor(hardUpper[t]));
+        if (std::isnan(hardUpper[t]) || upper < minNumUnits[t])
+        {
+            throw GemsHeuristicError(
+              fmt::format("Component '{}': heuristic minimum {} for '{}' exceeds the available "
+                          "whole units ({}) at time step {}",
+                          component.Id(),
+                          minNumUnits[t],
+                          output.id,
+                          upper,
+                          state.firstGlobalTimeStep + t));
+        }
+        maxNumUnits[t] = static_cast<int>(upper);
     }
 
-    OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(minNumUnits,
-                                                         maxNumUnits,
-                                                         minUpDuration,
-                                                         minDownDuration,
-                                                         static_cast<int>(state.nbTimeSteps));
+    if (!OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(minNumUnits,
+                                                              maxNumUnits,
+                                                              minUpDuration,
+                                                              minDownDuration,
+                                                              static_cast<int>(state.nbTimeSteps))
+        || !std::ranges::equal(minNumUnits, maxNumUnits, std::less_equal{}))
+    {
+        throw GemsHeuristicError(
+          fmt::format("Component '{}': no valid accurate heuristic schedule", component.Id()));
+    }
 
     setOutput(state,
               component,
@@ -405,6 +477,16 @@ void captureGemsHeuristicInputs(GemsHeuristicsState& state,
               for (const HeuristicInput& input: heuristicInputs(bindings))
               {
                   captureInput(state, optimEntityContainer, fillContext, component, input);
+              }
+              if constexpr (std::is_same_v<std::decay_t<decltype(bindings)>, AccurateHeuristic>)
+              {
+                  captureInput(state,
+                               optimEntityContainer,
+                               fillContext,
+                               component,
+                               {HeuristicElement::MINIMUM_NUM_UNITS_ON,
+                                bindings.minimumNumUnitsOn.id,
+                                HeuristicInputSource::VARIABLE_UPPER_BOUND});
               }
           },
           *heuristic);
