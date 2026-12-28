@@ -11,7 +11,6 @@
 #include <memory>
 #include <string>
 
-#include <boost/test/data/test_case.hpp>
 #include <boost/test/unit_test.hpp>
 
 #include <antares/io/outputs/SimulationTablePath.h>
@@ -138,23 +137,31 @@ BOOST_FIXTURE_TEST_CASE(adequacy_zip_label_now, Fixture)
     BOOST_CHECK_EQUAL(actualOutput_suffix, expectedOutput_suffix);
 }
 
-BOOST_DATA_TEST_CASE_F(Fixture,
-                       simulation_table_output_directory_creation_respects_output_selection,
-                       boost::unit_test::data::make({true, false}),
-                       simulationTableEnabled)
+BOOST_FIXTURE_TEST_CASE(prepare_output_does_not_create_the_simulation_tables_folder, Fixture)
 {
+    // The folder is created with the first table written, so a run stopped at load
+    // (e.g. by the calendar checks) leaves no simulation-tables folder.
     auto study = std::make_unique<Study>();
     study->folder = outputRoot;
-    if (simulationTableEnabled)
-    {
-        study->parameters.outputSelection = OutputSelection{OutputSelection::SimulationTable};
-    }
+    study->parameters.outputSelection = OutputSelection{OutputSelection::SimulationTable};
 
     study->prepareOutput();
 
-    BOOST_CHECK_EQUAL(fs::is_directory(
-                        Antares::IO::Outputs::simulationTableOutputDirectory(study->folderOutput)),
-                      simulationTableEnabled);
+    BOOST_CHECK(
+      !fs::exists(Antares::IO::Outputs::simulationTableOutputDirectory(study->folderOutput)));
+}
+
+BOOST_FIXTURE_TEST_CASE(prepare_output_creates_the_output_folder_for_zipped_simulation_tables,
+                        Fixture)
+{
+    auto study = std::make_unique<Study>();
+    study->folder = outputRoot;
+    study->parameters.outputSelection = OutputSelection{OutputSelection::SimulationTable};
+    study->parameters.resultFormat = zipArchive;
+
+    study->prepareOutput();
+
+    BOOST_CHECK(fs::is_directory(study->folderOutput));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

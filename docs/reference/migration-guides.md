@@ -13,6 +13,21 @@ The optional `threshold-ens` property in the `[adequacy patch]` section of
 **settings/generaldata.ini** sets the per-area ENS cutoff applied after CSR. It defaults to
 `0.0` MWh and is independent of `threshold-initiate-curtailment-sharing-rule`.
 
+#### Calendar parameters checked when writing simulation tables
+
+When simulation tables are written (`--output=simulation-tables` or `--output=all`) with
+`simplex-range = week`, the solver now stops at load if the calendar parameters of
+**settings/generaldata.ini** contradict each other. Studies that used to run with an empty, `0` or
+inconsistent `horizon` must be fixed:
+
+- `horizon` must give a year: `YYYY`, or `YYYY-(YYYY+1)` when `first-month-in-year` is not `january`.
+- The 1st of January of that year must be the day given by `january.1st`.
+- The year holding February must match `leapyear`.
+
+Every failure is reported, with the values of `horizon` that fix it. `horizon` has no effect on the
+results, so changing it does not alter them. Runs that write no simulation table are not checked. See
+[horizon](solver/parameters.md#horizon).
+
 ## v10.3.0
 
 ### Input
