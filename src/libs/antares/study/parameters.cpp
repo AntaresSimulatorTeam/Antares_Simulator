@@ -283,6 +283,7 @@ void Parameters::reset()
     firstWeekday = monday;
     firstMonthInYear = january;
     leapYear = false;
+    horizon.clear();
 
     effectiveNbYears = 0;
 
@@ -1186,9 +1187,10 @@ static bool SGDIntLoadFamily_Legacy(Parameters& d,
         return true;
     }
 
-    // was never used, metadata
+    // Dates the Views calendar, see ViewBuilder::calendarFirstDay
     if (key == "horizon")
     {
+        d.horizon = rawvalue;
         return true;
     }
 
