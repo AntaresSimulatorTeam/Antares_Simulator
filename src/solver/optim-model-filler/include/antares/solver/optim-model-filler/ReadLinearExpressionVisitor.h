@@ -99,6 +99,9 @@ public:
     Antares::Optimization::TimeDependentLinearExpression visit(
       const Nodes::FunctionNode* node) override;
 
+    static void checkForbiddenInTimeArgument(const Nodes::Node* argument,
+                                             const Nodes::Node* parent);
+
 private:
     Optimization::TimeDependentLinearExpression visitPower(const Nodes::FunctionNode* node);
     Optimization::TimeDependentLinearExpression visitFloor(const Nodes::FunctionNode* node);
