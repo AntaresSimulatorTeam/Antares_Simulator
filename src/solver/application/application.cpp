@@ -471,7 +471,7 @@ void Application::execute()
 
     // Save about-the-study files (comments, notes, etc.)
     pStudy->saveAboutTheStudy(*resultWriter);
-    
+
     ViewBuilder::exportSystemForView(*pStudy, resultWriter.get());
     ViewBuilder::checkSystemContent(*pStudy);
     logs.info() << "system-for-views.yml has been generated in the output folder's views/input "
