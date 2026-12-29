@@ -83,9 +83,9 @@ inline std::string BuildLinkComponentId(const std::string& origin, const std::st
 {
     if (origin < destination)
     {
-        return Antares::SanitizeId(origin + "_" + destination);
+        return Antares::SanitizeId(origin + "@" + destination);
     }
-    return Antares::SanitizeId(destination + "_" + origin);
+    return Antares::SanitizeId(destination + "@" + origin);
 }
 
 // Structured legacy descriptions, parallel to the names vector.

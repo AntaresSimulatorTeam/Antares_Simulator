@@ -64,7 +64,7 @@ BOOST_AUTO_TEST_CASE(direct_flow_records_origin_destination_as_component)
 
     BOOST_REQUIRE(info[2].has_value());
     BOOST_CHECK_EQUAL(info[2]->name, "DirectFlow");
-    BOOST_CHECK_EQUAL(info[2]->component, "de_fr");
+    BOOST_CHECK_EQUAL(info[2]->component, "de@fr");
     BOOST_CHECK_EQUAL(info[2]->timeIndex, 7u);
 }
 
