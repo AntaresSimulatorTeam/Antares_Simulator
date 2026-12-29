@@ -118,6 +118,32 @@ BOOST_FIXTURE_TEST_CASE(reduced_cost_throw, Fixture)
                       "'var': reduced_cost can only be used on variables located in subproblems"));
 }
 
+BOOST_FIXTURE_TEST_CASE(reduced_cost_master_var_reports_single_error, Fixture)
+{
+    Node* root = registry.create<FunctionNode>(FunctionNodeType::reduced_cost,
+                                               registry.create<VariableNode>("var", 0));
+
+    std::vector<Variable> variables;
+    variables.push_back({"var", {}, {}, ValueType::FLOAT, {}, {}, Location::MASTER});
+
+    auto model = modelBuilder.withVariables(std::move(variables)).withId("base model").build();
+    auto system = systemBuilder
+                    .withComponents(
+                      {componentBuilder.withModel(&model).withId("component").build()})
+                    .withId("system")
+                    .build();
+
+    BOOST_CHECK_EXCEPTION(
+      checkExpression(root, Location::SUBPROBLEMS, model, system, "reduced_cost(var)"),
+      LocationError,
+      [](const LocationError& e)
+      {
+          return std::string_view(e.what())
+                 == "Model 'base model': In expression 'reduced_cost(var)': Error for variable "
+                    "'var': reduced_cost can only be used on variables located in subproblems";
+      });
+}
+
 BOOST_FIXTURE_TEST_CASE(dual_throw, Fixture)
 {
     Node* root = registry.create<FunctionNode>(FunctionNodeType::dual,

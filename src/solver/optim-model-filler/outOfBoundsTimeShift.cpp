@@ -33,15 +33,38 @@ bool check(const Expressions::Nodes::Node* node,
            Expressions::Visitors::EvalVisitor& evalVisitor,
            Memo& memo);
 
-bool containsTimeSum(const Expressions::Nodes::Node* node)
+bool containsTimeSum(const Expressions::Nodes::Node* node,
+                     const ModelerStudy::SystemModel::Component& component)
 {
+    if (!node)
+    {
+        return false;
+    }
     if (dynamic_cast<const Expressions::Nodes::TimeSumNode*>(node))
     {
         return true;
     }
+    if (const auto* portFieldSumNode = dynamic_cast<const Expressions::Nodes::PortFieldSumNode*>(
+          node))
+    {
+        if (!component.isPortConnected(portFieldSumNode->getPortName()))
+        {
+            return containsTimeSum(portFieldSumNode->noConnectionExpr(), component);
+        }
+        return std::ranges::any_of(
+          component.componentConnectionsViaPort(portFieldSumNode->getPortName()),
+          [&](const ModelerStudy::SystemModel::ConnectionEnd& connectionEnd)
+          {
+              const auto& peer = connectionEnd.component();
+              const auto* peerExpression = peer.nodeAtPortField(connectionEnd.port().Id(),
+                                                                portFieldSumNode->getFieldName());
+              return containsTimeSum(peerExpression, peer);
+          });
+    }
     if (const auto* parent = dynamic_cast<const Expressions::Nodes::ParentNode*>(node))
     {
-        return std::ranges::any_of(parent->getConstOperands(), containsTimeSum);
+        return std::ranges::any_of(parent->getConstOperands(),
+                                   [&](const auto* op) { return containsTimeSum(op, component); });
     }
     return false;
 }
@@ -51,7 +74,7 @@ bool containsTimeSum(const Expressions::Nodes::Node* node)
 bool isTimeIndependent(const Expressions::Nodes::Node* node,
                        Expressions::Visitors::EvalVisitor& evalVisitor)
 {
-    if (containsTimeSum(node))
+    if (containsTimeSum(node, evalVisitor.component()))
     {
         return false;
     }

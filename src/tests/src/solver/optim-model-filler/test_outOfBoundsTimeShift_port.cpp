@@ -188,6 +188,25 @@ BOOST_FIXTURE_TEST_CASE(shift_outside_the_sum_is_still_detected_when_port_is_con
     BOOST_CHECK(!outOfBoundsAt(node, 1));
 }
 
+BOOST_FIXTURE_TEST_CASE(time_index_ignores_time_sum_in_inactive_fallback_when_connected,
+                        PortFieldSumTimeShiftFixture)
+{
+    // Fallback contains a TimeSumNode (time-dependent), while the connected peer is constant.
+    auto* fallback = create<TimeSumNode>(create<LiteralNode>(0.),
+                                         create<LiteralNode>(1.),
+                                         create<LiteralNode>(1.));
+    auto* sum = create<PortFieldSumNode>("port", "field", fallback);
+    auto* indexed = create<TimeIndexNode>(sum, create<LiteralNode>(99.));
+
+    // Unconnected: fallback is active -> time-dependent -> out-of-range index throws
+    BOOST_CHECK_THROW(outOfBoundsAt(indexed, 0), Antares::Error::InvalidArgumentError);
+
+    // Connected to constant peer: fallback is ignored -> time-independent -> does not throw
+    auto& peer = addComponent("peer", create<LiteralNode>(0.));
+    connect(owner, peer);
+    BOOST_CHECK(!outOfBoundsAt(indexed, 0));
+}
+
 BOOST_FIXTURE_TEST_CASE(only_second_connection_is_shifted, PortFieldSumTimeShiftFixture)
 {
     auto* expression = ownerExpression();

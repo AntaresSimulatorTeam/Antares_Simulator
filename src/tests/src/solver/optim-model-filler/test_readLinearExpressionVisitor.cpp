@@ -648,6 +648,26 @@ BOOST_AUTO_TEST_CASE(area_connection_price_field_forbidden_in_linear_expression)
       containsMessage("Field 'price' of port 'generation' holds the dual value of a legacy area's "
                       "balance equation and can only be used in extra-outputs, not in a linear "
                       "expression."));
+
+    // Unconnected port with a no_connection_expr must still reject the price field
+    SystemModel::Component unconnected = SystemModel::ComponentBuilder()
+                                           .withId("gen2")
+                                           .withModel(&model)
+                                           .withScenarioGroupId("GROUP")
+                                           .build();
+    ReadLinearExpressionVisitor unconnectedVisitor(optimContainer,
+                                                   ctx,
+                                                   unconnected,
+                                                   &data,
+                                                   scenarioGroupRepository);
+    LiteralNode fallback(42.);
+    PortFieldSumNode priceSumWithFallback("generation", "price", &fallback);
+    BOOST_CHECK_EXCEPTION(
+      unconnectedVisitor.dispatch(&priceSumWithFallback),
+      Antares::Error::InvalidArgumentError,
+      containsMessage("Field 'price' of port 'generation' holds the dual value of a legacy area's "
+                      "balance equation and can only be used in extra-outputs, not in a linear "
+                      "expression."));
 }
 
 BOOST_FIXTURE_TEST_CASE(sum_connections_on_unconnected_port_uses_no_connection_expr,

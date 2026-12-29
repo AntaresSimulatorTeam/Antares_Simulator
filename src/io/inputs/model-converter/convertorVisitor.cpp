@@ -7,6 +7,7 @@
 
 #include <boost/algorithm/string.hpp>
 
+#include <antares/expressions/iterators/pre-order.h>
 #include <antares/expressions/nodes/ExpressionsNodes.h>
 #include <antares/io/inputs/model-converter/convertorVisitor.h>
 #include "antares/expressions/nodes/TimeSumNode.h"
@@ -464,7 +465,14 @@ std::any ConvertorVisitor::visitPortFieldSum(ExprParser::PortFieldSumContext* co
                                          op));
         }
         noConnectionExpr = std::any_cast<Node*>(visit(context->expr()));
-        if (dynamic_cast<ComparisonNode*>(noConnectionExpr))
+        ASTconst subtree(noConnectionExpr);
+        const bool hasComparison = std::any_of(subtree.begin(),
+                                               subtree.end(),
+                                               [](const Node& n) {
+                                                   return dynamic_cast<const ComparisonNode*>(&n)
+                                                          != nullptr;
+                                               });
+        if (hasComparison)
         {
             throw InputError(fmt::format("In 'sum_connections({}.{}, ...)': 'no_connection_expr' "
                                          "must be a value, not a comparison",

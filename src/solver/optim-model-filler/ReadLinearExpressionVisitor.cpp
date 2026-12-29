@@ -186,12 +186,6 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(
     auto& portId = node->getPortName();
     auto& fieldId = node->getFieldName();
 
-    if (const auto* noConnectionExpr = node->noConnectionExpr();
-        noConnectionExpr && !component_.isPortConnected(portId))
-    {
-        return dispatch(noConnectionExpr);
-    }
-
     if (const auto& areaConnection = component_.areaConnectionAtPort(portId);
         areaConnection && !fieldId.empty() && areaConnection->price == fieldId)
     {
@@ -200,6 +194,12 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(
           "and can only be used in extra-outputs, not in a linear expression.",
           fieldId,
           portId));
+    }
+
+    if (const auto* noConnectionExpr = node->noConnectionExpr();
+        noConnectionExpr && !component_.isPortConnected(portId))
+    {
+        return dispatch(noConnectionExpr);
     }
 
     TimeDependentLinearExpression to_return(nbtimeSteps_);

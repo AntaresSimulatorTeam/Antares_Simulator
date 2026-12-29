@@ -47,7 +47,7 @@ public:
      *
      * @return The default expression, or nullptr if none was given.
      */
-    Node* noConnectionExpr() const;
+    [[nodiscard]] Node* noConnectionExpr() const;
 
     std::string name() const override
     {

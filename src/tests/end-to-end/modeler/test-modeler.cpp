@@ -612,20 +612,36 @@ BOOST_DATA_TEST_CASE(sum_connections_no_connection_expr_with_investment_add_on,
                      testCase)
 {
     namespace fs = std::filesystem;
+
+    struct TempDirGuard
+    {
+        fs::path path;
+
+        explicit TempDirGuard(fs::path dir):
+            path(std::move(dir))
+        {
+            std::error_code ec;
+            fs::remove_all(path, ec);
+            fs::create_directories(path);
+        }
+
+        ~TempDirGuard()
+        {
+            std::error_code ec;
+            fs::remove_all(path, ec);
+        }
+    };
+
     const fs::path studyPath = fs::path(RESOURCES_DIR) / "modeler" / testCase.study;
-    const auto outputDir = fs::temp_directory_path() / ("antares-modeler-e2e-" + testCase.study);
-    std::error_code ec;
-    fs::remove_all(outputDir, ec);
-    fs::create_directories(outputDir);
+    const TempDirGuard outputDir(fs::temp_directory_path()
+                                 / ("antares-modeler-e2e-" + testCase.study));
 
     LoadFiles::FileLoader loader(studyPath);
-    Modeler modeler(loader, outputDir, TableFormat::CSV);
+    Modeler modeler(loader, outputDir.path, TableFormat::CSV);
     modeler.run();
 
     BOOST_REQUIRE(modeler.subProbSolution() != nullptr);
     BOOST_CHECK_CLOSE(modeler.subProbSolution()->getObjectiveValue(),
                       testCase.expectedObjective,
                       1e-6);
-
-    fs::remove_all(outputDir, ec);
 }
