@@ -21,6 +21,13 @@ enum class ViewType
 };
 
 void exportSystemForView(const Data::Study& study, Solver::IResultWriter* resultWriter);
+/**
+ * \brief Check that no component shares its id with one of its properties.
+ *
+ * \param study the study whose output folder holds views/input/system-for-views.yml
+ * \throws InputError if a component and one of its properties have the same id
+ */
+void checkSystemContent(const Data::Study& study);
 void exportViewConfig(const Data::Study& study, Solver::IResultWriter* resultWriter, ViewType type);
 
 YAML::Node generateSystemForView(const Antares::Data::Study& study);
