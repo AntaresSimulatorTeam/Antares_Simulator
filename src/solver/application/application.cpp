@@ -364,6 +364,8 @@ void Application::postParametersChecks() const
     checkFuelCostColumnNumber(pStudy->areas);
     checkCO2CostColumnNumber(pStudy->areas);
 
+    checkDistrictIdsDifferFromAreaIds(pStudy->setsOfAreas, pStudy->areas);
+
     checkThermalRampingWithFastMode(*pParameters);
 
     // The Views calendar dates the simulation tables: stop before any optimisation

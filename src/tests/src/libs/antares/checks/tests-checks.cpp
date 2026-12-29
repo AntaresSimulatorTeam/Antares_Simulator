@@ -352,6 +352,32 @@ BOOST_AUTO_TEST_CASE(co2cost_matrix_width_mismatch___exception_raised)
 
 BOOST_AUTO_TEST_SUITE_END()
 
+BOOST_AUTO_TEST_SUITE(check_district_ids)
+
+BOOST_AUTO_TEST_CASE(district_id_equals_area_id___exception_names_both)
+{
+    auto study = std::make_shared<Study>();
+    addAreaToListOfAreas(study->areas, "FR");
+    Sets::Options options;
+    study->setsOfAreas.add("fr", std::make_shared<Sets::SetAreasType>(), options);
+
+    BOOST_CHECK_EXCEPTION(checkDistrictIdsDifferFromAreaIds(study->setsOfAreas, study->areas),
+                          std::runtime_error,
+                          containsMessage("District 'fr' has the same id as area 'FR'"));
+}
+
+BOOST_AUTO_TEST_CASE(district_id_differs_from_area_ids___no_exception_raised)
+{
+    auto study = std::make_shared<Study>();
+    addAreaToListOfAreas(study->areas, "FR");
+    Sets::Options options;
+    study->setsOfAreas.add("eu", std::make_shared<Sets::SetAreasType>(), options);
+
+    BOOST_CHECK_NO_THROW(checkDistrictIdsDifferFromAreaIds(study->setsOfAreas, study->areas));
+}
+
+BOOST_AUTO_TEST_SUITE_END()
+
 BOOST_AUTO_TEST_SUITE(check_thermal_cluster_exceptions)
 
 BOOST_AUTO_TEST_CASE(IncompatibleDailyOptHeuristicForArea_message_contains_area_name)
