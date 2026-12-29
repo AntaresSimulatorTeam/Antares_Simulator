@@ -635,11 +635,17 @@ void fillInputGenerationSeries(const Study& study,
         const std::string areaId = Antares::SanitizeId(area.id);
         auto& entries = problem.InputGenerationOfArea[k];
 
-        auto addEntry = [&entries, PasDeTempsDebut, nbPdt](std::string componentName,
-                                                           const auto& valueAtHourInYear)
+        using enum PROBLEME_HEBDO::InputGenerationSource;
+        auto addEntry =
+          [&entries, PasDeTempsDebut, nbPdt](std::string componentName,
+                                             PROBLEME_HEBDO::InputGenerationSource source,
+                                             const auto& valueAtHourInYear,
+                                             Data::MiscGenIndex miscGenColumn = Data::fhhMax)
         {
             auto& entry = entries.emplace_back();
             entry.componentName = std::move(componentName);
+            entry.source = source;
+            entry.miscGenColumn = miscGenColumn;
             entry.availablePower.resize(nbPdt);
             for (unsigned hourInWeek = 0; hourInWeek < nbPdt; ++hourInWeek)
             {
@@ -650,8 +656,10 @@ void fillInputGenerationSeries(const Study& study,
         if (study.parameters.renewableGeneration.isAggregated())
         {
             addEntry(areaId + "_wind",
+                     Wind,
                      [&](int hour) { return area.wind.series.getCoefficient(year, hour); });
             addEntry(areaId + "_solar",
+                     Solar,
                      [&](int hour) { return area.solar.series.getCoefficient(year, hour); });
         }
         else
@@ -659,16 +667,22 @@ void fillInputGenerationSeries(const Study& study,
             for (const auto& cluster: area.renewable.list.each_enabled())
             {
                 addEntry(BuildRenewableClusterComponentId(areaId, cluster->id()),
+                         RenewableCluster,
                          [&](int hour) { return cluster->valueAtTimeStep(year, hour); });
             }
         }
         addEntry(areaId + "_run_of_river",
+                 RunOfRiver,
                  [&](int hour) { return area.hydro.series->ror.getCoefficient(year, hour); });
 
         for (int index = 0; index < Data::fhhMax; ++index)
         {
-            addEntry(Data::miscGenComponentId(areaId, static_cast<Data::MiscGenIndex>(index)),
-                     [&, index](int hour) { return area.miscGen[index][hour]; });
+            const auto column = static_cast<Data::MiscGenIndex>(index);
+            addEntry(
+              Data::miscGenComponentId(areaId, column),
+              MiscGen,
+              [&, index](int hour) { return area.miscGen[index][hour]; },
+              column);
         }
     }
 }

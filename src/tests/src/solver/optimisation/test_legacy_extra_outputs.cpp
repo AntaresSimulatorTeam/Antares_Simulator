@@ -19,6 +19,7 @@ using Antares::Optimization::AddLegacyExtraOutputs;
 using Antares::Optimization::DumpSimulationTableAfterPostProcess;
 using Antares::Optimization::LegacyBlockOrigin;
 using Antares::Optimization::LegacyVariableInfo;
+using InputGenerationSource = PROBLEME_HEBDO::InputGenerationSource;
 
 namespace
 {
@@ -278,9 +279,13 @@ struct Fixture
         // misc-gen entry, as filled by SIM_RenseignementProblemeHebdo.
         problem.InputGenerationOfArea.resize(3);
         problem.InputGenerationOfArea[0].push_back(
-          {.componentName = "area1_wind", .availablePower = std::vector<double>(nbPdt, 320.)});
+          {.componentName = "area1_wind",
+           .source = InputGenerationSource::Wind,
+           .availablePower = std::vector<double>(nbPdt, 320.)});
         problem.InputGenerationOfArea[0].push_back(
           {.componentName = "area1_combined_heat_power",
+           .source = InputGenerationSource::MiscGen,
+           .miscGenColumn = Antares::Data::fhhCHP,
            .availablePower = std::vector<double>(nbPdt, 12.5)});
 
         problem.CoutDeDefaillancePositiveSansBruit = {9500., 19000., 8500.};
@@ -926,8 +931,9 @@ BOOST_AUTO_TEST_CASE(actual_load_is_kept_when_the_all_zero_flag_is_false)
 
 BOOST_AUTO_TEST_CASE(ror_generation_rows_are_skipped_when_ror_series_is_all_zero)
 {
-    problem.InputGenerationOfArea[0].push_back(
-      {.componentName = "area1_run_of_river", .availablePower = {0.}});
+    problem.InputGenerationOfArea[0].push_back({.componentName = "area1_run_of_river",
+                                                .source = InputGenerationSource::RunOfRiver,
+                                                .availablePower = {0.}});
     auto analyzer = std::make_shared<Antares::Data::InactiveComponentsAnalyzer>();
     analyzer->setRorAllZero(0, true);
     inactiveComponents = analyzer;
@@ -942,8 +948,9 @@ BOOST_AUTO_TEST_CASE(ror_generation_rows_are_skipped_when_ror_series_is_all_zero
 
 BOOST_AUTO_TEST_CASE(solar_generation_rows_are_skipped_when_solar_series_is_all_zero)
 {
-    problem.InputGenerationOfArea[0].push_back(
-      {.componentName = "area1_solar", .availablePower = {0.}});
+    problem.InputGenerationOfArea[0].push_back({.componentName = "area1_solar",
+                                                .source = InputGenerationSource::Solar,
+                                                .availablePower = {0.}});
     auto analyzer = std::make_shared<Antares::Data::InactiveComponentsAnalyzer>();
     analyzer->setSolarAllZero(0, true);
     inactiveComponents = analyzer;
@@ -988,8 +995,10 @@ BOOST_AUTO_TEST_CASE(misc_gen_columns_are_suppressed_independently_of_each_other
     // A second misc-gen entry, conventionally column 1 ("area1_biomass"),
     // stays active while column 0 is flagged all-zero: each of the 8
     // misc-gen sub-components is suppressed independently.
-    problem.InputGenerationOfArea[0].push_back(
-      {.componentName = "area1_biomass", .availablePower = {42.}});
+    problem.InputGenerationOfArea[0].push_back({.componentName = "area1_biomass",
+                                                .source = InputGenerationSource::MiscGen,
+                                                .miscGenColumn = Antares::Data::fhhBioMass,
+                                                .availablePower = {42.}});
     auto analyzer = std::make_shared<Antares::Data::InactiveComponentsAnalyzer>();
     analyzer->setMiscGenColumnAllZero(0, 0, true); // combined_heat_power only
     inactiveComponents = analyzer;
@@ -997,6 +1006,40 @@ BOOST_AUTO_TEST_CASE(misc_gen_columns_are_suppressed_independently_of_each_other
 
     BOOST_CHECK(!FindRow(table, "generation_power", "area1_combined_heat_power").has_value());
     BOOST_CHECK(FindRow(table, "generation_power", "area1_biomass").has_value());
+}
+
+BOOST_AUTO_TEST_CASE(renewable_cluster_rows_do_not_depend_on_the_cluster_name)
+{
+    // Names ending like the aggregated wind/solar/ROR or misc-gen components,
+    // whose series are all zero in the area.
+    const std::vector<std::string> components = {"area1_renewable_offshore_wind",
+                                                 "area1_renewable_roof_solar",
+                                                 "area1_renewable_run_of_river",
+                                                 "area1_renewable_waste"};
+    for (const auto& component: components)
+    {
+        problem.InputGenerationOfArea[0].push_back(
+          {.componentName = component,
+           .source = InputGenerationSource::RenewableCluster,
+           .availablePower = {42.}});
+    }
+    auto analyzer = std::make_shared<Antares::Data::InactiveComponentsAnalyzer>();
+    analyzer->setWindAllZero(0, true);
+    analyzer->setSolarAllZero(0, true);
+    analyzer->setRorAllZero(0, true);
+    analyzer->setMiscGenColumnAllZero(0, Antares::Data::fhhWaste, true);
+    inactiveComponents = analyzer;
+    fill();
+
+    for (const auto& component: components)
+    {
+        BOOST_TEST_CONTEXT(component)
+        {
+            BOOST_CHECK(FindRow(table, "generation_power", component).has_value());
+            BOOST_CHECK(FindRow(table, "minus_generation", component).has_value());
+            BOOST_CHECK(FindRow(table, "balance_port.flow", component).has_value());
+        }
+    }
 }
 
 BOOST_AUTO_TEST_CASE(storage_profit_is_net_withdrawal_times_area_price)

@@ -668,6 +668,15 @@ struct PROBLEME_HEBDO
     uint32_t NumberOfShortTermStorages = 0;
     std::vector<AREA_INPUT> ShortTermStorage;
 
+    enum class InputGenerationSource
+    {
+        Wind,
+        Solar,
+        RunOfRiver,
+        MiscGen,
+        RenewableCluster
+    };
+
     // Input-data generation series (renewable clusters or aggregated
     // wind/solar/ROR, misc gen entries) copied from the study each week so the
     // simulation-table extra outputs can emit rows for components that are not
@@ -676,6 +685,8 @@ struct PROBLEME_HEBDO
     struct INPUT_GENERATION
     {
         std::string componentName;
+        InputGenerationSource source;
+        MiscGenIndex miscGenColumn = fhhMax; // only set when source is MiscGen
         std::vector<double> availablePower;
     };
 
