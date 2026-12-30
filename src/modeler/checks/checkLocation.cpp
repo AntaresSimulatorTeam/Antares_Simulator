@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 #include <fmt/format.h>
+#include <unordered_set>
 #include <vector>
 
 #include <antares/expressions/iterators/pre-order.h>
@@ -162,8 +163,14 @@ void collectExpressionErrors(const Node* expression,
                              const std::string& context,
                              std::vector<std::string>& errors)
 {
+    std::unordered_set<const Node*> checkedReducedCostOperands;
     for (const auto& node: ASTconst(expression))
     {
+        if (checkedReducedCostOperands.contains(&node))
+        {
+            continue;
+        }
+
         // base variable
         if (const auto* varNode = dynamic_cast<const VariableNode*>(&node); varNode)
         {
@@ -231,6 +238,14 @@ void collectExpressionErrors(const Node* expression,
         }
 
         // handle dual and reduced_cost
+        if (const auto* functionNode = dynamic_cast<const FunctionNode*>(&node);
+            functionNode && functionNode->type() == FunctionNodeType::reduced_cost
+            && !functionNode->getOperands().empty())
+        {
+            // reduced_cost's operand is validated by checkFunctionNode; avoid a duplicate
+            // VariableNode error when ASTconst descends into it.
+            checkedReducedCostOperands.insert(functionNode->getOperands().at(0));
+        }
         try
         {
             checkFunctionNode(node, model, exprStr);

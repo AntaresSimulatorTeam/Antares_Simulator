@@ -17,7 +17,14 @@ toc_depth: 2
   run, i.e. when `unit-commitment-mode = milp` or in Expansion mode. See the
   [migration guide](../reference/migration-guides.md)
   
+* Runs that write simulation tables (`--output=simulation-tables` or `--output=all`) with `simplex-range = week` now
+  stop at load if `horizon`, `january.1st`, `leapyear` and `first-month-in-year` contradict each other. The error
+  lists the values of `horizon` that would fix it. See [horizon](../reference/solver/parameters.md#horizon)
+
 #### Features
+
+* Write the Views calendar `views/input/calendar.csv` with the simulation tables: the block and the date of each
+  `absolute_time_index`, computed from `horizon` and the calendar parameters [ANT-6078]
 
 * Write one simulation table per stage of the weekly resolution, so the effect of each
   post-treatment is observable: `optim-nb-1`, `optim-nb-2`, `peak-shaving` (the peak-shaving /
@@ -54,6 +61,9 @@ toc_depth: 2
   can read the legacy area's marginal price with `sum_connections(<port>.<price-field>)`, e.g. to
   compute a profit output. The price is 0 when the problem is solved as a MILP. The field must be one
   of the port type's fields
+* Add an optional default value to `sum_connections`: `sum_connections(port.field, no_connection_expr = expr)`
+  evaluates to `expr` when the port is not connected, so an investment add-on can be plugged on an
+  operational model without modifying it [ANT-4344]
 
 #### Reserves
 
