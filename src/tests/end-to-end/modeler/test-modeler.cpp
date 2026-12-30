@@ -235,6 +235,7 @@ BOOST_AUTO_TEST_CASE(Minimal_system_minimize_to_0)
 BOOST_AUTO_TEST_CASE(relaxed_integer_variable_uses_the_lp_backend)
 {
     InMemoryLoader loader;
+    // The loader uses Sirius, which supports LP but cannot construct a MIP problem.
     loader.integerVariable = true;
     loader.lower_bound = loader.fixture.literal(0.5);
     loader.strategy = {.kind = IntegerStrategyKind::RELAXED, .heuristic = std::nullopt};

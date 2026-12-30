@@ -4,6 +4,7 @@
 #pragma once
 
 #include <functional>
+#include <span>
 #include <vector>
 
 // Algorithmic cores of the thermal heuristics run between the two optimisations. They are shared
@@ -26,6 +27,14 @@ void OPT_CalculerLaCourbeGuideDuNombreDeGroupes(int NombreDePasDeTemps,
   int MUTetMDT,
   const std::vector<int>& NbGrpCourbeGuide,
   std::vector<int>& NbGrpOpt);
+
+namespace Antares::Optimization
+{
+/// GEMS fast schedule: every cyclic block contains at least duration time steps.
+/// The guide is nonempty and duration is in [1, guide.size()].
+[[nodiscard]] std::vector<int> computeFullBlockSchedule(std::span<const int> guide,
+                                                        std::size_t duration);
+} // namespace Antares::Optimization
 
 /// Heuristic "accurate": adjusts the minimum number of units on to respect the minimum up and
 /// down durations (auxiliary linear problem). NbMinOptDeGroupesEnMarche is updated in place when

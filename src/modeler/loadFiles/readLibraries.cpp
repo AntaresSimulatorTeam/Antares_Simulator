@@ -351,8 +351,7 @@ void checkHeuristicElementBinding(const YmlModel::Model& model,
     }
 }
 
-/// Checks that a variable bound used as heuristic input is defined in the model (an undefined
-/// bound is infinite)
+/// Checks that a variable bound used as heuristic input is defined or has a finite default.
 void checkInputBoundIsDefined(const YmlModel::Model& model,
                               const std::string& errorPrefix,
                               SystemModel::HeuristicElement element,
@@ -366,7 +365,7 @@ void checkInputBoundIsDefined(const YmlModel::Model& model,
     }
     const auto it = std::ranges::find(model.variables, id, &YmlModel::Variable::id);
     const auto& bound = isLower ? it->lower_bound : it->upper_bound;
-    if (bound.input_expr.empty())
+    if (bound.input_expr.empty() && it->variable_type != YmlModel::ValueType::BOOL)
     {
         throw Error::InvalidArgumentError(
           errorPrefix + "'" + std::string(SystemModel::toString(element)) + "': '" + id

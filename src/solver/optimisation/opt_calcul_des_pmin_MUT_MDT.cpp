@@ -1,6 +1,7 @@
 // Copyright 2007-2026, RTE (https://www.rte-france.com)
 // SPDX-License-Identifier: MPL-2.0
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <functional>
@@ -12,6 +13,49 @@
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
 
 constexpr double ZERO_PMIN = 1.e-2;
+
+std::vector<int> Antares::Optimization::computeFullBlockSchedule(std::span<const int> guide,
+                                                                 std::size_t duration)
+{
+    const auto horizon = guide.size();
+    if (duration == 0 || duration > horizon)
+    {
+        throw std::invalid_argument("Fast thermal heuristic: invalid block duration");
+    }
+    const auto blocks = horizon / duration;
+    const auto remainder = horizon % duration;
+    // Unlike the legacy partition, include the remainder in the last block. Try all cyclic
+    // placements of that block (only duration phases when evenly divisible).
+    const auto phases = blocks == 1 ? 1 : (remainder == 0 ? duration : horizon);
+    std::vector<int> best(horizon), candidate(horizon);
+    auto bestScore = std::numeric_limits<double>::infinity();
+    for (std::size_t start = 0; start < phases; ++start)
+    {
+        double score = 0.;
+        auto offset = start;
+        for (std::size_t block = 0; block < blocks; ++block)
+        {
+            const auto length = duration + (block + 1 == blocks ? remainder : 0);
+            int units = 0;
+            for (std::size_t t = offset; t < offset + length; ++t)
+            {
+                units = std::max(units, guide[t % horizon]);
+            }
+            for (std::size_t t = offset; t < offset + length; ++t)
+            {
+                candidate[t % horizon] = units;
+            }
+            score += static_cast<double>(units) * length;
+            offset += length;
+        }
+        if (score < bestScore)
+        {
+            bestScore = score;
+            best.swap(candidate);
+        }
+    }
+    return best;
+}
 
 double OPT_CalculerAireMaxPminJour(int PremierPdt,
                                    int DernierPdt,

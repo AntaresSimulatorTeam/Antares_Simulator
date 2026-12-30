@@ -3,6 +3,7 @@
 
 #include <functional>
 #include <mutex>
+#include <optional>
 
 #include <antares/logs/logs.h>
 #include "antares/io/outputs/OptimisationsSimulationTable.h"
@@ -12,6 +13,7 @@
 #include "antares/solver/optimisation/gemsThermalHeuristics.h"
 #include "antares/solver/optimisation/opt_export_structure.h"
 #include "antares/solver/optimisation/opt_fonctions.h"
+#include "antares/solver/optimisation/simplex/LpFiller.h"
 #include "antares/solver/simulation/ISimulationObserver.h"
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
 #include "antares/solver/utils/filename.h"
@@ -309,21 +311,8 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
 
     callIfExport(options.exportBehavior, [&] { OPT_ExportStructures(problemeHebdo, writer); });
 
-    // GEMS components with integer strategy "heuristic": clear the values of the previous week
     const bool useGemsThermalHeuristics = problemeHebdo->useGemsThermalHeuristics
                                           && problemeHebdo->modelerData;
-    if (useGemsThermalHeuristics)
-    {
-        if (!problemeHebdo->gemsHeuristicsState)
-        {
-            problemeHebdo->gemsHeuristicsState = std::make_shared<
-              Antares::Optimization::GemsHeuristicsState>();
-        }
-        Antares::Optimization::resetGemsHeuristicsState(
-          *problemeHebdo->gemsHeuristicsState,
-          static_cast<unsigned>(problemeHebdo->HeureDansLAnnee),
-          static_cast<unsigned>(problemeHebdo->NombreDePasDeTemps));
-    }
     auto* firstOptimSimulationTable = simulationTables
                                         ? simulationTables->firstOptimSimulationTable()
                                         : nullptr;
@@ -350,11 +339,19 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
         {
             runThermalHeuristic(problemeHebdo);
         }
+        std::optional<LinearProblem::VariableBoundOverrides> boundOverrides;
         if (useGemsThermalHeuristics)
         {
-            Antares::Optimization::runGemsThermalHeuristics(*problemeHebdo->gemsHeuristicsState,
-                                                            *problemeHebdo->modelerData,
-                                                            problemeHebdo->year);
+            // Weekly mode has one subproblem; its solved entities remain available until pass two.
+            const auto context = Solver::Optimization::Simplex::LpFiller::buildFillContext(
+              *problemeHebdo,
+              0);
+            const Antares::Optimization::GemsHeuristicSession session(
+              *problemeHebdo->modelerData,
+              *problemeHebdo->optimEntityContainer,
+              context,
+              problemeHebdo->NombreDePasDeTemps);
+            boundOverrides = session.computeOverrides();
         }
         auto* secondOptimSimulationTable = simulationTables
                                              ? simulationTables->secondOptimSimulationTable()
@@ -366,9 +363,7 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
                                      simulationObserver,
                                      secondOptimSimulationTable,
                                      inactiveComponents,
-                                     useGemsThermalHeuristics
-                                       ? &problemeHebdo->gemsHeuristicsState->boundOverrides
-                                       : nullptr);
+                                     boundOverrides ? &*boundOverrides : nullptr);
     }
     return ret;
 }

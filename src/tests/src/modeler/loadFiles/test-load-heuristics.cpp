@@ -5,6 +5,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <unit_test_utils.h>
 
 #include <boost/test/unit_test.hpp>
@@ -86,7 +87,7 @@ const std::string accurateHeuristic = R"(
         outputs:
           - heuristic-element: minimum_num_units_on
             id: nb_units_on
-            type: variable-upper-bound)";
+            type: variable-lower-bound)";
 
 std::string optimConfig(const std::string& heuristics)
 {
@@ -97,19 +98,25 @@ struct HeuristicsFixture
 {
     HeuristicsFixture()
     {
-        studyFolder = std::filesystem::temp_directory_path() / "antares-test-load-heuristics";
-        std::filesystem::remove_all(studyFolder);
-        std::filesystem::create_directories(studyFolder / "input" / "model-libraries");
-        write(studyFolder / "input" / "model-libraries" / "lib.yml", thermalLibrary);
+        std::random_device random;
+        do
+        {
+            studyFolder = std::filesystem::temp_directory_path()
+                          / ("antares-test-load-heuristics-" + std::to_string(random()));
+        } while (!std::filesystem::create_directory(studyFolder));
     }
 
     ~HeuristicsFixture()
     {
-        std::filesystem::remove_all(studyFolder);
+        std::error_code error;
+        std::filesystem::remove_all(studyFolder, error);
     }
 
-    LoadedLibraries load(const std::string& optimConfigContent)
+    LoadedLibraries load(const std::string& optimConfigContent,
+                         const std::string& library = thermalLibrary)
     {
+        std::filesystem::create_directories(studyFolder / "input" / "model-libraries");
+        write(studyFolder / "input" / "model-libraries" / "lib.yml", library);
         write(studyFolder / "input" / "optim-config.yml", optimConfigContent);
         return loadLibraries(studyFolder);
     }
@@ -126,6 +133,7 @@ struct HeuristicsFixture
 /// The thermal model of the loaded libraries
 const Model& thermalModel(const LoadedLibraries& loaded)
 {
+    BOOST_REQUIRE(!loaded.libraries.empty());
     return loaded.libraries[0].Models().at("thermal");
 }
 
@@ -167,7 +175,36 @@ BOOST_FIXTURE_TEST_CASE(both_heuristics_are_converted, HeuristicsFixture)
     BOOST_REQUIRE(accuratePtr != nullptr);
     const auto& accurate = std::get<AccurateHeuristic>(*accuratePtr);
     BOOST_CHECK(accurate.numUnitsMax.source == HeuristicInputSource::VARIABLE_UPPER_BOUND);
-    BOOST_CHECK(accurate.minimumNumUnitsOn.target == HeuristicOutputTarget::VARIABLE_UPPER_BOUND);
+    BOOST_CHECK_EQUAL(accurate.minimumNumUnitsOn.id, "nb_units_on");
+    BOOST_CHECK(accurate.minimumNumUnitsOn.target == HeuristicOutputTarget::VARIABLE_LOWER_BOUND);
+}
+
+BOOST_FIXTURE_TEST_CASE(minimum_outputs_can_target_upper_bounds, HeuristicsFixture)
+{
+    const auto loaded = load(optimConfig(
+      replace(fastHeuristic, "type: variable-lower-bound", "type: variable-upper-bound")
+      + replace(accurateHeuristic, "type: variable-lower-bound", "type: variable-upper-bound")));
+    const auto* fast = thermalModel(loaded).heuristic(HeuristicType::FAST);
+    const auto* accurate = thermalModel(loaded).heuristic(HeuristicType::ACCURATE);
+    BOOST_REQUIRE(fast);
+    BOOST_REQUIRE(accurate);
+    BOOST_CHECK(std::get<FastHeuristic>(*fast).minimumGenerationPower.target
+                == HeuristicOutputTarget::VARIABLE_UPPER_BOUND);
+    BOOST_CHECK(std::get<AccurateHeuristic>(*accurate).minimumNumUnitsOn.target
+                == HeuristicOutputTarget::VARIABLE_UPPER_BOUND);
+}
+
+BOOST_FIXTURE_TEST_CASE(implicit_boolean_bounds_can_be_inputs, HeuristicsFixture)
+{
+    const auto library = replace(
+      thermalLibrary,
+      "lower-bound: 0\n          upper-bound: nb_units_max\n          variable-type: integer",
+      "variable-type: boolean");
+    BOOST_CHECK_NO_THROW(load(optimConfig(accurateHeuristic), library));
+    BOOST_CHECK_NO_THROW(load(optimConfig(replace(accurateHeuristic,
+                                                  "type: variable-upper-bound",
+                                                  "type: variable-lower-bound")),
+                              library));
 }
 
 BOOST_FIXTURE_TEST_CASE(variable_bounds_can_be_inputs, HeuristicsFixture)
@@ -224,9 +261,12 @@ BOOST_FIXTURE_TEST_CASE(unknown_input_type, HeuristicsFixture)
 
 BOOST_FIXTURE_TEST_CASE(output_type_must_be_a_variable_bound, HeuristicsFixture)
 {
-    checkLoadingFails(*this,
-                      replace(fastHeuristic, "type: variable-lower-bound", "type: parameter"),
-                      "unknown heuristic output type 'parameter'");
+    for (const std::string type: {"parameter", "variable-solution"})
+    {
+        checkLoadingFails(*this,
+                          replace(fastHeuristic, "type: variable-lower-bound", "type: " + type),
+                          "unknown heuristic output type '" + type + "'");
+    }
 }
 
 BOOST_AUTO_TEST_CASE(unknown_heuristic_element_name)

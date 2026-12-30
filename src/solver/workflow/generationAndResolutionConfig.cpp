@@ -82,6 +82,12 @@ GenerationAndResolutionConfig getWorkflow(const Data::Study& study)
         throw GemsHeuristicError("GEMS integer strategy 'heuristic' is not supported in "
                                  "expansion mode");
     }
+    if (config.useGemsThermalHeuristics
+        && study.parameters.simplexOptimizationRange != Data::sorWeek)
+    {
+        throw GemsHeuristicError("GEMS integer strategy 'heuristic' requires weekly optimization "
+                                 "(simplex-range = week)");
+    }
     return config;
 }
 

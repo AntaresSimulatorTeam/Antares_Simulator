@@ -30,7 +30,7 @@ using namespace Antares;
 using namespace Antares::LinearProblem;
 using namespace Antares::LinearProblem::DataImpl;
 using namespace Antares::ModelerStudy::SystemModel;
-using Antares::Optimization::GemsHeuristicsState;
+using Antares::Optimization::GemsHeuristicSession;
 
 namespace
 {
@@ -134,7 +134,7 @@ AccurateHeuristic accurateHeuristic()
             .minDownDuration = {MIN_DOWN_DURATION, "d_min_down_scenario", PARAMETER},
             .minimumNumUnitsOn = {MINIMUM_NUM_UNITS_ON,
                                   "nb_units_on",
-                                  HeuristicOutputTarget::VARIABLE_UPPER_BOUND}};
+                                  HeuristicOutputTarget::VARIABLE_LOWER_BOUND}};
 }
 
 /// Hybrid-like setup: a 4 time step problem holding the GEMS components G and H, solved as a
@@ -146,21 +146,22 @@ struct GemsHeuristicsFixture
         optimEntityContainer(linearProblem)
     {
         setHeuristics({fastHeuristic(), accurateHeuristic()});
+        setAvailability({150., 150., 0., 0., 150., 150., 150., 150.});
+        auto scenario = std::make_unique<Scenario>("SG");
+        scenario->setTimeSerieNumber(0, 1);
+        modelerData.scenarioGroupRepository.addScenario("SG", std::move(scenario));
+    }
 
+    void setAvailability(const std::vector<double>& availability)
+    {
         DataSeriesRepository dataSeries;
-        auto pmax = std::make_unique<TimeSeriesSet>("pmax_ts", 8);
-        pmax->add(std::vector{150., 150., 0., 0., 150., 150., 150., 150.});
+        auto pmax = std::make_unique<TimeSeriesSet>("pmax_ts", availability.size());
+        pmax->add(availability);
         dataSeries.addDataSeries(std::move(pmax));
         auto dmin = std::make_unique<TimeSeriesSet>("dmin_ts", 1);
         dmin->add(std::vector{1.});
         dataSeries.addDataSeries(std::move(dmin));
         modelerData.dataSeries = std::make_unique<LinearProblemData>(std::move(dataSeries));
-
-        auto scenario = std::make_unique<Scenario>("SG");
-        scenario->setTimeSerieNumber(0, 1);
-        modelerData.scenarioGroupRepository.addScenario("SG", std::move(scenario));
-
-        Optimization::resetGemsHeuristicsState(state, 0, 4);
     }
 
     /// Builds the library, whose thermal model has the given heuristics, and the system
@@ -180,13 +181,17 @@ struct GemsHeuristicsFixture
                                                modelerData.libraries));
     }
 
-    void solveFirstOptimisation()
+    void solveFirstOptimisation(double invested = 2.)
     {
         const auto& components = modelerData.system->Components();
         optimEntityContainer.addFromSystemComponents(components);
         std::vector<std::unique_ptr<ComponentFiller>> fillers;
         for (const auto& c: components)
         {
+            if (!c.heuristic())
+            {
+                continue;
+            }
             fillers.push_back(
               std::make_unique<ComponentFiller>(c,
                                                 modelerData.dataSeries.get(),
@@ -202,33 +207,28 @@ struct GemsHeuristicsFixture
         {
             filler->addObjectives(ctx);
         }
+        auto& investment = optimEntityContainer.getComponentVariable(components.front(), 2, 1)[0];
+        investment->setUb(invested);
+        if (invested == linearProblem.infinity())
+        {
+            linearProblem.setObjectiveCoefficient(investment.get(), 0.);
+        }
         linearProblem.setMinimization();
-        linearProblem.solve(false);
+        BOOST_REQUIRE(linearProblem.solve(false)->getStatus() == Api::MipStatus::OPTIMAL);
     }
 
-    std::vector<double> overriddenLowerBounds(const std::string& componentId,
-                                              const std::string& variableId)
+    GemsHeuristicSession capture() const
     {
-        std::vector<double> lb(4, 0.);
-        std::vector<double> ub(4, 1000.);
-        state.boundOverrides.apply(componentId, variableId, ctx, lb, ub);
-        return lb;
-    }
-
-    std::vector<double> overriddenUpperBounds(const std::string& componentId,
-                                              const std::string& variableId)
-    {
-        std::vector<double> lb(4, 0.);
-        std::vector<double> ub(4, 1000.);
-        state.boundOverrides.apply(componentId, variableId, ctx, lb, ub);
-        return ub;
+        return GemsHeuristicSession(modelerData,
+                                    optimEntityContainer,
+                                    ctx,
+                                    ctx.getLocalNumberOfTimeSteps());
     }
 
     Solver::ModelerData modelerData;
     MpsolverImpl::OrtoolsLinearProblem linearProblem;
     OptimEntityContainer optimEntityContainer;
-    const Api::FillContext ctx{0, 3, 0, 3, 0};
-    GemsHeuristicsState state;
+    Api::FillContext ctx{0, 3, 0, 3, 0};
 };
 
 void checkEqual(const std::vector<double>& actual, const std::vector<double>& expected)
@@ -239,129 +239,68 @@ void checkEqual(const std::vector<double>& actual, const std::vector<double>& ex
 
 BOOST_FIXTURE_TEST_SUITE(gems_thermal_heuristics, GemsHeuristicsFixture)
 
-BOOST_AUTO_TEST_CASE(inputs_are_captured_after_the_first_optimisation)
-{
-    solveFirstOptimisation();
-    Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx);
-
-    // generation and nb_units_on at their authored upper bounds
-    checkEqual(state.solutions.at({"G", "generation"}), {150., 150., 0., 0.});
-    checkEqual(state.solutions.at({"H", "nb_units_on"}), {2., 2., 0., 0.});
-    // a constant variable is repeated at each time step
-    checkEqual(state.solutions.at({"H", "invested"}), {2., 2., 2., 2.});
-    checkEqual(state.upperBounds.at({"G", "invested"}), {2., 2., 2., 2.});
-    checkEqual(state.upperBounds.at({"H", "nb_units_on"}), {2., 2., 0., 0.});
-    // inputs read from parameters are not captured
-    BOOST_CHECK(!state.solutions.contains({"G", "p_max_cluster"}));
-}
-
 BOOST_AUTO_TEST_CASE(heuristics_compute_the_bounds_of_the_second_optimisation)
 {
     solveFirstOptimisation();
-    Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx);
-    Optimization::runGemsThermalHeuristics(state, modelerData, 0);
+    const auto overrides = capture().computeOverrides();
 
     // fast: 2 units of 100 MW for 150 MW, kept on by blocks of max(2, 1) hours,
     // minimum generation = 2 * p_min_unit
-    BOOST_CHECK(state.boundOverrides.contains("G", "generation"));
-    checkEqual(overriddenLowerBounds("G", "generation"), {100., 100., 0., 0.});
+    const auto* fast = overrides.find("G", "generation");
+    BOOST_REQUIRE(fast);
+    checkEqual(fast->lower, {100., 100., 0., 0.});
 
-    // accurate: 2 units, applied to the upper bound (output target of the test)
-    BOOST_CHECK(state.boundOverrides.contains("H", "nb_units_on"));
-    checkEqual(overriddenUpperBounds("H", "nb_units_on"), {2., 2., 0., 0.});
+    const auto* accurate = overrides.find("H", "nb_units_on");
+    BOOST_REQUIRE(accurate);
+    checkEqual(accurate->lower, {2., 2., 0., 0.});
 }
 
 BOOST_AUTO_TEST_CASE(fast_uses_full_length_cyclic_blocks_for_gems)
 {
     setHeuristics({fastHeuristic()});
-    Optimization::resetGemsHeuristicsState(state, 0, 8);
-    state.solutions[{"G", "generation"}] = {0., 0., 0., 0., 0., 100., 100., 0.};
-    state.upperBounds[{"G", "invested"}] = {3.};
-    Optimization::runGemsThermalHeuristics(state, modelerData, 0);
-    const auto* bounds = state.boundOverrides.find("G", "generation");
+    ctx = {0, 7, 0, 7, 0};
+    setAvailability({100., 0., 0., 0., 0., 0., 0., 100.});
+    solveFirstOptimisation(3.);
+    const auto session = capture();
+    // Give the off hours capacity to support a minimum without changing the captured dispatch.
+    setAvailability(std::vector<double>(8, 100.));
+    const auto overrides = session.computeOverrides();
+    const auto* bounds = overrides.find("G", "generation");
     BOOST_REQUIRE(bounds);
     // No optimum is allowed to leave only the two guide hours on.
-    BOOST_CHECK_EQUAL(bounds->lower[5], 50.);
-    BOOST_CHECK_EQUAL(bounds->lower[6], 50.);
-    BOOST_CHECK_EQUAL(std::ranges::count(bounds->lower, 50.), 3);
-
-    state.solutions.at({"G", "generation"}) = {100., 0., 0., 0., 0., 0., 0., 100.};
-    Optimization::runGemsThermalHeuristics(state, modelerData, 0);
     BOOST_CHECK_EQUAL(bounds->lower.front(), 50.);
     BOOST_CHECK_EQUAL(bounds->lower.back(), 50.);
     BOOST_CHECK_EQUAL(std::ranges::count(bounds->lower, 50.), 3);
-
-    state.upperBounds.at({"G", "invested"}).front() = 5.;
-    Optimization::runGemsThermalHeuristics(state, modelerData, 0);
-    checkEqual(bounds->lower, {50., 50., 0., 0., 50., 50., 50., 50.});
 }
 
-BOOST_AUTO_TEST_CASE(reset_clears_the_previous_week)
+BOOST_AUTO_TEST_CASE(separate_weeks_capture_independent_values_and_offsets)
 {
     solveFirstOptimisation();
-    Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx);
-    Optimization::runGemsThermalHeuristics(state, modelerData, 0);
-
-    Optimization::resetGemsHeuristicsState(state, 168, 4);
-    BOOST_CHECK(state.solutions.empty());
-    BOOST_CHECK(state.lowerBounds.empty());
-    BOOST_CHECK(state.upperBounds.empty());
-    BOOST_CHECK(state.boundOverrides.empty());
-    BOOST_CHECK_EQUAL(state.firstGlobalTimeStep, 168);
+    const auto first = capture();
+    GemsHeuristicsFixture second;
+    second.ctx = {0, 3, 4, 7, 0};
+    second.solveFirstOptimisation();
+    const auto firstOverrides = first.computeOverrides();
+    const auto secondOverrides = second.capture().computeOverrides();
+    std::vector<double> lb(4, 0.), ub(4, 150.);
+    firstOverrides.apply("G", "generation", second.ctx, lb, ub);
+    checkEqual(lb, {0., 0., 0., 0.});
+    secondOverrides.apply("G", "generation", second.ctx, lb, ub);
+    checkEqual(lb, {100., 100., 100., 100.});
 }
 
-BOOST_AUTO_TEST_CASE(scalar_inputs_are_captured_day_by_day)
+BOOST_AUTO_TEST_CASE(partial_week_is_rejected)
 {
-    // Daily optimisation: two problems of 2 time steps. invested (not time-dependent) is 2 on the
-    // first day and 1 on the second one for H
-    const auto& components = modelerData.system->Components();
-    for (unsigned day = 0; day < 2; ++day)
-    {
-        MpsolverImpl::OrtoolsLinearProblem problem(true, "scip");
-        OptimEntityContainer container(problem);
-        const Api::FillContext dayCtx{0, 1, 2 * day, 2 * day + 1, 0};
-        container.addFromSystemComponents(components);
-        std::vector<std::unique_ptr<ComponentFiller>> fillers;
-        for (const auto& c: components)
-        {
-            fillers.push_back(
-              std::make_unique<ComponentFiller>(c,
-                                                modelerData.dataSeries.get(),
-                                                container,
-                                                modelerData.scenarioGroupRepository,
-                                                Solver::Config::Location::SUBPROBLEMS));
-        }
-        for (const auto& filler: fillers)
-        {
-            filler->addVariables(dayCtx);
-            filler->addObjectives(dayCtx);
-        }
-        if (day == 1)
-        {
-            container.getComponentVariable(components[1], 2, 1)[0]->setUb(1.);
-        }
-        problem.setMinimization();
-        problem.solve(false);
-        Optimization::captureGemsHeuristicInputs(state, modelerData, container, dayCtx);
-    }
-    checkEqual(state.solutions.at({"H", "invested"}), {2., 2., 1., 1.});
-}
-
-BOOST_AUTO_TEST_CASE(values_before_the_week_are_not_captured)
-{
-    // The week starts at global time step 1: time step 0 of the problem is before it
-    Optimization::resetGemsHeuristicsState(state, 1, 4);
-    solveFirstOptimisation();
-    Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx);
-    checkEqual(state.solutions.at({"G", "generation"}), {150., 0., 0., 0.});
+    BOOST_CHECK_EXCEPTION(GemsHeuristicSession(modelerData, optimEntityContainer, ctx, 8),
+                          Optimization::GemsHeuristicError,
+                          containsMessage("does not cover the full GEMS heuristic week"));
 }
 
 BOOST_AUTO_TEST_CASE(overrides_apply_to_time_dependent_model_bounds)
 {
     solveFirstOptimisation();
-    Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx);
-    Optimization::runGemsThermalHeuristics(state, modelerData, 0);
-    BOOST_REQUIRE(state.boundOverrides.contains("G", "generation"));
+    const auto overrides = capture().computeOverrides();
+    BOOST_REQUIRE(overrides.contains("G", "generation"));
 
     // Second optimisation: the upper bound of generation is the time series p_max_cluster
     MpsolverImpl::OrtoolsLinearProblem secondProblem(true, "scip");
@@ -374,18 +313,11 @@ BOOST_AUTO_TEST_CASE(overrides_apply_to_time_dependent_model_bounds)
                            modelerData.scenarioGroupRepository,
                            Solver::Config::Location::SUBPROBLEMS,
                            nullptr,
-                           &state.boundOverrides);
+                           &overrides);
     filler.addVariables(ctx);
     const auto generation = secondContainer.getComponentVariable(components[0], 0, 4);
     BOOST_CHECK_EQUAL(generation[0]->getUb(), 150.);
     BOOST_CHECK_EQUAL(generation[2]->getUb(), 0.);
-}
-
-BOOST_AUTO_TEST_CASE(missing_first_optimisation_values)
-{
-    // runGemsThermalHeuristics without captureGemsHeuristicInputs
-    BOOST_CHECK_THROW(Optimization::runGemsThermalHeuristics(state, modelerData, 0),
-                      Optimization::GemsHeuristicError);
 }
 
 BOOST_AUTO_TEST_CASE(fast_does_nothing_without_minimum_power)
@@ -397,120 +329,95 @@ BOOST_AUTO_TEST_CASE(fast_does_nothing_without_minimum_power)
     setHeuristics({heuristic, accurateHeuristic()});
 
     solveFirstOptimisation();
-    Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx);
-    Optimization::runGemsThermalHeuristics(state, modelerData, 0);
-
-    BOOST_CHECK(!state.boundOverrides.contains("G", "generation"));
-    BOOST_CHECK(state.boundOverrides.contains("H", "nb_units_on"));
+    const auto overrides = capture().computeOverrides();
+    BOOST_CHECK(!overrides.contains("G", "generation"));
+    BOOST_CHECK(overrides.contains("H", "nb_units_on"));
 }
 
-namespace
+BOOST_AUTO_TEST_CASE(fast_rejects_invalid_availability)
 {
-/// Captures the inputs, replaces the week values of an input by `value`, then runs the heuristics
-void runWithInputValue(GemsHeuristicsFixture& fixture,
-                       std::map<GemsHeuristicsState::VariableKey, std::vector<double>>& values,
-                       const GemsHeuristicsState::VariableKey& componentAndVariable,
-                       double value)
-{
-    fixture.solveFirstOptimisation();
-    Optimization::captureGemsHeuristicInputs(fixture.state,
-                                             fixture.modelerData,
-                                             fixture.optimEntityContainer,
-                                             fixture.ctx);
-    std::ranges::fill(values.at(componentAndVariable), value);
-    Optimization::runGemsThermalHeuristics(fixture.state, fixture.modelerData, 0);
-}
-} // namespace
-
-BOOST_AUTO_TEST_CASE(accurate_rejects_an_infinite_maximum_number_of_units)
-{
-    // num_units_max is the upper bound of nb_units_on for H
-    BOOST_CHECK_EXCEPTION(runWithInputValue(*this,
-                                            state.upperBounds,
-                                            {"H", "nb_units_on"},
-                                            std::numeric_limits<double>::infinity()),
-                          Optimization::GemsHeuristicError,
-                          containsMessage("Component 'H': value inf of heuristic input "
-                                          "'num_units_max' cannot be converted to a number of "
-                                          "units"));
+    solveFirstOptimisation();
+    const auto session = capture();
+    for (const double invalid:
+         {-1., std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()})
+    {
+        setAvailability({150., invalid, 0., 0.});
+        BOOST_CHECK_EXCEPTION(session.computeOverrides(),
+                              Optimization::GemsHeuristicError,
+                              containsMessage("Component 'G': invalid fast heuristic generation "
+                                              "bounds at time step 1 (cluster_max_generation:"));
+    }
 }
 
-BOOST_AUTO_TEST_CASE(accurate_rejects_a_nan_number_of_units_on)
+BOOST_AUTO_TEST_CASE(accurate_rejects_invalid_maximum_number_of_units)
 {
-    BOOST_CHECK_EXCEPTION(runWithInputValue(*this,
-                                            state.solutions,
-                                            {"H", "nb_units_on"},
-                                            std::numeric_limits<double>::quiet_NaN()),
-                          Optimization::GemsHeuristicError,
-                          containsMessage("of heuristic input 'num_units_on_opt' cannot be "
-                                          "converted to a number of units"));
+    auto heuristic = accurateHeuristic();
+    heuristic.numUnitsMax = {HeuristicElement::NUM_UNITS_MAX,
+                             "p_max_cluster",
+                             HeuristicInputSource::PARAMETER};
+    auto fast = fastHeuristic();
+    fast.minPowerPerUnit = {HeuristicElement::MIN_POWER_PER_UNIT,
+                            "invested",
+                            HeuristicInputSource::VARIABLE_LOWER_BOUND};
+    setHeuristics({fast, heuristic});
+    solveFirstOptimisation();
+    const auto session = capture();
+    for (const double invalid: {-0.25, std::numeric_limits<double>::infinity()})
+    {
+        setAvailability({150., invalid, 0., 0.});
+        BOOST_CHECK_EXCEPTION(session.computeOverrides(),
+                              Optimization::GemsHeuristicError,
+                              containsMessage(
+                                "'num_units_max' cannot be converted to a number of units"));
+    }
 }
 
 BOOST_AUTO_TEST_CASE(fast_rejects_a_number_of_units_above_int_max)
 {
     // 1e12 MW / 100 MW per unit = 1e10 units, above INT_MAX
-    BOOST_CHECK_EXCEPTION(runWithInputValue(*this, state.solutions, {"G", "generation"}, 1e12),
+    setAvailability({1e12, 150., 0., 0.});
+    solveFirstOptimisation();
+    BOOST_CHECK_EXCEPTION(capture().computeOverrides(),
                           Optimization::GemsHeuristicError,
                           containsMessage("heuristic input 'generation_power': Fast thermal "
                                           "heuristic: guide unit count out of range"));
 }
 
-BOOST_AUTO_TEST_CASE(accurate_rejects_negative_availability)
-{
-    BOOST_CHECK_THROW(runWithInputValue(*this, state.upperBounds, {"H", "nb_units_on"}, -0.25),
-                      Optimization::GemsHeuristicError);
-}
-
 BOOST_AUTO_TEST_CASE(a_zero_horizon_is_rejected)
 {
-    BOOST_CHECK_EXCEPTION(Optimization::resetGemsHeuristicsState(state, 0, 0),
+    BOOST_CHECK_EXCEPTION(GemsHeuristicSession(modelerData, optimEntityContainer, ctx, 0),
                           Optimization::GemsHeuristicError,
                           containsMessage(
                             "Invalid number of time steps for the GEMS heuristics: 0"));
     // The last time step of the week would overflow
-    BOOST_CHECK_THROW(Optimization::resetGemsHeuristicsState(state,
-                                                             std::numeric_limits<unsigned>::max(),
-                                                             2),
+    const auto last = std::numeric_limits<unsigned>::max();
+    const Api::FillContext overflow{0, 1, last, last, 0};
+    BOOST_CHECK_THROW(GemsHeuristicSession(modelerData, optimEntityContainer, overflow, 2),
                       Optimization::GemsHeuristicError);
 }
 
 BOOST_AUTO_TEST_CASE(fast_rejects_an_infinite_duration)
 {
     // min_up_duration is the upper bound of invested for G
-    BOOST_CHECK_EXCEPTION(runWithInputValue(*this,
-                                            state.upperBounds,
-                                            {"G", "invested"},
-                                            std::numeric_limits<double>::infinity()),
+    solveFirstOptimisation(linearProblem.infinity());
+    BOOST_CHECK_EXCEPTION(capture().computeOverrides(),
                           Optimization::GemsHeuristicError,
                           containsMessage("Component 'G': value inf of heuristic input "
                                           "'min_up_duration' is not a valid duration"));
 }
 
-BOOST_AUTO_TEST_CASE(accurate_rejects_a_nan_duration)
-{
-    // min_up_duration is the solution of invested for H
-    BOOST_CHECK_EXCEPTION(runWithInputValue(*this,
-                                            state.solutions,
-                                            {"H", "invested"},
-                                            std::numeric_limits<double>::quiet_NaN()),
-                          Optimization::GemsHeuristicError,
-                          containsMessage("of heuristic input 'min_up_duration' is not a valid "
-                                          "duration"));
-}
-
 BOOST_AUTO_TEST_CASE(a_very_large_duration_is_bounded_to_the_horizon)
 {
-    BOOST_CHECK_NO_THROW(runWithInputValue(*this, state.solutions, {"H", "invested"}, 1e12));
-    BOOST_CHECK(state.boundOverrides.contains("H", "nb_units_on"));
+    solveFirstOptimisation(1e12);
+    const auto overrides = capture().computeOverrides();
+    BOOST_CHECK(overrides.contains("G", "generation"));
 }
 
 BOOST_AUTO_TEST_CASE(nothing_is_done_without_system)
 {
     const Solver::ModelerData emptyData;
-    Optimization::captureGemsHeuristicInputs(state, emptyData, optimEntityContainer, ctx);
-    Optimization::runGemsThermalHeuristics(state, emptyData, 0);
-    BOOST_CHECK(state.solutions.empty());
-    BOOST_CHECK(state.boundOverrides.empty());
+    const GemsHeuristicSession session(emptyData, optimEntityContainer, ctx, 4);
+    BOOST_CHECK(session.computeOverrides().empty());
 }
 
 BOOST_AUTO_TEST_CASE(unknown_input_variable)
@@ -520,9 +427,7 @@ BOOST_AUTO_TEST_CASE(unknown_input_variable)
     setHeuristics({heuristic, accurateHeuristic()});
 
     solveFirstOptimisation();
-    BOOST_CHECK_THROW(
-      Optimization::captureGemsHeuristicInputs(state, modelerData, optimEntityContainer, ctx),
-      Optimization::GemsHeuristicError);
+    BOOST_CHECK_THROW(capture(), Optimization::GemsHeuristicError);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
@@ -580,7 +485,7 @@ std::string constantParameter(const std::string& id, double value)
            + std::to_string(value);
 }
 
-AccurateHeuristic coupledAccurateHeuristic()
+AccurateHeuristic coupledAccurateHeuristic(HeuristicOutputTarget target)
 {
     using enum HeuristicElement;
     using enum HeuristicInputSource;
@@ -588,21 +493,22 @@ AccurateHeuristic coupledAccurateHeuristic()
             .numUnitsMax = {NUM_UNITS_MAX, "nb_units_on", VARIABLE_UPPER_BOUND},
             .minUpDuration = {MIN_UP_DURATION, "d_min", PARAMETER},
             .minDownDuration = {MIN_DOWN_DURATION, "d_min", PARAMETER},
-            .minimumNumUnitsOn = {MINIMUM_NUM_UNITS_ON,
-                                  "nb_units_on",
-                                  HeuristicOutputTarget::VARIABLE_LOWER_BOUND}};
+            .minimumNumUnitsOn = {MINIMUM_NUM_UNITS_ON, "nb_units_on", target}};
 }
 
 /// One component of the coupled model, solved twice as in a hybrid study: a relaxed first
 /// optimisation, the accurate heuristic, then a second optimisation with its bounds
 struct CoupledBoundsFixture
 {
-    explicit CoupledBoundsFixture(double generationMax, double unitCap = 2.)
+    explicit CoupledBoundsFixture(
+      double generationMax,
+      double unitCap = 2.,
+      HeuristicOutputTarget target = HeuristicOutputTarget::VARIABLE_LOWER_BOUND)
     {
         IO::Inputs::YmlModel::Parser modelParser;
-        modelerData.libraries.push_back(
-          IO::Inputs::ModelConverter::convert(modelParser.parse(coupledLibraryYaml),
-                                              {{"lib.coupled", {coupledAccurateHeuristic()}}}));
+        modelerData.libraries.push_back(IO::Inputs::ModelConverter::convert(
+          modelParser.parse(coupledLibraryYaml),
+          {{"lib.coupled", {coupledAccurateHeuristic(target)}}}));
         const auto systemYaml = R"(system:
   id: s
   components:
@@ -625,7 +531,6 @@ struct CoupledBoundsFixture
         auto scenario = std::make_unique<Scenario>("SG");
         scenario->setTimeSerieNumber(0, 1);
         modelerData.scenarioGroupRepository.addScenario("SG", std::move(scenario));
-        Optimization::resetGemsHeuristicsState(state, 0, 4);
     }
 
     /// Fills and solves one optimisation of the component, with the given bound overrides
@@ -655,17 +560,25 @@ struct CoupledBoundsFixture
         MpsolverImpl::OrtoolsLinearProblem firstProblem(true, "scip");
         OptimEntityContainer firstContainer(firstProblem);
         BOOST_REQUIRE(solve(firstProblem, firstContainer, nullptr) == Api::MipStatus::OPTIMAL);
-        Optimization::captureGemsHeuristicInputs(state, modelerData, firstContainer, ctx);
-        Optimization::runGemsThermalHeuristics(state, modelerData, 0);
+        const auto& component = modelerData.system->Components().front();
+        for (const auto& variable: firstContainer.getComponentVariable(component, 1, 4))
+        {
+            BOOST_CHECK_EQUAL(variable->solutionValue(), 1.5);
+        }
+        overrides = GemsHeuristicSession(modelerData, firstContainer, ctx, 4).computeOverrides();
 
         MpsolverImpl::OrtoolsLinearProblem secondProblem(true, "scip");
         OptimEntityContainer secondContainer(secondProblem);
-        return solve(secondProblem, secondContainer, &state.boundOverrides);
+        const auto status = solve(secondProblem, secondContainer, &overrides);
+        const auto units = secondContainer.getComponentVariable(component, 1, 4);
+        secondPassCommitmentUpperBound = units.front()->getUb();
+        return status;
     }
 
     Solver::ModelerData modelerData;
     const Api::FillContext ctx{0, 3, 0, 3, 0};
-    GemsHeuristicsState state;
+    VariableBoundOverrides overrides;
+    double secondPassCommitmentUpperBound = 0.;
 };
 } // namespace
 
@@ -677,10 +590,9 @@ BOOST_AUTO_TEST_CASE(generation_bound_covering_the_rounded_units_keeps_the_secon
     CoupledBoundsFixture fixture(160.);
     const auto status = fixture.solveBothOptimisations();
     // First pass: 1.5 units at 150 MW (100 MW per unit); the heuristic rounds up to 2 units
-    checkEqual(fixture.state.solutions.at({"C", "nb_units_on"}), {1.5, 1.5, 1.5, 1.5});
     std::vector<double> lb(4, 0.);
     std::vector<double> ub(4, 2.);
-    fixture.state.boundOverrides.apply("C", "nb_units_on", fixture.ctx, lb, ub);
+    fixture.overrides.apply("C", "nb_units_on", fixture.ctx, lb, ub);
     checkEqual(lb, {2., 2., 2., 2.});
     checkEqual(ub, {2., 2., 2., 2.});
     BOOST_CHECK(status == Api::MipStatus::OPTIMAL);
@@ -694,12 +606,19 @@ BOOST_AUTO_TEST_CASE(rounded_guide_cannot_exceed_a_fractional_hard_cap)
                           containsMessage("exceeds the available whole units"));
 }
 
+BOOST_AUTO_TEST_CASE(accurate_can_cap_second_pass_commitment)
+{
+    // The first pass chooses 1.5 units with an authored cap of 3; the heuristic caps at 2.
+    CoupledBoundsFixture fixture(150., 3., HeuristicOutputTarget::VARIABLE_UPPER_BOUND);
+    BOOST_CHECK(fixture.solveBothOptimisations() == Api::MipStatus::OPTIMAL);
+    BOOST_CHECK_EQUAL(fixture.secondPassCommitmentUpperBound, 2.);
+}
+
 BOOST_AUTO_TEST_CASE(generation_bound_below_the_rounded_units_makes_the_second_pass_infeasible)
 {
     // 2 units need at least 160 MW: the heuristic does not adjust the generation bound
     CoupledBoundsFixture fixture(150.);
     const auto status = fixture.solveBothOptimisations();
-    checkEqual(fixture.state.solutions.at({"C", "nb_units_on"}), {1.5, 1.5, 1.5, 1.5});
     BOOST_CHECK(status == Api::MipStatus::INFEASIBLE);
 }
 

@@ -56,6 +56,10 @@ bool convert<YmlSystem::Component>::decode(const Node& node, YmlSystem::Componen
         if (const auto heuristicId = strategyNode["heuristic-id"]; heuristicId.IsDefined())
         {
             rhs.integer_strategy.heuristic_id = scalar(heuristicId, "heuristic-id");
+            if (rhs.integer_strategy.heuristic_id.empty())
+            {
+                throw InputError("Component '" + rhs.id + "': 'heuristic-id' must not be empty");
+            }
         }
     }
     return true;

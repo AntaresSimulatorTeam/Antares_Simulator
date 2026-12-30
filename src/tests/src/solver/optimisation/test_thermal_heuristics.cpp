@@ -3,6 +3,7 @@
 
 #define WIN32_LEAN_AND_MEAN
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <numeric>
@@ -82,6 +83,15 @@ BOOST_AUTO_TEST_CASE(fast_number_of_units_is_constant_by_blocks)
                                   expected.end());
 }
 
+BOOST_AUTO_TEST_CASE(full_block_fast_schedule_keeps_a_cyclic_run_at_least_as_long_as_the_duration)
+{
+    const std::vector<int> guide{1, 0, 0, 0, 0, 0, 0, 1};
+    const auto schedule = Antares::Optimization::computeFullBlockSchedule(guide, 3);
+    BOOST_CHECK_EQUAL(schedule.front(), 1);
+    BOOST_CHECK_EQUAL(schedule.back(), 1);
+    BOOST_CHECK_EQUAL(std::ranges::count(schedule, 1), 3);
+}
+
 BOOST_AUTO_TEST_CASE(fast_rejects_invalid_arguments)
 {
     std::vector<int> guide(6, 1);
@@ -141,6 +151,23 @@ BOOST_AUTO_TEST_CASE(accurate_enforces_minimum_up_duration)
     BOOST_CHECK_EQUAL(starts, 1); // the 3 hours are consecutive
 }
 
+BOOST_AUTO_TEST_CASE(accurate_enforces_minimum_down_duration_across_the_week_boundary)
+{
+    std::vector<int> minimum = {0, 1, 0, 0, 0, 1};
+    const std::vector<int> maximum(6, 1);
+    BOOST_REQUIRE(OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(minimum, maximum, 1, 2, 6));
+    BOOST_CHECK_EQUAL(minimum.front(), 1);
+}
+
+BOOST_AUTO_TEST_CASE(accurate_leaves_the_input_unchanged_when_no_schedule_exists)
+{
+    std::vector<int> minimum = {2, 0, 0, 0};
+    const auto original = minimum;
+    const std::vector<int> maximum(4, 1);
+    BOOST_CHECK(!OPT_ResoudreLePbLineaireDuNombreMinDeGroupesEnMarche(minimum, maximum, 3, 1, 4));
+    BOOST_CHECK_EQUAL_COLLECTIONS(minimum.begin(), minimum.end(), original.begin(), original.end());
+}
+
 BOOST_AUTO_TEST_CASE(accurate_rejects_invalid_arguments)
 {
     std::vector<int> minNumberOfUnits(6, 0);
@@ -194,7 +221,7 @@ BOOST_AUTO_TEST_CASE(overrides_tighten_bounds_of_the_right_time_steps)
     VariableBoundOverrides overrides;
     overrides.reset(168); // week starting at global time step 168
     overrides.setLowerBounds("thermal", "generation", {10., 20., 30., 40.});
-    overrides.setUpperBounds("thermal", "nb_units_on", {1., 1., 1., 1.});
+    overrides.setUpperBounds("thermal", "nb_units_on", {1., 2., 3., 4.});
     BOOST_CHECK(overrides.contains("thermal", "generation"));
     BOOST_CHECK(!overrides.contains("thermal", "nb_starting"));
 
@@ -210,10 +237,10 @@ BOOST_AUTO_TEST_CASE(overrides_tighten_bounds_of_the_right_time_steps)
     BOOST_CHECK_EQUAL(ub[1], 35.);
 
     std::vector<double> lbUnits = {0., 0.};
-    std::vector<double> ubUnits = {3., 3.};
+    std::vector<double> ubUnits = {3., 4.};
     overrides.apply("thermal", "nb_units_on", ctx, lbUnits, ubUnits);
-    BOOST_CHECK_EQUAL(ubUnits[0], 1.);
-    BOOST_CHECK_EQUAL(ubUnits[1], 1.);
+    BOOST_CHECK_EQUAL(ubUnits[0], 2.);
+    BOOST_CHECK_EQUAL(ubUnits[1], 3.);
     BOOST_CHECK_EQUAL(lbUnits[1], 0.);
 
     overrides.reset(0);
@@ -235,9 +262,9 @@ BOOST_AUTO_TEST_CASE(overrides_reject_empty_intersections)
           return std::string_view(error.what()).find("thermal.generation' at time step 170")
                  != std::string_view::npos;
       });
-    overrides.setLowerBounds("thermal", "generation", {15.});
-    overrides.setUpperBounds("thermal", "generation", {5.});
+    overrides.setLowerBounds("thermal", "generation", {std::numeric_limits<double>::quiet_NaN()});
     BOOST_CHECK_THROW(overrides.apply("thermal", "generation", ctx, lb, ub), std::invalid_argument);
+    overrides.setLowerBounds("thermal", "generation", {15.});
     overrides.setUpperBounds("thermal", "generation", {12.});
     BOOST_CHECK_THROW(overrides.apply("thermal", "generation", ctx, lb, ub), std::invalid_argument);
     BOOST_CHECK_EQUAL(lb.front(), 10.);
@@ -263,16 +290,16 @@ BOOST_AUTO_TEST_CASE(compatible_overrides_do_not_loosen_the_model_bounds)
     VariableBoundOverrides overrides;
     overrides.reset(0);
     overrides.setLowerBounds("thermal", "generation", {10., 20.});
-    overrides.setUpperBounds("thermal", "generation", {80., 90.});
+    overrides.setUpperBounds("thermal", "generation", {80., 110.});
     const Api::FillContext ctx{0, 1, 0, 1, 0};
 
-    std::vector<double> lb = {0., 0.};
+    std::vector<double> lb = {15., 0.};
     std::vector<double> ub = {100., 100.};
     overrides.apply("thermal", "generation", ctx, lb, ub);
-    BOOST_CHECK_EQUAL(lb[0], 10.);
+    BOOST_CHECK_EQUAL(lb[0], 15.);
     BOOST_CHECK_EQUAL(lb[1], 20.);
     BOOST_CHECK_EQUAL(ub[0], 80.);
-    BOOST_CHECK_EQUAL(ub[1], 90.);
+    BOOST_CHECK_EQUAL(ub[1], 100.);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

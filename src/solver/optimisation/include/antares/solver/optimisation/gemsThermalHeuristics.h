@@ -9,8 +9,8 @@
 #include <utility>
 #include <vector>
 
-#include <antares/optimisation/linear-problem-api/ILinearProblemData.h>
 #include <antares/solver/optim-model-filler/VariableBoundOverrides.h>
+#include <antares/study/system-model/heuristic.h>
 
 namespace Antares::Solver
 {
@@ -20,6 +20,11 @@ struct ModelerData;
 namespace Antares::LinearProblem
 {
 class OptimEntityContainer;
+}
+
+namespace Antares::ModelerStudy::SystemModel
+{
+class Component;
 }
 
 namespace Antares::Optimization
@@ -33,52 +38,46 @@ public:
     using std::runtime_error::runtime_error;
 };
 
-/**
- * Per-week state of the thermal heuristics applied to GEMS components whose integer strategy is
- * "heuristic" (see integer-strategy in system.yml and heuristics in optim-config.yml).
- *
- * Workflow for each week:
- * 1. resetGemsHeuristicsState() before the first optimisation
- * 2. captureGemsHeuristicInputs() after each solve of the first optimisation (one solve per week,
- *    or one per day with a daily optimisation)
- * 3. runGemsThermalHeuristics() between the two optimisations: computes boundOverrides
- * 4. the second optimisation is built with boundOverrides (see ComponentFiller)
- *
- * One instance per PROBLEME_HEBDO, i.e. per thread.
- */
-struct GemsHeuristicsState
+/// Captures one successful weekly solve and computes bound overrides for the second pass.
+class GemsHeuristicSession
 {
-    using VariableKey = std::pair<std::string, std::string>; ///< (component id, variable id)
+public:
+    GemsHeuristicSession(const Solver::ModelerData& modelerData,
+                         const LinearProblem::OptimEntityContainer& entities,
+                         const LinearProblem::Api::FillContext& context,
+                         unsigned nbTimeSteps);
 
-    unsigned firstGlobalTimeStep = 0;
-    unsigned nbTimeSteps = 0;
+    [[nodiscard]] LinearProblem::VariableBoundOverrides computeOverrides() const;
 
-    /// Variable values of the first optimisation, indexed by time step of the week
-    std::map<VariableKey, std::vector<double>> solutions;
-    /// Lower bounds of the variables in the first optimisation, indexed by time step of the week
-    std::map<VariableKey, std::vector<double>> lowerBounds;
-    /// Upper bounds of the variables in the first optimisation, indexed by time step of the week
-    std::map<VariableKey, std::vector<double>> upperBounds;
+private:
+    using Component = ModelerStudy::SystemModel::Component;
+    using HeuristicInput = ModelerStudy::SystemModel::HeuristicInput;
+    using CapturedValues = std::map<std::pair<std::string, std::string>, std::vector<double>>;
 
-    /// Bounds computed by the heuristics, applied when building the second optimisation
-    LinearProblem::VariableBoundOverrides boundOverrides;
+    void captureInput(const LinearProblem::OptimEntityContainer& entities,
+                      const Component& component,
+                      const HeuristicInput& input);
+    const std::vector<double>& capturedInput(const Component&, const HeuristicInput&) const;
+    std::vector<double> inputValues(const Component&, const HeuristicInput&) const;
+    double scalarInputValue(const Component&, const HeuristicInput&) const;
+    void runHeuristic(LinearProblem::VariableBoundOverrides&,
+                      const Component&,
+                      const ModelerStudy::SystemModel::FastHeuristic&) const;
+    void runHeuristic(LinearProblem::VariableBoundOverrides&,
+                      const Component&,
+                      const ModelerStudy::SystemModel::AccurateHeuristic&) const;
+
+    const Solver::ModelerData& modelerData_;
+    unsigned firstGlobalTimeStep_;
+    unsigned nbTimeSteps_;
+    unsigned year_;
+
+    struct
+    {
+        CapturedValues solutions;
+        CapturedValues lowerBounds;
+        CapturedValues upperBounds;
+    } values_;
 };
-
-/// Clears the values of the previous week and sets the time steps of the new one
-void resetGemsHeuristicsState(GemsHeuristicsState& state,
-                              unsigned firstGlobalTimeStep,
-                              unsigned nbTimeSteps);
-
-/// Stores the variable values needed by the heuristics, after a solve of the first optimisation
-void captureGemsHeuristicInputs(GemsHeuristicsState& state,
-                                const Solver::ModelerData& modelerData,
-                                const LinearProblem::OptimEntityContainer& optimEntityContainer,
-                                const LinearProblem::Api::FillContext& fillContext);
-
-/// Runs the heuristics of all GEMS components handled by a heuristic and fills
-/// state.boundOverrides
-void runGemsThermalHeuristics(GemsHeuristicsState& state,
-                              const Solver::ModelerData& modelerData,
-                              unsigned year);
 
 } // namespace Antares::Optimization

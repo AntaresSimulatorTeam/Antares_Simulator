@@ -299,6 +299,10 @@ BOOST_DATA_TEST_CASE(
      "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
      "        id: heuristic\n        heuristic-id: {a: b}\n",
      "Component 'N': integer-strategy 'heuristic-id' must be a non-null scalar"},
+    {"integer_strategy_heuristic_id_is_explicitly_empty",
+     "system:\n  components:\n    - id: N\n      model: lib.model\n      integer-strategy:\n"
+     "        id: exact\n        heuristic-id: \"\"\n",
+     "Component 'N': 'heuristic-id' must not be empty"},
   }),
   c)
 {

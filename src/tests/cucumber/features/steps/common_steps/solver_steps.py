@@ -69,6 +69,12 @@ def set_simulation_week(context, start):
     context.sih.set_parameter_value("simulation.end", str(start + 6), "general")
 
 
+@given('the simplex optimization range is "{value}"')
+def set_simplex_range(context, value):
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("simplex-range", value, "general")
+
+
 @given('the adequacy patch price-taking order is "{order}"')
 def set_price_taking_order(context, order):
     context.sih.set_parameter_value(variable="price-taking-order", value=order,
@@ -147,6 +153,7 @@ def set_quadratic_solver(context, solver_name):
 def parse_options(context, options):
     context.named_mps_problems = False
     context.parallel = False
+    context.ignore_loading_errors = False
     if options is not None:
         if options.count("--named-mps-problems") > 0 or options.count("-s") > 0:
             context.named_mps_problems = True
@@ -155,6 +162,8 @@ def parse_options(context, options):
             context.parallel = True
 
         for opt in options.split():
+            if opt == "--force":
+                context.ignore_loading_errors = True
             if opt.startswith("--output="):
                 context.output_selection = opt.split("=", 1)[1]
             if opt.startswith("--simulation-table-stages="):
@@ -529,6 +538,8 @@ def build_antares_solver_command(context):
         command.append('--named-mps-problems')
     if context.parallel:
         command.append('--force-parallel=4')
+    if context.ignore_loading_errors:
+        command.append('--force')
     if hasattr(context, "output_selection"):
         command.append(f'--output={context.output_selection}')
     if hasattr(context, "simulation_table_stages"):

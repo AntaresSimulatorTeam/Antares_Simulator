@@ -400,6 +400,16 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
   # ---------------------------------------------------------------------------------------------
 
   @short
+  Scenario: daily_optimization_rejects_gems_heuristics
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster"
+    And in system.yml, component "G" has integer strategy "heuristic accurate"
+    And the simplex optimization range is "day"
+    # --force bypasses the general deprecation error so this checks the heuristic-specific guard.
+    When I run antares simulator with --force
+    Then the simulation fails
+    And the message "GEMS integer strategy 'heuristic' requires weekly optimization" is reported in the logs
+
+  @short
   Scenario: undeclared_heuristic_error
     # A heuristic must be declared in optim-config.yml for the model of the component
     # optim-config.yml declares "fast" for thermal_fast only
