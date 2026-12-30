@@ -33,15 +33,38 @@ bool check(const Expressions::Nodes::Node* node,
            Expressions::Visitors::EvalVisitor& evalVisitor,
            Memo& memo);
 
-bool containsTimeSum(const Expressions::Nodes::Node* node)
+bool containsTimeSum(const Expressions::Nodes::Node* node,
+                     const ModelerStudy::SystemModel::Component& component)
 {
+    if (!node)
+    {
+        return false;
+    }
     if (dynamic_cast<const Expressions::Nodes::TimeSumNode*>(node))
     {
         return true;
     }
+    if (const auto* portFieldSumNode = dynamic_cast<const Expressions::Nodes::PortFieldSumNode*>(
+          node))
+    {
+        if (!component.isPortConnected(portFieldSumNode->getPortName()))
+        {
+            return containsTimeSum(portFieldSumNode->noConnectionExpr(), component);
+        }
+        return std::ranges::any_of(
+          component.componentConnectionsViaPort(portFieldSumNode->getPortName()),
+          [&](const ModelerStudy::SystemModel::ConnectionEnd& connectionEnd)
+          {
+              const auto& peer = connectionEnd.component();
+              const auto* peerExpression = peer.nodeAtPortField(connectionEnd.port().Id(),
+                                                                portFieldSumNode->getFieldName());
+              return containsTimeSum(peerExpression, peer);
+          });
+    }
     if (const auto* parent = dynamic_cast<const Expressions::Nodes::ParentNode*>(node))
     {
-        return std::ranges::any_of(parent->getConstOperands(), containsTimeSum);
+        return std::ranges::any_of(parent->getConstOperands(),
+                                   [&](const auto* op) { return containsTimeSum(op, component); });
     }
     return false;
 }
@@ -51,7 +74,7 @@ bool containsTimeSum(const Expressions::Nodes::Node* node)
 bool isTimeIndependent(const Expressions::Nodes::Node* node,
                        Expressions::Visitors::EvalVisitor& evalVisitor)
 {
-    if (containsTimeSum(node))
+    if (containsTimeSum(node, evalVisitor.component()))
     {
         return false;
     }
@@ -90,6 +113,11 @@ bool checkUncached(const Expressions::Nodes::Node* node,
     if (const auto* portFieldSumNode = dynamic_cast<const Expressions::Nodes::PortFieldSumNode*>(
           node))
     {
+        // The fallback operand is only evaluated when the port is not connected
+        if (!evalVisitor.component().isPortConnected(portFieldSumNode->getPortName()))
+        {
+            return check(portFieldSumNode->noConnectionExpr(), timeStep, ctx, evalVisitor, memo);
+        }
         const auto& connectionEnds = evalVisitor.component().componentConnectionsViaPort(
           portFieldSumNode->getPortName());
         const bool peerOutOfBounds = std::ranges::any_of(
@@ -102,10 +130,8 @@ bool checkUncached(const Expressions::Nodes::Node* node,
                                                                 portFieldSumNode->getFieldName());
               return check(peerExpression, timeStep, ctx, peerVisitor, memo);
           });
-        if (peerOutOfBounds)
-        {
-            return true;
-        }
+        // The generic operand loop below would also visit the (unused) fallback
+        return peerOutOfBounds;
     }
 
     if (const auto* timeSumNode = dynamic_cast<const Expressions::Nodes::TimeSumNode*>(node))

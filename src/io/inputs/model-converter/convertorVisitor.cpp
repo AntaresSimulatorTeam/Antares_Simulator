@@ -7,6 +7,7 @@
 
 #include <boost/algorithm/string.hpp>
 
+#include <antares/expressions/iterators/pre-order.h>
 #include <antares/expressions/nodes/ExpressionsNodes.h>
 #include <antares/io/inputs/model-converter/convertorVisitor.h>
 #include "antares/expressions/nodes/TimeSumNode.h"
@@ -51,7 +52,10 @@ void validateTimeArgument(const Node* node, std::string_view context)
         throw InputError(
           fmt::format("{} cannot contain '{}' operators.", context, functionNode->typeToString()));
     }
-    if (const auto* parentNode = dynamic_cast<const ParentNode*>(node))
+    // A PortFieldSumNode is a ParentNode (its no_connection_expr is an operand), but it is not
+    // allowed in a time argument, whatever its operands.
+    if (const auto* parentNode = dynamic_cast<const ParentNode*>(node);
+        parentNode && !dynamic_cast<const PortFieldSumNode*>(node))
     {
         for (const auto* operand: parentNode->getConstOperands())
         {
@@ -448,7 +452,37 @@ std::any ConvertorVisitor::visitPortFieldSum(ExprParser::PortFieldSumContext* co
     const auto portName = port->getPortName();
     const auto fieldName = port->getFieldName();
 
-    return static_cast<Node*>(registry_.create<PortFieldSumNode>(portName, fieldName));
+    Node* noConnectionExpr = nullptr;
+    if (context->expr())
+    {
+        if (const auto op = context->COMPARISON()->getText(); op != "=")
+        {
+            throw InputError(fmt::format("In 'sum_connections({}.{}, ...)': expected "
+                                         "'no_connection_expr = ...', got 'no_connection_expr {} "
+                                         "...'",
+                                         portName,
+                                         fieldName,
+                                         op));
+        }
+        noConnectionExpr = std::any_cast<Node*>(visit(context->expr()));
+        ASTconst subtree(noConnectionExpr);
+        const bool hasComparison = std::any_of(subtree.begin(),
+                                               subtree.end(),
+                                               [](const Node& n) {
+                                                   return dynamic_cast<const ComparisonNode*>(&n)
+                                                          != nullptr;
+                                               });
+        if (hasComparison)
+        {
+            throw InputError(fmt::format("In 'sum_connections({}.{}, ...)': 'no_connection_expr' "
+                                         "must be a value, not a comparison",
+                                         portName,
+                                         fieldName));
+        }
+    }
+
+    return static_cast<Node*>(
+      registry_.create<PortFieldSumNode>(portName, fieldName, noConnectionExpr));
 }
 
 std::vector<std::string> ExpressionsToIds(const std::vector<ExprParser::ExprContext*>& expressions)

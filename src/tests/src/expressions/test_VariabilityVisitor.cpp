@@ -16,6 +16,7 @@
 #include "antares/optimisation/linear-problem-api/IScenario.h"
 #include "antares/optimisation/linear-problem-data-impl/Scenario.h"
 #include "antares/optimisation/linear-problem-data-impl/timeSeriesSet.h"
+#include "antares/study/system-model/connection.h"
 
 #include "mockModelerObjects.h"
 
@@ -83,6 +84,59 @@ struct TestVariabilityVisitorFixture
 
         fixture.buildLinearProblem(ctx, data_, scenarios);
         variabilityVisitor.emplace(*fixture.optimEntityContainer, fixture.components[0], true);
+    }
+};
+
+// sum_connections(port.field, fallback) on a component, with an optional peer on the other end
+struct PortFallbackFixture: TestVariabilityVisitorFixture
+{
+    Registry<Node> ownerRegistry;
+    SystemModel::PortField field{"field"};
+    SystemModel::PortType portType{"type", {field}};
+    SystemModel::Port port{"port", portType};
+    std::vector<std::unique_ptr<SystemModel::Model>> models;
+    std::vector<std::unique_ptr<SystemModel::Component>> components;
+
+    SystemModel::Component& addComponent(const std::string& id,
+                                         Node* fieldRoot,
+                                         Registry<Node>&& registry)
+    {
+        std::vector<SystemModel::PortFieldDefinition> definitions;
+        if (fieldRoot)
+        {
+            definitions.emplace_back(
+              port,
+              field,
+              SystemModel::Expression(id + "_field", NodeRegistry(fieldRoot, std::move(registry))));
+        }
+        SystemModel::ModelBuilder modelBuilder;
+        auto& model = *models.emplace_back(
+          std::make_unique<SystemModel::Model>(modelBuilder.withId(id + "_model")
+                                                 .withPorts({port})
+                                                 .withPortFieldDefinitions(std::move(definitions))
+                                                 .build()));
+        SystemModel::ComponentBuilder componentBuilder;
+        return *components.emplace_back(std::make_unique<SystemModel::Component>(
+          componentBuilder.withId(id).withModel(&model).withScenarioGroupId("group").build()));
+    }
+
+    // Variability of sum_connections(port.field, fallback) seen from the owner; peerVariability
+    // is nullopt for an unconnected port
+    VariabilityType owner(VariabilityType fallbackVariability,
+                          std::optional<VariabilityType> peerVariability)
+    {
+        auto& ownerCompo = addComponent("owner", nullptr, {});
+        if (peerVariability)
+        {
+            Registry<Node> peerRegistry;
+            auto* peerRoot = peerRegistry.create<VariableNode>("p", 0, *peerVariability);
+            auto& peer = addComponent("peer", peerRoot, std::move(peerRegistry));
+            ownerCompo.addComponentConnection("port", SystemModel::ConnectionEnd(peer, port));
+        }
+        auto* fallback = ownerRegistry.create<VariableNode>("f", 0, fallbackVariability);
+        auto* sum = ownerRegistry.create<PortFieldSumNode>("port", "field", fallback);
+        VariabilityVisitor visitor(*fixture.optimEntityContainer, ownerCompo, true);
+        return visitor.dispatch(sum);
     }
 };
 } // namespace
@@ -397,6 +451,28 @@ BOOST_AUTO_TEST_CASE(overwrite_variability_in_model_by_variablility_in_component
 
     BOOST_CHECK_EQUAL(variabilityVisitor->dispatch(&parameterNode),
                       VariabilityType::CONSTANT_IN_TIME_AND_SCENARIO);
+}
+
+BOOST_FIXTURE_TEST_CASE(unconnected_port_takes_the_variability_of_its_fallback, PortFallbackFixture)
+{
+    BOOST_CHECK_EQUAL(owner(VariabilityType::VARYING_IN_TIME_ONLY, std::nullopt),
+                      VariabilityType::VARYING_IN_TIME_ONLY);
+    BOOST_CHECK_EQUAL(owner(VariabilityType::VARYING_IN_SCENARIO_ONLY, std::nullopt),
+                      VariabilityType::VARYING_IN_SCENARIO_ONLY);
+    BOOST_CHECK_EQUAL(owner(VariabilityType::VARYING_IN_TIME_AND_SCENARIO, std::nullopt),
+                      VariabilityType::VARYING_IN_TIME_AND_SCENARIO);
+}
+
+BOOST_FIXTURE_TEST_CASE(connected_port_ignores_the_variability_of_its_fallback, PortFallbackFixture)
+{
+    // Constant peer: a varying fallback must not leak in
+    BOOST_CHECK_EQUAL(owner(VariabilityType::VARYING_IN_TIME_AND_SCENARIO,
+                            VariabilityType::CONSTANT_IN_TIME_AND_SCENARIO),
+                      VariabilityType::CONSTANT_IN_TIME_AND_SCENARIO);
+    // Peer and fallback differ: only the peer counts
+    BOOST_CHECK_EQUAL(owner(VariabilityType::VARYING_IN_SCENARIO_ONLY,
+                            VariabilityType::VARYING_IN_TIME_ONLY),
+                      VariabilityType::VARYING_IN_TIME_ONLY);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
