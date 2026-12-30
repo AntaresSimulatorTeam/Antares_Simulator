@@ -10,20 +10,12 @@ namespace Antares::Expressions::Nodes
 {
 namespace
 {
-// Children, left to right
+// Children, left to right (every non-leaf node is a ParentNode)
 std::vector<Node*> childrenLeftToRight(Node* node)
 {
-    if (auto* bin = dynamic_cast<BinaryNode*>(node))
+    if (auto* parent = dynamic_cast<ParentNode*>(node))
     {
-        return {bin->left(), bin->right()};
-    }
-    else if (auto* unary = dynamic_cast<UnaryNode*>(node))
-    {
-        return {unary->child()};
-    }
-    else if (auto* sum = dynamic_cast<SumNode*>(node))
-    {
-        return sum->getOperands();
+        return parent->getOperands();
     }
     return {};
 }
@@ -31,17 +23,9 @@ std::vector<Node*> childrenLeftToRight(Node* node)
 // const version
 std::vector<const Node*> childrenLeftToRight(const Node* node)
 {
-    if (auto* bin = dynamic_cast<const BinaryNode*>(node))
+    if (const auto* parent = dynamic_cast<const ParentNode*>(node))
     {
-        return {bin->left(), bin->right()};
-    }
-    else if (auto* unary = dynamic_cast<const UnaryNode*>(node))
-    {
-        return {unary->child()};
-    }
-    else if (auto* sum = dynamic_cast<const SumNode*>(node))
-    {
-        return sum->getConstOperands();
+        return parent->getConstOperands();
     }
     return {};
 }

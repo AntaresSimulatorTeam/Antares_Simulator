@@ -83,6 +83,9 @@ ForbiddenNodes ForbidNodesInBindingConstraint()
     ForbiddenNodes f;
     ForbidInFunctionNodes(f);
     f.forbidGlobally<FunctionNodeType::reduced_cost, FunctionNodeType::dual>();
+    // The no_connection_expr of a sum_connections is evaluated within the model itself, where
+    // port fields cannot be resolved
+    f.parentForbidsChild<PortFieldSumNode, PortFieldNode>();
     return f;
 }
 
@@ -136,6 +139,18 @@ static ForbiddenNodes ForbidNonLinearNodes()
     return f;
 }
 
+ForbiddenNodes ForbiddenInTimeArguments()
+{
+    ForbiddenNodes f;
+    f.forbidGlobally<VariableNode>();
+    f.forbidGlobally<PortFieldSumNode>();
+    f.forbidGlobally<PortFieldNode>();
+    f.forbidGlobally<FunctionNodeType::reduced_cost, FunctionNodeType::dual>();
+    ForbidConstraintSignNodes(f);
+    return f;
+}
+
+const ForbiddenNodes forbiddenInTimeArguments = ForbiddenInTimeArguments();
 const ForbiddenNodes forbiddenInConstraint = ForbidNodesInConstraint();
 const ForbiddenNodes forbiddenInBindingConstraint = ForbidNodesInBindingConstraint();
 const ForbiddenNodes forbiddenInVariableBounds = ForbidNodesInVariableBounds();

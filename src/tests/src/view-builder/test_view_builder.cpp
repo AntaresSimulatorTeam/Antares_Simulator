@@ -299,10 +299,10 @@ BOOST_AUTO_TEST_CASE(link_view_uses_link_filters_not_area_or_district_filters)
     BOOST_CHECK(!view["scope"]["extra-locations"].IsDefined());
     BOOST_REQUIRE_EQUAL(view["aggregations-patterns"].size(), 3);
     BOOST_CHECK(locations(findPattern(view, "hour_ind"))
-                == (std::set<std::string>{"france_germany"}));
+                == (std::set<std::string>{"france@germany"}));
     BOOST_CHECK(!findPattern(view, "day_ind")["location-filter"].IsDefined());
     BOOST_CHECK(locations(findPattern(view, "day_all"))
-                == (std::set<std::string>{"france_germany"}));
+                == (std::set<std::string>{"france@germany"}));
 
     first.filterYearByYear = first.filterSynthesis = filterNone;
     second.filterYearByYear = second.filterSynthesis = filterNone;
@@ -693,7 +693,7 @@ BOOST_FIXTURE_TEST_CASE(disabled_components_are_omitted, ViewBuilderFixture)
       "france_renewable_wind_fr",
       "france_short_term_storage_battery_fr",
       "france_hydro_storage",
-      "france_germany",
+      "france@germany",
     };
 
     const auto componentIsPresent = [&components](const auto& id)
@@ -963,7 +963,7 @@ BOOST_AUTO_TEST_CASE(link_component)
     bool found = false;
     for (const auto& comp: components)
     {
-        if (comp["id"].as<std::string>() == "france_germany")
+        if (comp["id"].as<std::string>() == "france@germany")
         {
             found = true;
             BOOST_CHECK_EQUAL(comp["model"].as<std::string>(), "antares_legacy_models.link");
@@ -1116,7 +1116,7 @@ BOOST_AUTO_TEST_CASE(connection_for_link)
     bool foundOutPort = false;
     for (const auto& conn: connections)
     {
-        if (conn["component1"].as<std::string>() == "france_germany")
+        if (conn["component1"].as<std::string>() == "france@germany")
         {
             if (conn["port1"].as<std::string>() == "in_port"
                 && conn["component2"].as<std::string>() == "france"

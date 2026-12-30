@@ -9,6 +9,8 @@
 #include <antares/expressions/visitors/NodeVisitor.h>
 #include <antares/expressions/visitors/TimeSumUtils.h>
 #include <antares/expressions/visitors/VariabilityVisitor.h>
+#include <antares/io/inputs/forbidden-nodes/ForbiddenNodes.h>
+#include <antares/io/inputs/forbidden-nodes/ForbiddenNodesVisitor.h>
 #include <antares/optimisation/linear-problem-api/ILinearProblemData.h>
 #include <antares/solver/optim-model-filler/TimeDependentLinearExpression.h>
 #include "antares/exception/InvalidArgumentError.hpp"
@@ -27,6 +29,7 @@
  */
 using namespace Antares::Expressions;
 using namespace Antares::Optimization;
+using namespace Antares::IO::Inputs;
 
 namespace Antares::LinearProblem
 {
@@ -193,6 +196,12 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(
           portId));
     }
 
+    if (const auto* noConnectionExpr = node->noConnectionExpr();
+        noConnectionExpr && !component_.isPortConnected(portId))
+    {
+        return dispatch(noConnectionExpr);
+    }
+
     TimeDependentLinearExpression to_return(nbtimeSteps_);
 
     for (const auto& connexion_end: component_.componentConnectionsViaPort(portId))
@@ -215,6 +224,8 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(
 
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeShiftNode* node)
 {
+    checkForbiddenInTimeArgument(node->right(), node);
+
     auto expression = dispatch(node->left());
     const auto timeShift = Visitors::resolveTimeShift(node->right(), evalVisitor_);
     if (expression.isConstant())
@@ -227,6 +238,8 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
 
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeIndexNode* node)
 {
+    checkForbiddenInTimeArgument(node->right(), node);
+
     auto expression = dispatch(node->left());
     Visitors::VariabilityVisitor variabilityVisitor(optimEntityContainer_, component_);
     const auto timeIndex = Antares::Expressions::Visitors::resolveTimeIndex(node->right(),
@@ -253,6 +266,9 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Ti
 TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::TimeSumNode* node)
 {
     auto expression = dispatch(node->expression());
+
+    checkForbiddenInTimeArgument(node->from(), node);
+    checkForbiddenInTimeArgument(node->to(), node);
     Visitors::VariabilityVisitor variabilityVisitor(optimEntityContainer_, component_);
 
     // Variability checks are independent of the local timestep (AST is immutable,
@@ -469,6 +485,15 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(const Nodes::Fu
     default:
         throw std::runtime_error("Function " + node->typeToString() + " is not implemented.");
     }
+}
+
+void ReadLinearExpressionVisitor::checkForbiddenInTimeArgument(const Nodes::Node* argument,
+                                                               const Nodes::Node* parent)
+{
+    Expressions::Visitors::PrintVisitor printVisitor;
+    std::string exprStr = printVisitor.dispatch(parent);
+    ForbidNodes::ForbiddenNodesVisitor checker(ForbidNodes::forbiddenInTimeArguments, exprStr);
+    checker.dispatch(argument);
 }
 
 } // Namespace Antares::LinearProblem

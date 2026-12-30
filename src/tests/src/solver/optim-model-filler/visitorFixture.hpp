@@ -135,10 +135,14 @@ private:
                                SystemModel::TimeDependent::NO,
                                SystemModel::ScenarioDependent::NO);
 
+        SystemModel::PortField portField("field");
+        SystemModel::Port defaultPort("port", SystemModel::PortType("port_type", {portField}));
+
         SystemModel::ModelBuilder modelBuilder;
         m = modelBuilder.withId("model")
               .withParameters(std::move(parameters))
               .withVariables(std::move(variables))
+              .withPorts({defaultPort})
               .build();
 
         SystemModel::ComponentBuilder componentBuilder;
