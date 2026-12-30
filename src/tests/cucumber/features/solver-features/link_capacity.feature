@@ -16,10 +16,10 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries
       | block | component | output                                | timestep | scenario | value |
-      |       | a_b       | flow                                  | 0-167    | 0        | -100  |
+      |       | a@b       | flow                                  | 0-167    | 0        | -100  |
       |       | gen_b     | p                                     | 0-167    | 0        | 150   |
       |       | gen_a     | p                                     | 0-167    | 0        | 0     |
-      |       | a_b       | is_indirectly_congested               | 0-167    | 0        | 0     |
+      |       | a@b       | is_indirectly_congested               | 0-167    | 0        | 0     |
     And on link "a - b", during year 1, the hourly "CONG. PROB +" is 0 for every hour
     And on link "a - b", during year 1, the hourly "CONG. PROB -" is 0 for every hour
 
@@ -35,14 +35,14 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output                  | timestep | scenario | value |
-      |       | a_b       | flow                    | 0-167    | 0        | -60   |
+      |       | a@b       | flow                    | 0-167    | 0        | -60   |
       |       | gen_b     | p                       | 0-167    | 0        | 110   |
       |       | gen_a     | p                       | 0-167    | 0        | 40    |
       |       | a         | price                   | 0-167    | 0        | 10    |
       |       | b         | price                   | 0-167    | 0        | 1     |
-      |       | a_b       | is_indirectly_congested | 0-167    | 0        | 1     |
-      |       | a_b       | is_directly_congested   | 0-167    | 0        | 0     |
-      |       | a_b       | alg_congestion_fee      | 0-167    | 0        | 540   |
+      |       | a@b       | is_indirectly_congested | 0-167    | 0        | 1     |
+      |       | a@b       | is_directly_congested   | 0-167    | 0        | 0     |
+      |       | a@b       | alg_congestion_fee      | 0-167    | 0        | 540   |
     And on link "a - b", during year 1, the hourly "CONG. PROB +" is 0 for every hour
     And on link "a - b", during year 1, the hourly "CONG. PROB -" is 100 for every hour
 
@@ -65,11 +65,11 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output                  | timestep | scenario | value |
-      |       | a_b       | flow                    | 0-167    | 0        | 20    |
+      |       | a@b       | flow                    | 0-167    | 0        | 20    |
       |       | gen_a     | p                       | 0-167    | 0        | 120   |
       |       | gen_b     | p                       | 0-167    | 0        | 30    |
-      |       | a_b       | is_directly_congested   | 0-167    | 0        | 1     |
-      |       | a_b       | is_indirectly_congested | 0-167    | 0        | 0     |
+      |       | a@b       | is_directly_congested   | 0-167    | 0        | 1     |
+      |       | a@b       | is_indirectly_congested | 0-167    | 0        | 0     |
     And on link "a - b", during year 1, the hourly "CONG. PROB +" is 100 for every hour
     And on link "a - b", during year 1, the hourly "CONG. PROB -" is 0 for every hour
 
@@ -81,7 +81,7 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output | timestep | scenario | value |
-      |       | a_b       | flow   | 0-167    | 0        | 0     |
+      |       | a@b       | flow   | 0-167    | 0        | 0     |
       |       | gen_a     | p      | 0-167    | 0        | 100   |
       |       | gen_b     | p      | 0-167    | 0        | 50    |
 
@@ -117,7 +117,7 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output | timestep | scenario | value  |
-      |       | a_b       | flow   | 0-167    | 0        | <flow> |
+      |       | a@b       | flow   | 0-167    | 0        | <flow> |
 
     Examples: legacy NTC larger or smaller than the component capacity
       | legacy | capacity | flow |
@@ -136,7 +136,7 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output | timestep | scenario | value |
-      |       | a_b       | flow   | 0-167    | 0        | 0     |
+      |       | a@b       | flow   | 0-167    | 0        | 0     |
       |       | gen_a     | p      | 0-167    | 0        | 100   |
       |       | gen_b     | p      | 0-167    | 0        | 50    |
 
@@ -152,7 +152,7 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output | timestep | scenario | value |
-      |       | a_b       | flow   | 0-167    | 0        | -60   |
+      |       | a@b       | flow   | 0-167    | 0        | -60   |
       |       | gen_a     | p      | 0-167    | 0        | 40    |
     And on link "a - b", during year 1, the hourly "HURDLE COST" is 300 for every hour
 
@@ -241,9 +241,9 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output | timestep  | scenario | value |
-      |       | a_b       | flow   | 0-167     | 0        | -60   |
-      |       | a_b       | flow   | 4200-4367 | 0        | -60   |
-      |       | a_b       | flow   | 8568-8735 | 0        | -60   |
+      |       | a@b       | flow   | 0-167     | 0        | -60   |
+      |       | a@b       | flow   | 4200-4367 | 0        | -60   |
+      |       | a@b       | flow   | 8568-8735 | 0        | -60   |
       |       | gen_a     | p      | 8568-8735 | 0        | 40    |
     And on link "a - b", during year 1, the hourly "CONG. PROB -" is 100 for every hour
 
@@ -256,7 +256,7 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output | timestep | scenario | value |
-      |       | a_b       | flow   | 0-167    | 0-2      | -60   |
+      |       | a@b       | flow   | 0-167    | 0-2      | -60   |
     And on link "a - b", during year 1, the hourly "CONG. PROB -" is 100 for every hour
     And on link "a - b", during year 3, the hourly "CONG. PROB -" is 100 for every hour
 
@@ -270,7 +270,7 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output | timestep | scenario | value |
-      |       | a_b       | flow   | 0-167    | 0        | -60   |
+      |       | a@b       | flow   | 0-167    | 0        | -60   |
       |       | gen_a     | p      | 0-167    | 0        | 40    |
     And on link "a - b", during year 1, the hourly "CONG. PROB -" is 100 for every hour
 
@@ -291,9 +291,9 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output                  | timestep | scenario | value |
-      |       | a_b       | flow                    | 0-335    | 0        | 0     |
-      |       | a_b       | is_indirectly_congested | 0-167    | 0        | 1     |
-      |       | a_b       | is_indirectly_congested | 168-335  | 0        | 0     |
+      |       | a@b       | flow                    | 0-335    | 0        | 0     |
+      |       | a@b       | is_indirectly_congested | 0-167    | 0        | 1     |
+      |       | a@b       | is_indirectly_congested | 168-335  | 0        | 0     |
 
   @short
   Scenario: Link capacity connection - time-dependent capacity
@@ -306,8 +306,8 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output | timestep | scenario | value |
-      |       | a_b       | flow   | 0-83     | 0        | -100  |
-      |       | a_b       | flow   | 84-167   | 0        | -60   |
+      |       | a@b       | flow   | 0-83     | 0        | -100  |
+      |       | a@b       | flow   | 84-167   | 0        | -60   |
       |       | gen_a     | p      | 0-83     | 0        | 0     |
       |       | gen_a     | p      | 84-167   | 0        | 40    |
 
@@ -325,8 +325,8 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output | timestep | scenario | value |
-      |       | a_b       | flow   | 0-167    | 0        | -100  |
-      |       | a_b       | flow   | 0-167    | 1        | -60   |
+      |       | a@b       | flow   | 0-167    | 0        | -100  |
+      |       | a@b       | flow   | 0-167    | 1        | -60   |
       |       | gen_a     | p      | 0-167    | 0        | 0     |
       |       | gen_a     | p      | 0-167    | 1        | 40    |
     And on link "a - b", during year 1, the hourly "CONG. PROB -" is 0 for every hour
@@ -352,8 +352,8 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output           | timestep | scenario | value |
-      |       | a_b       | flow             | 0-167    | 0        | -60   |
-      |       | a_b       | actual_loop_flow | 0-167    | 0        | 10    |
+      |       | a@b       | flow             | 0-167    | 0        | -60   |
+      |       | a@b       | actual_loop_flow | 0-167    | 0        | 10    |
       |       | gen_a     | p                | 0-167    | 0        | 40    |
     And on link "a - b", during year 1, the hourly "HURDLE COST" is 70 for every hour
     And on link "a - b", during year 1, the hourly "MARG. COST" is 8 for every hour
@@ -373,8 +373,8 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output           | timestep | scenario | value |
-      |       | a_b       | flow             | 0-167    | 0        | -60   |
-      |       | a_b       | actual_loop_flow | 0-167    | 0        | 10    |
+      |       | a@b       | flow             | 0-167    | 0        | -60   |
+      |       | a@b       | actual_loop_flow | 0-167    | 0        | 10    |
       |       | gen_a     | p                | 0-167    | 0        | 40    |
     And on link "a - b", during year 1, the hourly "HURDLE COST" is 70 for every hour
     And on link "a - b", during year 1, the hourly "MARG. COST" is 8 for every hour
@@ -395,7 +395,7 @@ Feature: link capacity connections (hybrid studies)
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output   | timestep | scenario | value |
       | 0     | link_ab   | capacity |          | 0        | 100   |
-      |       | a_b       | flow     | 0-167    | 0        | -100  |
+      |       | a@b       | flow     | 0-167    | 0        | -100  |
       |       | gen_a     | p        | 0-167    | 0        | 0     |
 
   @short
@@ -408,7 +408,7 @@ Feature: link capacity connections (hybrid studies)
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output   | timestep | scenario | value |
       | 0     | link_ab   | capacity |          | 0        | 0     |
-      |       | a_b       | flow     | 0-167    | 0        | 0     |
+      |       | a@b       | flow     | 0-167    | 0        | 0     |
       |       | gen_a     | p        | 0-167    | 0        | 100   |
 
   # ---- Adequacy patch ------------------------------------------------------------------------
@@ -431,11 +431,11 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs from stage "optim-nb-1" contain the following entries with relative tolerance 0.001
       | block | component | output             | timestep | scenario | value |
-      |       | a_b       | flow               | 0-167    | 0        | -60   |
+      |       | a@b       | flow               | 0-167    | 0        | -60   |
       |       | a         | unsupplied_energy  | 0-167    | 0        | 40    |
     And the modeler outputs from stage "adq-patch" contain the following entries with relative tolerance 0.001
       | block | component | output                     | timestep | scenario | value |
-      |       | a_b       | flow                       | 0-167    | 0        | -60   |
+      |       | a@b       | flow                       | 0-167    | 0        | -60   |
       |       | a         | unsupplied_energy          | 0-167    | 0        | 40    |
       |       | a         | domestic_unsupplied_energy | 0-167    | 0        | 100   |
 
@@ -458,6 +458,6 @@ Feature: link capacity connections (hybrid studies)
     Then the simulation succeeds
     And the modeler outputs contain the following entries with relative tolerance 0.001
       | block | component | output | timestep | scenario | value |
-      |       | a_b       | flow   | 0-167    | 0        | -30   |
+      |       | a@b       | flow   | 0-167    | 0        | -30   |
       |       | gen_a     | p      | 0-167    | 0        | 70    |
       |       | gen_b     | p      | 0-167    | 0        | 80    |

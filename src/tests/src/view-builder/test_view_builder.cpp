@@ -1241,11 +1241,11 @@ BOOST_AUTO_TEST_CASE(modeler_capacity_retains_zero_legacy_capacity_link_and_conn
     BOOST_CHECK(std::any_of(viewComponents.begin(),
                             viewComponents.end(),
                             [](const YAML::Node& node)
-                            { return node["id"].as<std::string>() == "france_germany"; }));
+                            { return node["id"].as<std::string>() == "france@germany"; }));
     unsigned linkConnections = 0;
     for (const auto& connection: root["system"]["connections"])
     {
-        if (connection["component1"].as<std::string>() == "france_germany")
+        if (connection["component1"].as<std::string>() == "france@germany")
         {
             ++linkConnections;
         }

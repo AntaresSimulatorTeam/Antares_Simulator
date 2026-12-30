@@ -717,7 +717,7 @@ BOOST_AUTO_TEST_CASE(daily_snapshot_aligns_raw_and_derived_rows_with_weekly_inpu
     auto& solved = *problem.ProblemeAResoudre;
     solved.LegacyVariablesInfo.resize(solved.NombreDeVariables);
     solved.LegacyVariablesInfo[directFlowLink0] = LegacyVariableInfo{.name = "DirectFlow",
-                                                                     .component = "area1_area2",
+                                                                     .component = "area1@area2",
                                                                      .timeIndex = 168};
     FillLegacySimulationTable(table,
                               problem,
@@ -726,13 +726,13 @@ BOOST_AUTO_TEST_CASE(daily_snapshot_aligns_raw_and_derived_rows_with_weekly_inpu
                               LegacyNameMapper{},
                               blockOrigin);
 
-    BOOST_CHECK_EQUAL(FindRow(table, "is_directly_congested", "area1_area2")->value, 1.);
-    BOOST_CHECK_EQUAL(FindRow(table, "is_indirectly_congested", "area2_area3")->value, 1.);
-    BOOST_CHECK_EQUAL(FindRow(table, "actual_loop_flow", "area1_area2")->value, 25.);
-    BOOST_CHECK_EQUAL(FindRow(table, "actual_loop_flow", "area2_area3")->value, -18.);
+    BOOST_CHECK_EQUAL(FindRow(table, "is_directly_congested", "area1@area2")->value, 1.);
+    BOOST_CHECK_EQUAL(FindRow(table, "is_indirectly_congested", "area2@area3")->value, 1.);
+    BOOST_CHECK_EQUAL(FindRow(table, "actual_loop_flow", "area1@area2")->value, 25.);
+    BOOST_CHECK_EQUAL(FindRow(table, "actual_loop_flow", "area2@area3")->value, -18.);
     for (const auto* output: {"flow", "abs_flow"})
     {
-        const auto row = FindRow(table, output, "area1_area2");
+        const auto row = FindRow(table, output, "area1@area2");
         BOOST_REQUIRE(row.has_value());
         BOOST_CHECK_EQUAL(row->value, 120.);
         BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "192");
