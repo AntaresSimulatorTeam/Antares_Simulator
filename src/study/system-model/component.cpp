@@ -128,6 +128,12 @@ const std::vector<ConnectionEnd>& Component::componentConnectionsViaPort(
     return emptyConnections;
 }
 
+bool Component::isPortConnected(const std::string& portId) const
+{
+    return componentConnectionEnds_.contains(portId) || portToAreaConnections_.contains(portId)
+           || portToThermalConnections_.contains(portId) || portToLinkConnections_.contains(portId);
+}
+
 Node* Component::nodeAtPortField(const std::string& portId, const std::string& fieldId) const
 {
     try

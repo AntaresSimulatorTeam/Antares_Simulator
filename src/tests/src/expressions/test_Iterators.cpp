@@ -62,6 +62,22 @@ BOOST_FIXTURE_TEST_CASE(count_literal_nodes_for_loop, Registry<Node>)
     BOOST_CHECK_EQUAL(count_lit, 2);
 }
 
+BOOST_FIXTURE_TEST_CASE(traverses_time_sum_and_function_operands, Registry<Node>)
+{
+    Node* portFieldSum = create<PortFieldSumNode>("port", "field");
+    Node* timeSum = create<TimeSumNode>(create<LiteralNode>(0.),
+                                        create<LiteralNode>(1.),
+                                        portFieldSum);
+    Node* root = create<FunctionNode>(FunctionNodeType::max, timeSum, create<LiteralNode>(3.));
+
+    const auto isPortFieldSum = [](auto& node)
+    { return dynamic_cast<const PortFieldSumNode*>(&node) != nullptr; };
+    AST ast(root);
+    ASTconst astConst(root);
+    BOOST_CHECK(std::any_of(ast.begin(), ast.end(), isPortFieldSum));
+    BOOST_CHECK(std::any_of(astConst.begin(), astConst.end(), isPortFieldSum));
+}
+
 BOOST_FIXTURE_TEST_CASE(count_literal_nodes_count_if, Registry<Node>)
 {
     AST ast(simpleExpression(*this));

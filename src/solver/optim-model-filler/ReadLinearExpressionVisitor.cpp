@@ -196,6 +196,12 @@ TimeDependentLinearExpression ReadLinearExpressionVisitor::visit(
           portId));
     }
 
+    if (const auto* noConnectionExpr = node->noConnectionExpr();
+        noConnectionExpr && !component_.isPortConnected(portId))
+    {
+        return dispatch(noConnectionExpr);
+    }
+
     TimeDependentLinearExpression to_return(nbtimeSteps_);
 
     for (const auto& connexion_end: component_.componentConnectionsViaPort(portId))
