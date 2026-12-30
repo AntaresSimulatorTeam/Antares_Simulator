@@ -129,7 +129,7 @@ either endpoint area has no recorded price.
 
 | Done | Output | Formula | Anchor |
 |------|--------|---------|--------|
-| [x] | `profit` | `floor((withdrawal_power - injection_power)·area_price + 0.5)` | `ShortTermStorageWithdrawal`/`Injection` via `problemeHebdo.ShortTermStorage[pays]` (price = balance dual) |
+| [x] | `profit` | `(withdrawal_power - injection_power)·area_price` | `ShortTermStorageWithdrawal`/`Injection` via `problemeHebdo.ShortTermStorage[pays]` (price = balance dual) |
 
 Emitted per storage of each area inside the hourly loop; the (area, storage)
 pair comes from the study-structure iteration, so no view-side area
@@ -143,7 +143,7 @@ limitation as `price`).
 | Done | Output | Formula | Anchor / Design |
 |------|--------|---------|-----------------|
 | [x] | `level_percentage` | `level / reservoir_capacity · 100` | `HydroLevel` (capacity in context) |
-| [x] | `actual_inflows` | `round(inflows)` | `HydroLevel` (inflows in context) |
+| [x] | `actual_inflows` | `inflows` | `HydroLevel` (inflows in context) |
 | [x] | `hydro_shadow_price` | `-dual(FinalStockExpression)` | `FinalStockExpression` constraint |
 | [x] | `bellman_value` | `−sum(cost_layer · LayerStorage)` | `LayerStorage` variables of the area (weekly, accurate water value only) |
 
@@ -203,7 +203,7 @@ the loops carry the (area, cluster) pair. The remaining work:
 
 ### (A) STS outputs — ✅ done
 The per-area STS loop now runs in `AddLegacyExtraOutputs` and emits **STS
-profit** = `floor(price(area) × (withdrawal − injection) + 0.5)`.
+profit** = `price(area) × (withdrawal − injection)`.
 - Caveat: dual-derived values are zero on MIP weeks (duals not extracted) — same
   limitation as `price`.
 

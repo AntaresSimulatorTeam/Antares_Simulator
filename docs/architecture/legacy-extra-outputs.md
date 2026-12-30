@@ -73,10 +73,10 @@ between equal display names in different areas.
 | `domestic_unsupplied_energy` | area | `ValeursHorairesDENS[pdt]` | `ResultatsHoraires[pays]`; zero-initialised, populated by CSR post-processing |
 | `is_local_matching_rule_violated` | area | `double(ValeursHorairesLmrViolations[pdt])` | `ResultatsHoraires[pays]`; 0 or 1 after CSR |
 | `level_percentage` | area | `X[ih] / TailleReservoir × 100` | skipped when the capacity is non-positive |
-| `actual_inflows` | area | `round(ApportNaturelHoraire[pdt])` | only areas with a managed reservoir |
+| `actual_inflows` | area | `ApportNaturelHoraire[pdt]` | only areas with a managed reservoir |
 | `hydro_shadow_price` | area | `-dual(FinalStockExpression)` | weekly, accurate water value mode only |
 | `bellman_value` | area | `−Σ_layer CoutLineaire[il] × X[il]` | `il = vm.LayerStorage(pays, layer)`; weekly, accurate water value mode only |
-| `profit` | storage | `floor((X[iw] − X[ii]) × price + 0.5)` | `iw/ii = vm.ShortTermStorageWithdrawal/Injection(clusterGlobalIndex)`; price = balance dual of the storage's area |
+| `profit` | storage | `(X[iw] − X[ii]) × price` | `iw/ii = vm.ShortTermStorageWithdrawal/Injection(clusterGlobalIndex)`; price = balance dual of the storage's area |
 | `reserve_imbalance_cost_<reserveId>` | area | `spillageCost × J⁻ + unsuppliedCost × J⁺` | `reserve.spillageCost` / `unsuppliedCost` (user costs, un-noised); `J⁻/J⁺ = vm.InternalExcessReserve / InternalUnsatisfiedReserve(globalReserveIndex)` |
 | `reserve_participation_cost_<reserveId>` | cluster / storage / hydro | thermal: `participationCost × P_on + [UP] participationCostOff × P_off`; STS & hydro: `participationCost × P_net` | one row per participating entity, on the entity's component; `P_net = release − store` for UP reserves and `P_net = store − release` for DOWN reserves, from `vm.STStorageClusterReserveParticipation / HydroReserveParticipation(reserve.type, globalIndexClusterParticipation)`; thermal operands remain `vm.RunningThermalClusterReserveParticipation / OffThermalClusterReserveParticipation`; costs from the `RESERVE_PARTICIPATION_*` structs |
 | `generation_power` | renewable / misc gen | `availablePower[pdt]` | `InputGenerationOfArea[pays]`, filled from study series by `SIM_RenseignementProblemeHebdo` (not an LP variable) |
