@@ -1,5 +1,7 @@
 var NAVTREEINDEX14 =
 {
+"classAntares_1_1ModelerStudy_1_1SystemModel_1_1UniqueIDChecker.html#ade9f2ebf1ab9c3e44dedcaf18e6fca3e":[9,0,0,12,0,15,1],
+"classAntares_1_1ModelerStudy_1_1SystemModel_1_1Variable.html":[9,0,0,12,0,27],
 "classAntares_1_1ModelerStudy_1_1SystemModel_1_1Variable.html#a0b4e6bd54aca8253b680f9d1c290d280":[9,0,0,12,0,27,3],
 "classAntares_1_1ModelerStudy_1_1SystemModel_1_1Variable.html#a284f1758b61a5a83c8bbf28968f0ca24":[9,0,0,12,0,27,5],
 "classAntares_1_1ModelerStudy_1_1SystemModel_1_1Variable.html#a33b7850ea5649829149b6b0eef069e08":[9,0,0,12,0,27,6],
@@ -247,7 +249,5 @@ var NAVTREEINDEX14 =
 "classAntares_1_1Solver_1_1ImmediateFileResultWriter.html#aee0a4fe2d7330cb232cfb47d36566850":[9,0,0,14,14,0],
 "classAntares_1_1Solver_1_1ImmediateFileResultWriter.html#af331f4ce440c90a0b402f9dbd6c67629":[9,0,0,14,14,5],
 "classAntares_1_1Solver_1_1Implementation_1_1ModelerProblems.html":[9,0,0,14,2,0],
-"classAntares_1_1Solver_1_1Implementation_1_1ModelerProblems.html#a82fcb24aefee637c9f70efef859cb925":[9,0,0,14,2,0,0],
-"classAntares_1_1Solver_1_1Implementation_1_1SingleProblemGetter.html":[9,0,0,14,2,3],
-"classAntares_1_1Solver_1_1Implementation_1_1SingleProblemGetter.html#a1238d3e0992688df9a9662a99e654d75":[9,0,0,14,2,3,14]
+"classAntares_1_1Solver_1_1Implementation_1_1ModelerProblems.html#a82fcb24aefee637c9f70efef859cb925":[9,0,0,14,2,0,0]
 };

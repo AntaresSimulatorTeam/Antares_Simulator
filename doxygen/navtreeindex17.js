@@ -1,5 +1,7 @@
 var NAVTREEINDEX17 =
 {
+"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1BindingConstMarginCost.html#afd32732cb23039590fb30fabf6793ce7":[9,0,0,14,7,5,21,8],
+"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1CongestionProbability.html":[9,0,0,14,7,5,40],
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1CongestionProbability.html#a279131978dcfc2a3a28fd2fe0efbfad9":[9,0,0,14,7,5,40,6],
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1CongestionProbability.html#a394cf207825e95b467da22c67cebfb8e":[9,0,0,14,7,5,40,5],
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1CongestionProbability.html#a43df2a9fbe232d2556674aed32f7a61c":[9,0,0,14,7,5,40,12],
@@ -247,7 +249,5 @@ var NAVTREEINDEX17 =
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1Reserves_1_1ReserveParticipationUnsuppliedSpilled.html#af35a9d3a185913177cac79113a54d445":[9,0,0,14,7,5,1,12,12],
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1RowBalance.html":[9,0,0,14,7,5,14],
 "classAntares_1_1Solver_1_1Variable_1_1Economy_1_1RowBalance.html#a0fbeb0071b0314f662b791cdb9fcbc5e":[9,0,0,14,7,5,14,1],
-"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1RowBalance.html#a534b8f78d48703c284099971d674d346":[9,0,0,14,7,5,14,7],
-"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1RowBalance.html#a5d14d1d1438d3d1572309e9bb7af1dff":[9,0,0,14,7,5,14,6],
-"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1RowBalance.html#a7a10ad626a2577af4e6b3ff184a485fe":[9,0,0,14,7,5,14,2]
+"classAntares_1_1Solver_1_1Variable_1_1Economy_1_1RowBalance.html#a534b8f78d48703c284099971d674d346":[9,0,0,14,7,5,14,7]
 };

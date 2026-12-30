@@ -1,5 +1,9 @@
 var NAVTREEINDEX40 =
 {
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1OverallCostCsrTraits.html":[9,0,0,14,7,5,76],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1OverallCostCsrTraits.html#a7008dbcc7e56128a041c48b48e1db824":[9,0,0,14,7,5,76,1],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1OverallCostCsrTraits.html#acde9a3be5701cc4c4d21e646eb697772":[9,0,0,14,7,5,76,0],
+"structAntares_1_1Solver_1_1Variable_1_1Economy_1_1OverallCostTraits.html":[9,0,0,14,7,5,75],
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1OverallCostTraits.html#ac2fae52d6ec1c3dbde209f9fb56b059c":[9,0,0,14,7,5,75,0],
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1OverflowsTraits.html":[9,0,0,14,7,5,77],
 "structAntares_1_1Solver_1_1Variable_1_1Economy_1_1OverflowsTraits.html#ae37d681153711b1ff64c60139a17b31f":[9,0,0,14,7,5,77,0],
@@ -245,9 +249,5 @@ var NAVTREEINDEX40 =
 "structAntares_1_1Solver_1_1Variable_1_1VCardDummyVariable.html#a1c1adf40fad20580d2436d764db0c08c":[9,0,0,14,7,62,3],
 "structAntares_1_1Solver_1_1Variable_1_1VCardDummyVariable.html#a30e2bce7bf8725e4faeb6bff1d278fa7":[9,0,0,14,7,62,4],
 "structAntares_1_1Solver_1_1Variable_1_1VCardDummyVariable.html#a3750a1b71293c6ea6b191d6880fba1d7":[9,0,0,14,7,62,1],
-"structAntares_1_1Solver_1_1Variable_1_1VCardDummyVariable.html#a61f234773186606b5c626e7f37c03940":[9,0,0,14,7,62,0],
-"structAntares_1_1Solver_1_1Variable_1_1VCardDummyVariable.html#a6d966cf874e32355f6be63a6ddff7d38":[9,0,0,14,7,62,2],
-"structAntares_1_1Solver_1_1Variable_1_1VariableAccessor.html":[9,0,0,14,7,35],
-"structAntares_1_1Solver_1_1Variable_1_1VariableAccessor.html#a196f76979862b0dfe282eed48220f590":[9,0,0,14,7,35,0],
-"structAntares_1_1Solver_1_1Variable_1_1VariableAccessor.html#a79c00dea9d991ccaf846ca2741d7fd31":[9,0,0,14,7,35,1]
+"structAntares_1_1Solver_1_1Variable_1_1VCardDummyVariable.html#a61f234773186606b5c626e7f37c03940":[9,0,0,14,7,62,0]
 };

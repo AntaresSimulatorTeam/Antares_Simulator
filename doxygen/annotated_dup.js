@@ -1209,6 +1209,7 @@ var annotated_dup =
     [ "InputFixture", "structInputFixture.html", "structInputFixture" ],
     [ "IntegerIndex", "classIntegerIndex.html", "classIntegerIndex" ],
     [ "IntoUTF8ArgsTranslator", "classIntoUTF8ArgsTranslator.html", "classIntoUTF8ArgsTranslator" ],
+    [ "InvestmentAddOnCase", "structInvestmentAddOnCase.html", "structInvestmentAddOnCase" ],
     [ "JobFileReader", "classJobFileReader.html", "classJobFileReader" ],
     [ "LargeValues", "classLargeValues.html", "classLargeValues" ],
     [ "LEVEL_FLEX_DOWN_NODE", "structLEVEL__FLEX__DOWN__NODE.html", "structLEVEL__FLEX__DOWN__NODE" ],

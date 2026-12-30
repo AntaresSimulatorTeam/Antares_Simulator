@@ -1,5 +1,6 @@
 var NAVTREEINDEX12 =
 {
+"classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#a9e8fccf16513cdec1f23cc8b69e23d20":[9,0,0,9,0,14,9],
 "classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#aafac962335d3530cecf5eb9fdcdb2322":[9,0,0,9,0,14,0],
 "classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#ad2a3b63563323513d481679938befa11":[9,0,0,9,0,14,6],
 "classAntares_1_1LinearProblem_1_1Api_1_1StructuredMipVariable.html#ae278e145ac954d014aa830b3293cf1e3":[9,0,0,9,0,14,4],
@@ -248,6 +249,5 @@ var NAVTREEINDEX12 =
 "classAntares_1_1Logs_1_1LogBuffer.html#af76c60954160fc73d7795b1f7f4bd84b":[9,0,0,10,2,4],
 "classAntares_1_1Logs_1_1LogCallback.html":[9,0,0,10,4],
 "classAntares_1_1Logs_1_1LogCallback.html#a1a68a93c32bc425679598dbb701737c7":[9,0,0,10,4,3],
-"classAntares_1_1Logs_1_1LogCallback.html#a36423ac155a30b09eda41728268162b1":[9,0,0,10,4,10],
-"classAntares_1_1Logs_1_1LogCallback.html#a3dad3aa0d1f6ac170887410e6fb3d09c":[9,0,0,10,4,1]
+"classAntares_1_1Logs_1_1LogCallback.html#a36423ac155a30b09eda41728268162b1":[9,0,0,10,4,10]
 };

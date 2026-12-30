@@ -639,6 +639,7 @@ var hierarchy =
             [ "Antares::Expressions::Nodes::TimeShiftNode", "classAntares_1_1Expressions_1_1Nodes_1_1TimeShiftNode.html", null ]
           ] ],
           [ "Antares::Expressions::Nodes::FunctionNode", "classAntares_1_1Expressions_1_1Nodes_1_1FunctionNode.html", null ],
+          [ "Antares::Expressions::Nodes::PortFieldSumNode", "classAntares_1_1Expressions_1_1Nodes_1_1PortFieldSumNode.html", null ],
           [ "Antares::Expressions::Nodes::SumNode", "classAntares_1_1Expressions_1_1Nodes_1_1SumNode.html", null ],
           [ "Antares::Expressions::Nodes::TimeSumNode", "classAntares_1_1Expressions_1_1Nodes_1_1TimeSumNode.html", null ],
           [ "Antares::Expressions::Nodes::UnaryNode", "classAntares_1_1Expressions_1_1Nodes_1_1UnaryNode.html", [
@@ -647,8 +648,7 @@ var hierarchy =
             [ "Antares::Expressions::Nodes::TPlusNode", "classAntares_1_1Expressions_1_1Nodes_1_1TPlusNode.html", null ]
           ] ]
         ] ],
-        [ "Antares::Expressions::Nodes::PortFieldNode", "classAntares_1_1Expressions_1_1Nodes_1_1PortFieldNode.html", null ],
-        [ "Antares::Expressions::Nodes::PortFieldSumNode", "classAntares_1_1Expressions_1_1Nodes_1_1PortFieldSumNode.html", null ]
+        [ "Antares::Expressions::Nodes::PortFieldNode", "classAntares_1_1Expressions_1_1Nodes_1_1PortFieldNode.html", null ]
       ] ],
       [ "Antares::Expressions::Visitors::NodeVisitor< R, Args >", "classAntares_1_1Expressions_1_1Visitors_1_1NodeVisitor.html", null ]
     ] ],
@@ -694,6 +694,7 @@ var hierarchy =
       [ "Antares::Solver::Checks::PortFieldError", "classAntares_1_1Solver_1_1Checks_1_1PortFieldError.html", null ]
     ] ],
     [ "invest_problems.invest_problems", "classinvest__problems_1_1invest__problems.html", null ],
+    [ "InvestmentAddOnCase", "structInvestmentAddOnCase.html", null ],
     [ "Antares::Solver::IResultWriter", "classAntares_1_1Solver_1_1IResultWriter.html", [
       [ "Antares::Solver::ImmediateFileResultWriter", "classAntares_1_1Solver_1_1ImmediateFileResultWriter.html", null ],
       [ "Antares::Solver::InMemoryWriter", "classAntares_1_1Solver_1_1InMemoryWriter.html", null ],
