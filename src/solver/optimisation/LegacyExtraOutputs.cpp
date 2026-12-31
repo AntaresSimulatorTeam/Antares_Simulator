@@ -129,11 +129,11 @@ private:
     // Not const: the variable manager's index accessors are not const.
     [[nodiscard]] double numberOfUnitsOn(uint32_t pays, int index, int pdt);
     [[nodiscard]] std::pair<double, double> unitCommitmentCosts(uint32_t pays, int index, int pdt);
-    // True when `componentName` (an InputGenerationOfArea entry name, e.g.
-    // "{area}_wind") is flagged all-zero across the whole study by the
-    // precomputed analyzer, and its rows should therefore be suppressed.
-    [[nodiscard]] bool inputGenerationIsSuppressed(uint32_t pays,
-                                                   const std::string& componentName) const;
+    // True when the study series behind `entry` is flagged all-zero for this
+    // area. Renewable clusters have no such flag and are never suppressed.
+    [[nodiscard]] bool inputGenerationIsSuppressed(
+      uint32_t pays,
+      const PROBLEME_HEBDO::INPUT_GENERATION& entry) const;
 
     [[nodiscard]] double x(int variableIndex) const
     {
@@ -256,33 +256,27 @@ std::pair<double, double> LegacyExtraOutputEmitter::unitCommitmentCosts(uint32_t
             cost(variableManager_.NumberStartingDispatchableUnits(palier, pdt))};
 }
 
-bool LegacyExtraOutputEmitter::inputGenerationIsSuppressed(uint32_t pays,
-                                                           const std::string& componentName) const
+bool LegacyExtraOutputEmitter::inputGenerationIsSuppressed(
+  uint32_t pays,
+  const PROBLEME_HEBDO::INPUT_GENERATION& entry) const
 {
     if (!inactiveComponents_)
     {
         return false;
     }
-    const auto& analyzer = *inactiveComponents_;
-    if (componentName.ends_with("_wind"))
+    using enum PROBLEME_HEBDO::InputGenerationSource;
+    switch (entry.source)
     {
-        return analyzer.windIsAllZero(pays);
-    }
-    if (componentName.ends_with("_solar"))
-    {
-        return analyzer.solarIsAllZero(pays);
-    }
-    if (componentName.ends_with("_run_of_river"))
-    {
-        return analyzer.rorIsAllZero(pays);
-    }
-    for (unsigned column = 0; column < Data::fhhMax; ++column)
-    {
-        if (componentName.ends_with(
-              Data::miscGenComponentSuffix(static_cast<Data::MiscGenIndex>(column))))
-        {
-            return analyzer.miscGenColumnIsAllZero(pays, column);
-        }
+    case Wind:
+        return inactiveComponents_->windIsAllZero(pays);
+    case Solar:
+        return inactiveComponents_->solarIsAllZero(pays);
+    case RunOfRiver:
+        return inactiveComponents_->rorIsAllZero(pays);
+    case MiscGen:
+        return inactiveComponents_->miscGenColumnIsAllZero(pays, entry.miscGenColumn);
+    case RenewableCluster:
+        return false;
     }
     return false;
 }
@@ -532,7 +526,7 @@ void LegacyExtraOutputEmitter::inputGenerationOutputs(uint32_t pays, int pdt) co
     }
     for (const auto& entry: problemeHebdo_.InputGenerationOfArea[pays])
     {
-        if (inputGenerationIsSuppressed(pays, entry.componentName))
+        if (inputGenerationIsSuppressed(pays, entry))
         {
             continue;
         }

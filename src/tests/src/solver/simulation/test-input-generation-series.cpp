@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <boost/test/unit_test.hpp>
@@ -119,6 +120,33 @@ BOOST_AUTO_TEST_CASE(aggregated_mode_keeps_wind_and_solar_components)
     BOOST_CHECK(contains(names, "france_wind"));
     BOOST_CHECK(contains(names, "france_solar"));
     BOOST_CHECK(!contains(names, "france_renewable_wind_fr"));
+}
+
+BOOST_AUTO_TEST_CASE(entries_carry_their_source)
+{
+    using enum PROBLEME_HEBDO::InputGenerationSource;
+
+    // The source of the entry with this name, and its misc-gen column.
+    auto sourceOf = [this](const std::string& name)
+    {
+        fillInputGenerationSeries(*study, problem, 0);
+        const auto& entries = problem.InputGenerationOfArea.at(0);
+        const auto it = std::ranges::find(entries,
+                                          name,
+                                          &PROBLEME_HEBDO::INPUT_GENERATION::componentName);
+        BOOST_REQUIRE(it != entries.end());
+        return std::pair(it->source, it->miscGenColumn);
+    };
+
+    study->parameters.renewableGeneration.toAggregated();
+    BOOST_CHECK(sourceOf("france_wind") == std::pair(Wind, fhhMax));
+    BOOST_CHECK(sourceOf("france_solar") == std::pair(Solar, fhhMax));
+    BOOST_CHECK(sourceOf("france_run_of_river") == std::pair(RunOfRiver, fhhMax));
+    BOOST_CHECK(sourceOf("france_waste") == std::pair(MiscGen, fhhWaste));
+
+    study->parameters.renewableGeneration.toClusters();
+    addRenewableCluster("offshore wind");
+    BOOST_CHECK(sourceOf("france_renewable_offshore_wind") == std::pair(RenewableCluster, fhhMax));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
