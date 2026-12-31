@@ -34,7 +34,8 @@ public:
 };
 
 /// Data from one complete solved week. Captured variables own their values; parameter reads use
-/// the study data and scenario repository, which must outlive this object.
+/// the study data and scenario repository. Both must stay alive and must not be replaced while
+/// this object is in use.
 class GemsWeeklyData
 {
 public:

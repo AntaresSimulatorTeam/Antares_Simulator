@@ -19,6 +19,7 @@ struct GenerationAndResolutionConfig
 {
     SolverType master = SolverType::LP;
     SolverType subproblems = SolverType::LP;
+    bool legacyCommitmentIsInteger = false;
     /// Legacy thermal clusters: run the legacy heuristic (fast or accurate) between two
     /// optimisations
     bool useThermalHeuristic = true;

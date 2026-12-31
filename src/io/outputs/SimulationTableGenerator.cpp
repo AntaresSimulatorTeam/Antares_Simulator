@@ -85,7 +85,7 @@ void addVariableEntries(SimulationTable& simulationTable,
         const std::span componentVariables = optimEntityContainer.getComponentVariable(
           component,
           varIndex,
-          fillContext.getLocalNumberOfTimeSteps());
+          timeDep ? fillContext.getLocalNumberOfTimeSteps() : 1);
 
         auto handle = [&](std::optional<unsigned> timeStep, unsigned scenIdx)
         {

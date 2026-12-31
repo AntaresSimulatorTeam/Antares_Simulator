@@ -68,7 +68,17 @@ void VariableBoundOverrides::apply(std::string_view componentId,
 {
     const auto& [lower, upper] = bounds;
 
-    const auto nbTimeSteps = std::min({lb.size(), ub.size(), ctx.getLocalNumberOfTimeSteps()});
+    const auto nbTimeSteps = ctx.getLocalNumberOfTimeSteps();
+    if (lb.size() != nbTimeSteps || ub.size() != nbTimeSteps)
+    {
+        throw std::invalid_argument(fmt::format("Invalid model bound dimensions for '{}.{}': "
+                                                "expected {} time steps, got {} lower and {} upper",
+                                                componentId,
+                                                variableId,
+                                                nbTimeSteps,
+                                                lb.size(),
+                                                ub.size()));
+    }
     for (std::size_t t = 0; t < nbTimeSteps; ++t)
     {
         const auto globalTimeStep = ctx.getGlobalFirstTimeStep() + t;

@@ -118,18 +118,16 @@ bool convert<Antares::IO::Inputs::YmlOptimConfig::Model>::decode(
 {
     rhs.id = node["id"].as<std::string>();
     const auto& modelDecompositionNode = node["model-decomposition"];
-    // A null section does not count: yaml-cpp nodes are true when defined, even if null
-    const bool hasModelDecomposition = modelDecompositionNode.IsDefined()
-                                       && !modelDecompositionNode.IsNull();
-    const bool hasHeuristics = node["heuristics"].IsDefined() && !node["heuristics"].IsNull();
-    if (!hasModelDecomposition && !hasHeuristics)
+    using namespace Antares::IO::Inputs::YmlOptimConfig;
+    const bool hasDecomposition = hasModelDecomposition(node);
+    if (!hasDecomposition && !hasHeuristicDefinitions(node))
     {
         // The schema in parser.cpp cannot express "one of": checked here
         throw Antares::IO::Inputs::InputError("Model '" + rhs.id
                                               + "': Missing field: model-decomposition (or "
                                                 "heuristics)");
     }
-    if (hasModelDecomposition)
+    if (hasDecomposition)
     {
         rhs.variables = as_fallback_default<
           std::vector<Antares::IO::Inputs::YmlOptimConfig::Variable>>(

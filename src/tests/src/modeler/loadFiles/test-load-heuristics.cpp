@@ -401,7 +401,7 @@ BOOST_FIXTURE_TEST_CASE(free_element_accepts_a_constant_variable, HeuristicsFixt
     const auto loaded = load(optimConfig(heuristic));
     const auto& fast = std::get<FastHeuristic>(
       *thermalModel(loaded).heuristic(HeuristicType::FAST));
-    BOOST_CHECK_EQUAL(fast.clusterMaxGeneration.id, "invested");
+    BOOST_CHECK_EQUAL(fast.clusterMaxGeneration.binding.id, "invested");
 }
 
 BOOST_FIXTURE_TEST_CASE(upper_bound_input_bound_to_an_unbounded_variable, HeuristicsFixture)

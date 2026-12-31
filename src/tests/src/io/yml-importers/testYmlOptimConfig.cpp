@@ -724,6 +724,16 @@ BOOST_AUTO_TEST_CASE(model_decoder_requires_a_section)
                           containsMessage("Missing field: model-decomposition (or heuristics)"));
 }
 
+BOOST_AUTO_TEST_CASE(empty_heuristic_list_requires_model_decomposition)
+{
+    Parser parser;
+    BOOST_CHECK_EXCEPTION(parser.parse("models:\n  - id: lib.model\n    heuristics: []\n"),
+                          Antares::IO::Inputs::InputError,
+                          containsMessage("Missing field: model-decomposition (or heuristics)"));
+    BOOST_CHECK_NO_THROW(parser.parse("models:\n  - id: lib.model\n    heuristics: []\n"
+                                      "    model-decomposition: {variables: []}\n"));
+}
+
 BOOST_AUTO_TEST_CASE(null_heuristics_with_model_decomposition_is_an_empty_list)
 {
     const auto yaml_content = R"(

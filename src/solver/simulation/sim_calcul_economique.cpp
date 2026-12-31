@@ -323,8 +323,8 @@ void SIM_InitialisationProblemeHebdo(const Study& study,
 
     auto workflow = Solver::Workflow::getWorkflow(study);
 
-    problem.OptimisationAvecVariablesEntieres = workflow.subproblems
-                                                == Solver::Workflow::SolverType::MILP;
+    problem.jointProblemIsMip = workflow.subproblems == Solver::Workflow::SolverType::MILP;
+    problem.legacyCommitmentIsInteger = workflow.legacyCommitmentIsInteger;
     problem.useThermalHeuristic = workflow.useThermalHeuristic;
     problem.useGemsThermalHeuristics = workflow.useGemsThermalHeuristics;
 

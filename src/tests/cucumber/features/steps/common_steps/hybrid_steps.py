@@ -72,6 +72,43 @@ def configure_two_week_adequacy(context):
     demand.write_text("0\n" * 168 + "2000\n" * 168, encoding="utf-8")
 
 
+@given('a three-week hybrid Adequacy study with a reservoir and a second-pass failure in week two')
+def configure_adequacy_second_pass_failure(context):
+    input_dir = _system_file(context).parent
+    context.sih.set_parameter_value("mode", "Adequacy", "general")
+    context.mode = "adequacy"
+    context.sih.set_parameter_value("simulation.end", "21", "general")
+    context.sih.set_parameter_value("year-by-year", "true", "general")
+    context.sih.set_parameter_value("include-unfeasible-problem-behavior", "warning-dry", "general")
+    (input_dir / "data-series" / "demand-ts.csv").write_text(
+        "2000\n" * 168 + "2050\n" * 168 + "2000\n" * 168, encoding="utf-8"
+    )
+    hydro = input_dir / "hydro" / "hydro.ini"
+    hydro.write_text(
+        "[reservoir]\nnode = true\n[reservoir capacity]\nnode = 1000\n"
+        "[use heuristic]\nnode = false\n[use water]\nnode = true\n", encoding="utf-8"
+    )
+    # Fix the starting stock. Inflow in the failed week makes its provisional end level
+    # different from the last successful one, so the next week detects leaked state.
+    reservoir = hydro.parent / "common" / "capacity" / "reservoir_node.txt"
+    reservoir.write_text("0.5\t0.5\t0.5\n" * 365, encoding="utf-8")
+    reservoir.with_name("waterValues_node.txt").write_text(
+        ("\t".join(["0"] * 101) + "\n") * 365, encoding="utf-8"
+    )
+    (hydro.parent / "series" / "node" / "mod.txt").write_text(
+        "0\n" * 7 + "10\n" * 7 + "0\n" * 351, encoding="utf-8"
+    )
+
+
+@then('the hourly reservoir level is 50%, 0%, and 50% in weeks one, two, and three')
+def check_reservoir_after_failed_week(context):
+    levels = context.soh.area_values_hourly("node", 1)["H. LEV"]["%"]
+    assert len(levels) == 3 * 168
+    for week, expected in enumerate((50, 0, 50)):
+        weekly_levels = levels.iloc[week * 168 : (week + 1) * 168]
+        assert (weekly_levels == expected).all(), f"Week {week + 1}: {weekly_levels.unique()}"
+
+
 @given('the study has no GEMS system')
 def remove_gems_system(context):
     system_file = _system_file(context)

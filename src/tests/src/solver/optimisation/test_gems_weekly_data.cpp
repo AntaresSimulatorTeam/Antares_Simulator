@@ -116,7 +116,7 @@ BOOST_AUTO_TEST_CASE(captures_distinct_sources_and_keeps_values_after_solver_des
     const std::vector components{storage("A", "1"), storage("B", "2")};
     GemsWeeklyData week(&inputData, scenarios, context, 2);
     {
-        MpsolverImpl::OrtoolsLinearProblem problem(false, "coin");
+        MpsolverImpl::OrtoolsLinearProblem problem(false, "highs");
         OptimEntityContainer entities(problem);
         entities.addFromSystemComponents(components);
         for (const auto& component: components)

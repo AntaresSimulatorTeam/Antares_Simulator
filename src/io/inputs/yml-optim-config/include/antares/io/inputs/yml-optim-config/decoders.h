@@ -8,6 +8,21 @@
 
 #include "yaml-cpp/yaml.h"
 
+namespace Antares::IO::Inputs::YmlOptimConfig
+{
+inline bool hasModelDecomposition(const YAML::Node& model)
+{
+    const auto section = model["model-decomposition"];
+    return section.IsDefined() && !section.IsNull();
+}
+
+inline bool hasHeuristicDefinitions(const YAML::Node& model)
+{
+    const auto section = model["heuristics"];
+    return section.IsDefined() && section.IsSequence() && section.size() != 0;
+}
+} // namespace Antares::IO::Inputs::YmlOptimConfig
+
 namespace YAML
 {
 

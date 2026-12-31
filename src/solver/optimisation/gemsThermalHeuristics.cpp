@@ -69,8 +69,18 @@ int toDuration(double value,
 void setOutput(LinearProblem::VariableBoundOverrides& overrides,
                const Component& component,
                const HeuristicOutput& output,
-               std::vector<double> values)
+               std::vector<double> values,
+               std::size_t expectedTimeSteps)
 {
+    if (values.size() != expectedTimeSteps)
+    {
+        throw GemsHeuristicError(fmt::format("Component '{}': heuristic output '{}' has {} values; "
+                                             "expected {} time steps",
+                                             component.Id(),
+                                             toString(output.element),
+                                             values.size(),
+                                             expectedTimeSteps));
+    }
     if (output.target == HeuristicOutputTarget::VARIABLE_LOWER_BOUND)
     {
         overrides.setLowerBounds(component.Id(), output.id, std::move(values));
@@ -162,7 +172,11 @@ void GemsHeuristicSession::runHeuristic(LinearProblem::VariableBoundOverrides& o
         }
         minimumGeneration[t] = std::min(minimum, available);
     }
-    setOutput(overrides, component, heuristic.minimumGenerationPower, std::move(minimumGeneration));
+    setOutput(overrides,
+              component,
+              heuristic.minimumGenerationPower,
+              std::move(minimumGeneration),
+              timeSteps);
 }
 
 /// Legacy OPT_AjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage, applied to a GEMS component.
@@ -224,7 +238,7 @@ void GemsHeuristicSession::runHeuristic(LinearProblem::VariableBoundOverrides& o
           fmt::format("Component '{}': no valid accurate heuristic schedule", component.Id()));
     }
 
-    setOutput(overrides, component, output, {minNumUnits.begin(), minNumUnits.end()});
+    setOutput(overrides, component, output, {minNumUnits.begin(), minNumUnits.end()}, timeSteps);
 }
 
 GemsHeuristicSession::GemsHeuristicSession(const Solver::ModelerData& modelerData,

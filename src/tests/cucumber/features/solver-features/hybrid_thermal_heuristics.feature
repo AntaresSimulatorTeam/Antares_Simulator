@@ -140,6 +140,18 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
       | 1     | G         | generation_power | 168      | 0        | 2000  |
 
   @short
+  Scenario: adequacy_preserves_reservoir_after_failed_second_pass
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster"
+    And in system.yml, component "G" has integer strategy "heuristic accurate"
+    And the accurate thermal model has an additional 2050 MW generation constraint
+    And a three-week hybrid Adequacy study with a reservoir and a second-pass failure in week two
+    And the horizon is "2018"
+    When I run antares simulator with --output=all
+    Then the simulation succeeds
+    And the message "modified linear problem could not be solved" is reported in the logs
+    And the hourly reservoir level is 50%, 0%, and 50% in weeks one, two, and three
+
+  @short
   Scenario: legacy_only_adequacy_keeps_the_zero_residual_shortcut
     Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster"
     And the two-week hybrid Adequacy study has demand only in week two
@@ -368,6 +380,19 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
       | 0     | G              | num_units_on      | 12       | 0        | 3     |
       | 0     | G              | num_units_on      | 13-167   | 0        | 2     |
       | 0     | node           | unsupplied_energy | 0-167    | 0        | 0     |
+
+  @short
+  Scenario: legacy_accurate_commitment_stays_relaxed_with_exact_gems
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/hybrid/thermal_heuristics/one_cluster_uc_milp_legacy_cluster"
+    And the unit commitment mode is "accurate"
+    And the horizon is "2018"
+    And in system.yml, component "G" has integer strategy "exact"
+    When I run antares simulator with --output=all
+    Then the simulation succeeds
+    And the modeler outputs from stage "optim-nb-1" contain the following entries with relative tolerance 1e-6
+      | block | component      | output       | timestep | scenario | value |
+      | 0     | node_thermal_l | num_units_on | 0        | 0        | 1.5   |
+      | 0     | G              | num_units_on | 0        | 0        | 2     |
 
   @short
   Scenario: a_gems_only_second_pass_keeps_legacy_day_ahead_reserve

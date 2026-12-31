@@ -6,6 +6,9 @@ Choose an integer strategy per component in `input/system.yml`:
 - `relaxed`: solve these variables as continuous, within their model bounds.
 - `heuristic`: relax these variables for the first solve, then tighten selected bounds for the second solve.
 
+In a hybrid study, an `exact` GEMS component can require a MILP solver without changing the
+legacy thermal clusters' unit-commitment mode.
+
 For example, add the following to a thermal component:
 
 ```yaml
@@ -37,7 +40,8 @@ Outputs name a time-dependent subproblem variable. The `type` (`variable-lower-b
 `variable-upper-bound`) selects which bound the computed value tightens in the second solve.
 Durations are in time steps. Durations and per-unit power inputs must be time-independent.
 
-The `fast` heuristic uses `generation_power`, `cluster_max_generation`, `min_power_per_unit`,
+The `fast` heuristic uses full-length cyclic blocks, whereas legacy fast commitment can use a
+shorter block. It uses `generation_power`, `cluster_max_generation`, `min_power_per_unit`,
 `max_power_per_unit`, `min_up_duration`, and `min_down_duration` to produce `minimum_generation_power`.
 Use the effective available generation, for example the first-pass upper bound of `generation_power`, and
 the effective per-unit capacity after accounting for spinning reserve. Available generation must be finite

@@ -234,13 +234,9 @@ namespace
 SystemModel::HeuristicType convertHeuristicType(const std::string& id,
                                                 const std::string& errorPrefix)
 {
-    if (id == "fast")
+    if (const auto type = SystemModel::heuristicTypeFromString(id))
     {
-        return SystemModel::HeuristicType::FAST;
-    }
-    if (id == "accurate")
-    {
-        return SystemModel::HeuristicType::ACCURATE;
+        return *type;
     }
     throw Error::InvalidArgumentError(errorPrefix
                                       + "unknown heuristic (expected 'fast' or "

@@ -57,13 +57,9 @@ std::string checkModelSections(const YAML::Node& root)
     {
         return errors;
     }
-    // A null section does not count: yaml-cpp nodes are true when defined, even if null
-    const auto present = [](const YAML::Node& value)
-    { return value.IsDefined() && !value.IsNull(); };
     for (const auto& model: models)
     {
-        if (model.IsMap() && !present(model["model-decomposition"])
-            && !present(model["heuristics"]))
+        if (model.IsMap() && !hasModelDecomposition(model) && !hasHeuristicDefinitions(model))
         {
             errors += fmt::format("Line {}: in 'optim-config/models':\n"
                                   "- Missing field: model-decomposition (or heuristics)\n",

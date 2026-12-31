@@ -261,10 +261,9 @@ BOOST_AUTO_TEST_CASE(fast_uses_full_length_cyclic_blocks_for_gems)
     ctx = {0, 7, 0, 7, 0};
     setAvailability({100., 0., 0., 0., 0., 0., 0., 100.});
     solveFirstOptimisation(3.);
-    const auto session = capture();
     // Give the off hours capacity to support a minimum without changing the captured dispatch.
     setAvailability(std::vector<double>(8, 100.));
-    const auto overrides = session.computeOverrides();
+    const auto overrides = capture().computeOverrides();
     const auto* bounds = overrides.find("G", "generation");
     BOOST_REQUIRE(bounds);
     // No optimum is allowed to leave only the two guide hours on.

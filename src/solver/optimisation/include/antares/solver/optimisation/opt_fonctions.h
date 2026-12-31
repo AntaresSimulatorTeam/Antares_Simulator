@@ -122,14 +122,7 @@ void OPT_InitialiserLesCoutsLineaireCoutsDeDemarrage(PROBLEME_HEBDO*, const int,
 void OPT_InitialiserLeSecondMembreDuProblemeLineaireCoutsDeDemarrage(PROBLEME_HEBDO*, int, int);
 void OPT_DecompteDesVariablesEtDesContraintesCoutsDeDemarrage(PROBLEME_HEBDO*);
 void OPT_InitialiserNombreMinEtMaxDeGroupesCoutsDeDemarrage(PROBLEME_HEBDO*);
-void OPT_AjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage(
-  int NombreDePasDeTempsProblemeHebdo,
-  PALIERS_THERMIQUES& PaliersThermiquesDuPays,
-  RESULTATS_HORAIRES& ResultatsHoraires,
-  bool expansion,
-  int index,
-  bool OptimisationAvecVariablesEntieres,
-  int pays);
+void applyLegacyThermalHeuristics(PROBLEME_HEBDO& problem);
 
 void OPT_ConstruireLaListeDesVariablesOptimiseesDuProblemeLineaireRampesThermiques(
   PROBLEME_HEBDO* problemeHebdo,

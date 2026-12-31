@@ -210,46 +210,6 @@ bool runWeeklyOptimization(const LinearOptimOptions& options,
     return true;
 }
 
-/// Legacy thermal clusters: heuristic fast or accurate depending on the unit commitment mode
-void runThermalHeuristic(PROBLEME_HEBDO* problemeHebdo)
-{
-    const auto NombreDePasDeTempsProblemeHebdo = static_cast<int>(
-      problemeHebdo->NombreDePasDeTemps);
-    for (uint32_t pays = 0; pays < problemeHebdo->NombreDePays; ++pays)
-    {
-        RESULTATS_HORAIRES& ResultatsHoraires = problemeHebdo->ResultatsHoraires[pays];
-        bool OptimisationAvecVariablesEntieres = problemeHebdo->OptimisationAvecVariablesEntieres;
-        bool Expansion = problemeHebdo->Expansion;
-        PALIERS_THERMIQUES& PaliersThermiquesDuPays = problemeHebdo->PaliersThermiquesDuPays[pays];
-
-        std::vector<int>& NbGrpCourbeGuide = problemeHebdo->NbGrpCourbeGuide;
-        std::vector<int>& NbGrpOpt = problemeHebdo->NbGrpOpt;
-        for (int index = 0; index < PaliersThermiquesDuPays.NombreDePaliersThermiques; ++index)
-        {
-            if (problemeHebdo->OptimisationNotFastMode)
-            {
-                OPT_AjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage(
-                  NombreDePasDeTempsProblemeHebdo,
-                  PaliersThermiquesDuPays,
-                  ResultatsHoraires,
-                  Expansion,
-                  index,
-                  OptimisationAvecVariablesEntieres,
-                  static_cast<int>(pays));
-            }
-            else
-            {
-                OPT_CalculerLesPminThermiquesEnFonctionDeMUTetMDT(NombreDePasDeTempsProblemeHebdo,
-                                                                  NbGrpCourbeGuide,
-                                                                  NbGrpOpt,
-                                                                  ResultatsHoraires,
-                                                                  PaliersThermiquesDuPays,
-                                                                  index);
-            }
-        }
-    }
-}
-
 void resizeProbleme(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
                     unsigned nombreDeVariables,
                     unsigned nombreDeContraintes)
@@ -337,7 +297,7 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
     {
         if (problemeHebdo->useThermalHeuristic)
         {
-            runThermalHeuristic(problemeHebdo);
+            applyLegacyThermalHeuristics(*problemeHebdo);
         }
         std::optional<LinearProblem::VariableBoundOverrides> boundOverrides;
         if (useGemsThermalHeuristics)

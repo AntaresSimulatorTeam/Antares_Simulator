@@ -277,6 +277,19 @@ bool Adequacy::year(Variable::State& state,
                 {
                     return false;
                 }
+
+                // The first pass may already have filled the result buffers. Leave this week's
+                // final outputs at zero and keep the last successful reservoir level.
+                if (legacyWriter)
+                {
+                    legacyWriter->flush(*simulationTables);
+                }
+                hourInTheYear += nbHoursInAWeek;
+                if (variables)
+                {
+                    state.hourInTheSimulation += nbHoursInAWeek;
+                }
+                continue;
             }
         }
         else

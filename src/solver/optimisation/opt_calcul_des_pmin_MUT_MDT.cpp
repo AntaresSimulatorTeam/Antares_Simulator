@@ -164,6 +164,10 @@ bool OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(int NombreDePasDeTemps,
         throw std::invalid_argument("Fast thermal heuristic: duration " + std::to_string(MUTetMDT)
                                     + " not in [1, " + std::to_string(NombreDePasDeTemps) + "]");
     }
+    if (&NbGrpCourbeGuide == &NbGrpOpt)
+    {
+        throw std::invalid_argument("Fast thermal heuristic: guide and output must be distinct");
+    }
     const auto size = static_cast<std::size_t>(NombreDePasDeTemps);
     if (NbGrpCourbeGuide.size() < size || NbGrpOpt.size() < size)
     {

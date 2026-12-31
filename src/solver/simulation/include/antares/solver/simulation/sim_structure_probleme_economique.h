@@ -615,7 +615,8 @@ struct PROBLEME_HEBDO
     char TypeDeLissageHydraulique = PAS_DE_LISSAGE_HYDRAULIQUE;
     bool WaterValueAccurate = false;
     bool OptimisationNotFastMode = false;
-    bool OptimisationAvecVariablesEntieres = false;
+    bool jointProblemIsMip = false;
+    bool legacyCommitmentIsInteger = false;
     bool useThermalHeuristic = true;
     bool useGemsThermalHeuristics = false;
 

@@ -84,7 +84,7 @@ SimplexResult SimplexOrchestrator::solve(
     assert(opt >= 0 && opt < 2);
     OptimizationStatistics& optimizationStatistics = problemeHebdo_.optimizationStatistics[opt];
 
-    const bool isMip = problemeHebdo_.OptimisationAvecVariablesEntieres;
+    const bool isMip = problemeHebdo_.jointProblemIsMip;
 
     // Step 1: Create LP problem
     // Its constraint pointers target the problem about to be replaced

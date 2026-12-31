@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "antares/solver/optimisation/opt_fonctions.h"
 #include "antares/solver/optimisation/thermalHeuristicsCore.h"
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
 
@@ -118,15 +119,19 @@ void warnIfInconsistentWithBounds(double X,
 }
 } // namespace
 
-void OPT_AjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage(
+static void OPT_AjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage(
   int NombreDePasDeTempsProblemeHebdo,
   PALIERS_THERMIQUES& PaliersThermiquesDuPays,
   RESULTATS_HORAIRES& ResultatsHoraires,
   bool expansion,
   int index,
-  bool OptimisationAvecVariablesEntieres,
+  bool legacyCommitmentIsInteger,
   int pays)
 {
+    if (NombreDePasDeTempsProblemeHebdo <= 0)
+    {
+        throw std::invalid_argument("Accurate thermal heuristic: invalid number of time steps");
+    }
     const auto palier = static_cast<std::size_t>(index);
     const auto nbTimeSteps = static_cast<std::size_t>(NombreDePasDeTempsProblemeHebdo);
     PDISP_ET_COUTS_HORAIRES_PAR_PALIER& PuissanceDisponibleEtCout = PaliersThermiquesDuPays
@@ -171,7 +176,7 @@ void OPT_AjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage(
           Antares::Utils::ceil(X));
     }
 
-    if (OptimisationAvecVariablesEntieres)
+    if (legacyCommitmentIsInteger)
     {
         for (std::size_t pdtHebdo = 0; pdtHebdo < nbTimeSteps; ++pdtHebdo)
         {
@@ -207,6 +212,39 @@ void OPT_AjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage(
             PuissanceDisponibleDuPalierThermique[pdtHebdo]
               = pminDUnGroupeDuPalierThermique
                 * NombreMaxDeGroupesEnMarcheDuPalierThermique[pdtHebdo];
+        }
+    }
+}
+
+void applyLegacyThermalHeuristics(PROBLEME_HEBDO& problem)
+{
+    const auto timeSteps = static_cast<int>(problem.NombreDePasDeTemps);
+    for (uint32_t area = 0; area < problem.NombreDePays; ++area)
+    {
+        auto& results = problem.ResultatsHoraires[area];
+        auto& clusters = problem.PaliersThermiquesDuPays[area];
+        for (int index = 0; index < clusters.NombreDePaliersThermiques; ++index)
+        {
+            if (problem.OptimisationNotFastMode)
+            {
+                OPT_AjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage(
+                  timeSteps,
+                  clusters,
+                  results,
+                  problem.Expansion,
+                  index,
+                  problem.legacyCommitmentIsInteger,
+                  static_cast<int>(area));
+            }
+            else
+            {
+                OPT_CalculerLesPminThermiquesEnFonctionDeMUTetMDT(timeSteps,
+                                                                  problem.NbGrpCourbeGuide,
+                                                                  problem.NbGrpOpt,
+                                                                  results,
+                                                                  clusters,
+                                                                  index);
+            }
         }
     }
 }

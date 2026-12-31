@@ -92,6 +92,14 @@ BOOST_AUTO_TEST_CASE(full_block_fast_schedule_keeps_a_cyclic_run_at_least_as_lon
     BOOST_CHECK_EQUAL(std::ranges::count(schedule, 1), 3);
 }
 
+BOOST_AUTO_TEST_CASE(legacy_fast_rejects_aliased_buffers)
+{
+    std::vector<int> units{0, 2, 0, 0, 0, 0};
+    BOOST_CHECK_THROW(static_cast<void>(
+                        OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(6, 2, units, units)),
+                      std::invalid_argument);
+}
+
 BOOST_AUTO_TEST_CASE(fast_rejects_invalid_arguments)
 {
     std::vector<int> guide(6, 1);

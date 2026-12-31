@@ -21,7 +21,8 @@ void OPT_CalculerLaCourbeGuideDuNombreDeGroupes(int NombreDePasDeTemps,
 /// equal to the guide. Returns false if no solution was found (NbGrpOpt is then meaningless).
 /// Contract: NombreDePasDeTemps > 0, MUTetMDT in [1, NombreDePasDeTemps] (the legacy durations are
 /// bounded to [1, 168] when the study is loaded, the GEMS ones to [1, horizon]), and both vectors
-/// hold at least NombreDePasDeTemps values. Throws std::invalid_argument otherwise.
+/// are distinct and hold at least NombreDePasDeTemps values. Throws std::invalid_argument
+/// otherwise.
 [[nodiscard]] bool OPT_CalculerLeNombreDeGroupesParBlocsDeMUTetMDT(
   int NombreDePasDeTemps,
   int MUTetMDT,

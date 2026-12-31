@@ -30,7 +30,7 @@ bool InfeasibilityAnalyzer::analyze(
   int optimizationNumber,
   const LinearProblem::VariableBoundOverrides* boundOverrides)
 {
-    const bool isMip = problemeHebdo.OptimisationAvecVariablesEntieres;
+    const bool isMip = problemeHebdo.jointProblemIsMip;
 
     // Duplicate the LP filling logic for infeasibility analysis
     LegacyOrtoolsLinearProblem infeasibleProblem(isMip, options.solverName);
