@@ -214,8 +214,8 @@ struct Fixture
                                                                                          4000.);
         paliers.PuissanceDisponibleEtCout[0].PuissanceMinDuPalierThermique.assign(nbPdt, 500.);
         paliers.PuissanceDisponibleEtCout[0].PuissanceMinDuPalierThermiqueRef.assign(nbPdt, 500.);
-        paliers.PuissanceDisponibleEtCout[0]
-          .CoutHoraireDeProductionDuPalierThermique.assign(nbPdt, 30.);
+        paliers.PuissanceDisponibleEtCout[0].CoutHoraireDeProductionDuPalierThermique.assign(nbPdt,
+                                                                                             30.);
         paliers.PuissanceDisponibleEtCout[0].CoutMarginalDeProductionDuPalierThermique.assign(nbPdt,
                                                                                               40.);
         problem.PaliersThermiquesDuPays[1].NombreDePaliersThermiques = 0;
