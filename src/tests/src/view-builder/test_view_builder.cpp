@@ -5,6 +5,8 @@
 #define WIN32_LEAN_AND_MEAN
 
 #include <algorithm>
+#include <files-system.h>
+#include <filesystem>
 #include <set>
 #include <sstream>
 #include <unordered_set>
@@ -31,6 +33,7 @@
 #include <antares/view-builder/legacyToYaml.h>
 #include <antares/view-builder/viewBuilder.h>
 #include <antares/writer/in_memory_writer.h>
+#include <antares/writer/writer_factory.h>
 
 using namespace Antares::Data;
 using namespace Antares::ViewBuilder;
@@ -612,6 +615,30 @@ BOOST_AUTO_TEST_CASE(export_area_view_uses_views_input_directory)
     const auto view = YAML::Load(writer.getMap().at("views/input/view_config_area.yml"))["view"];
     BOOST_CHECK_EQUAL(view["aggregations-patterns"].size(), 10);
     BOOST_CHECK_EQUAL(view["id"].as<std::string>(), "view_area");
+}
+
+BOOST_AUTO_TEST_CASE(check_system_content_throws_error_if_component_and_property_have_same_value)
+{
+    // checkSystemContent reads the exported file from disk.
+    study->folderOutput = CREATE_TMP_DIR_BASED_ON_TEST_NAME();
+    Benchmarking::DurationCollector durationCollector;
+    auto writer = Antares::Solver::resultWriterFactory(ResultFormat::legacyFilesDirectories,
+                                                       study->folderOutput,
+                                                       nullptr,
+                                                       durationCollector);
+
+    exportSystemForView(*study, writer.get());
+    BOOST_CHECK_NO_THROW(checkSystemContent(*study));
+
+    // Every area component has a property with id "carrier".
+    Area* conflictingArea = addAreaToListOfAreas(study->areas, "carrier");
+    conflictingArea->createMissingData();
+    study->areas.rebuildIndexes();
+
+    exportSystemForView(*study, writer.get());
+    BOOST_CHECK_THROW(checkSystemContent(*study), Antares::IO::Inputs::InputError);
+
+    std::filesystem::remove_all(study->folderOutput);
 }
 
 BOOST_AUTO_TEST_CASE(study_to_yaml_structure)

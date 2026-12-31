@@ -7,6 +7,7 @@ add_boost_test(test-view-builder
     antares-solver-variable
     Antares::antares-core
     Antares::modeler-lib
+    test_utils_unit
     yaml-cpp::yaml-cpp)
 
 add_boost_test(test-views-calendar

@@ -183,6 +183,28 @@ void exportSystemForView(const Antares::Data::Study& study, Solver::IResultWrite
     resultWriter->addEntryFromBuffer("views/input/system-for-views.yml", yamlContent);
 }
 
+void checkSystemContent(const Antares::Data::Study& study)
+{
+    const auto systemPath = study.folderOutput / "views" / "input" / "system-for-views.yml";
+    const auto system = YAML::LoadFile(systemPath.string());
+    for (const auto& component: system["system"]["components"])
+    {
+        const auto componentId = component["id"].as<std::string>();
+        for (const auto& property: component["properties"])
+        {
+            const auto propertyId = property["id"].as<std::string>();
+            if (componentId == propertyId)
+            {
+                throw Antares::IO::Inputs::InputError(
+                  fmt::format("Component '{}' has equal name as property '{}', please rename one "
+                              "of them",
+                              componentId,
+                              propertyId));
+            }
+        }
+    }
+}
+
 YAML::Node generateSystemForView(const Antares::Data::Study& study)
 {
     YAML::Node systemYaml = generateSystemLegacyComponents(study);
