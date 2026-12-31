@@ -360,28 +360,23 @@ void BuildThermalPartOfWeeklyProblem(Data::Study& study,
                 auto& Pt = problem.PaliersThermiquesDuPays[areaIdx]
                              .PuissanceDisponibleEtCout[cluster->index];
 
-                Pt.CoutMarginalDeProductionDuPalierThermique[hourInWeek] = cluster
-                                                                             ->getCostProvider()
-                                                                             .getMarginalCost(
-                                                                               hourInYear,
-                                                                               year);
-
-                Pt.CoutHoraireDeProductionDuPalierThermiqueSansBruit[hourInWeek]
-                  = cluster->getCostProvider().getMarketBidCost(hourInYear, year);
-
+                const auto& costs = cluster->getCostProvider();
+                const auto serieIndex = cluster->series.timeseriesNumbers[year];
+                Pt.CoutMarginalDeProductionDuPalierThermique[hourInWeek] = costs.getOperatingCost(
+                  serieIndex,
+                  hourInYear);
                 Pt.CoutHoraireDeProductionDuPalierThermique[hourInWeek]
-                  = Pt.CoutHoraireDeProductionDuPalierThermiqueSansBruit[hourInWeek]
+                  = costs.getMarketBidCost(hourInYear, year)
                     + thermalNoises[areaIdx][cluster->areaWideIndex];
 
                 Pt.PuissanceDisponibleDuPalierThermique[hourInWeek] = cluster->series
                                                                         .getCoefficient(year,
                                                                                         hourInYear);
 
-                Pt.PuissanceMinDuPalierThermique[hourInWeek]
-                  = (Pt.PuissanceDisponibleDuPalierThermique[hourInWeek]
-                     < cluster->PthetaInf[hourInYear])
-                      ? Pt.PuissanceDisponibleDuPalierThermique[hourInWeek]
-                      : cluster->PthetaInf[hourInYear];
+                Pt.PthetaInf[hourInWeek] = cluster->PthetaInf[hourInYear];
+                Pt.PuissanceMinDuPalierThermique[hourInWeek] = std::min(
+                  Pt.PuissanceDisponibleDuPalierThermique[hourInWeek],
+                  Pt.PthetaInf[hourInWeek]);
             }
         }
     }

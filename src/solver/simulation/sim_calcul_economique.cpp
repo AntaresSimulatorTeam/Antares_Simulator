@@ -508,6 +508,7 @@ void SIM_InitialisationProblemeHebdo(const Study& study,
             cluster->globalIndex = static_cast<int>(NombrePaliers + cluster->index);
             pbPalier.NumeroDuPalierDansLEnsembleDesPaliersThermiques[cluster->index]
               = cluster->globalIndex;
+            pbPalier.PuissanceDisponibleEtCout[cluster->index].unitCount = cluster->unitCount;
             pbPalier.TailleUnitaireDUnGroupeDuPalierThermique[cluster->index]
               = cluster->nominalCapacityWithSpinning;
             pbPalier.PminDuPalierThermiquePendantUneHeure[cluster->index] = cluster->minStablePower;

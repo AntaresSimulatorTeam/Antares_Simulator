@@ -17,13 +17,6 @@ double ConstantCostProvider::getOperatingCost(unsigned int /*serieIndex*/,
     return cluster.marginalCost * modCost[hourInTheYear];
 }
 
-double ConstantCostProvider::getMarginalCost(unsigned int /*serieIndex*/,
-                                             unsigned int hourInTheYear) const
-{
-    const double mod = cluster.modulation[Data::thermalModulationCost][hourInTheYear];
-    return cluster.marginalCost * mod;
-}
-
 double ConstantCostProvider::getMarketBidCost(unsigned int hourInTheYear,
                                               unsigned int /*year*/) const
 {

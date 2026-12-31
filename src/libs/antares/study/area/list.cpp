@@ -1,6 +1,7 @@
 // Copyright 2007-2026, RTE (https://www.rte-france.com)
 // SPDX-License-Identifier: MPL-2.0
 
+#include <algorithm>
 #include <cassert>
 #include <fstream>
 #include <ranges>
@@ -344,6 +345,21 @@ static bool AreaListLoadThermalDataFromFile(AreaList& list, const fs::path& file
     // logs.warning() << '`' << filename << "`: The section `unsuppliedenergycost` can not be
     // found";
     return true;
+}
+
+void warnIfAvailabilityExceedsCapacity(const ThermalCluster& cluster)
+{
+    const double capacity = cluster.unitCount * cluster.nominalCapacity;
+    const auto& availability = cluster.series.timeSeries;
+    for (unsigned int i = 0; i < availability.width(); ++i)
+    {
+        if (std::ranges::any_of(availability[i], [capacity](double mw) { return mw > capacity; }))
+        {
+            logs.warning() << "Thermal cluster " << cluster.getFullName()
+                           << " has availability above installed capacity (" << capacity << " MW)";
+            return;
+        }
+    }
 }
 
 } // anonymous namespace
@@ -763,6 +779,10 @@ static bool AreaListLoadFromFolderSingleArea(Study& study,
         ret = area.thermal.list.validatePrepro(study) && ret;
         fs::path seriesPath = study.folderInput / "thermal" / "series";
         ret = area.thermal.list.loadDataSeriesFromFolder(study, seriesPath) && ret;
+        for (const auto& cluster: area.thermal.list.each_enabled())
+        {
+            warnIfAvailabilityExceedsCapacity(*cluster);
+        }
         ret = area.thermal.list.loadEconomicCosts(study, seriesPath) && ret;
 
         // In adequacy mode, all thermal clusters must be in 'mustrun' mode
