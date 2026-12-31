@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cmath>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 
 #include <antares/exception/AssertionError.hpp>
@@ -232,12 +233,6 @@ std::vector<double> extractHydroPmin(const Data::Area& area,
     return {hydroPmin + firstHourOfWeek, hydroPmin + firstHourOfWeek + HOURS_IN_WEEK};
 }
 
-std::vector<double> extractDTG_MRG(const Data::Area& area, uint numSpace)
-{
-    const double* dtgMrg = area.scratchpad[numSpace].dispatchableGenerationMargin;
-    return {dtgMrg, dtgMrg + HOURS_IN_WEEK};
-}
-
 std::shared_ptr<IStorageForRemix> extractHydroForRemix(const Data::Area& area,
                                                        PROBLEME_HEBDO& problem,
                                                        unsigned firstHourOfWeek)
@@ -257,7 +252,9 @@ std::shared_ptr<IStorageForRemix> extractHydroForRemix(const Data::Area& area,
     const bool reservoirManagement = area.hydro.reservoirManagement;
     const auto& inflows = problem.CaracteristiquesHydrauliques[area.index].ApportNaturelHoraire;
     const auto& ovf = weeklyResults.debordementsHoraires;
-    const auto& pump = weeklyResults.PompageHoraire;
+    auto& pump = weeklyResults.PompageHoraire;
+    const auto& pumpMax = problem.CaracteristiquesHydrauliques[area.index]
+                            .ContrainteDePmaxPompageHoraire;
 
     return makeHydroForRemix(hydroGen,
                              unsupE,
@@ -267,6 +264,7 @@ std::shared_ptr<IStorageForRemix> extractHydroForRemix(const Data::Area& area,
                              inflows,
                              ovf,
                              pump,
+                             pumpMax,
                              initLevel,
                              capacity,
                              efficiency,
@@ -279,10 +277,18 @@ std::span<const double> weekSubRange(const std::vector<double>& v, unsigned firs
     return {v.begin() + firstHourOfWeek, v.begin() + firstHourOfWeek + HOURS_IN_WEEK};
 }
 
-std::vector<double> extractSTSpmax(const PROPERTIES& sts_properties, const unsigned firstHourOfWeek)
+std::vector<double> extractSTSwithdrawalMax(const PROPERTIES& sts_properties,
+                                            const unsigned firstHourOfWeek)
 {
     auto subrange = weekSubRange(sts_properties.series->maxWithdrawalModulation, firstHourOfWeek);
     return subrange * sts_properties.withdrawalNominalCapacity;
+}
+
+std::vector<double> extractSTSinjectionMax(const PROPERTIES& sts_properties,
+                                           const unsigned firstHourOfWeek)
+{
+    auto subrange = weekSubRange(sts_properties.series->maxInjectionModulation, firstHourOfWeek);
+    return subrange * sts_properties.injectionNominalCapacity;
 }
 
 std::vector<double> extractSTSlowRuleCurve(const PROPERTIES& sts_properties,
@@ -311,6 +317,66 @@ std::vector<double> extractSTSinflows(const PROPERTIES& sts_properties,
     return to_return;
 }
 
+static CumulationVariable toCumulationVariable(const std::string& variable)
+{
+    if (variable == "withdrawal")
+    {
+        return CumulationVariable::Withdrawal;
+    }
+    if (variable == "injection")
+    {
+        return CumulationVariable::Injection;
+    }
+    if (variable == "netting")
+    {
+        return CumulationVariable::Netting;
+    }
+    throw std::invalid_argument("Invalid cumulation constraint type: " + variable);
+}
+
+static CumulationSense toCumulationSense(const std::string& sense)
+{
+    if (sense == "greater")
+    {
+        return CumulationSense::Greater;
+    }
+    if (sense == "less")
+    {
+        return CumulationSense::Less;
+    }
+    return CumulationSense::Equal;
+}
+
+std::vector<CumulationConstraintForRemix> extractSTScumulationConstraints(
+  const PROPERTIES& sts_properties,
+  const unsigned firstHourOfWeek,
+  const unsigned year)
+{
+    std::vector<CumulationConstraintForRemix> to_return;
+    for (const auto& additionalConstraints: sts_properties.additionalConstraints)
+    {
+        const auto variable = toCumulationVariable(additionalConstraints->variable);
+        const auto sense = toCumulationSense(additionalConstraints->operatorType);
+        const auto& rhs = additionalConstraints->rhs().getColumn(year);
+
+        for (const auto& constraint: additionalConstraints->constraints)
+        {
+            CumulationConstraintForRemix c{.hours = {},
+                                           .variable = variable,
+                                           .sense = sense,
+                                           .rhs = 0.};
+            // Hours of additional constraints are 1-based within the week
+            for (const int hour: constraint.hours)
+            {
+                c.hours.push_back(hour - 1);
+                c.rhs += rhs[firstHourOfWeek + hour - 1];
+            }
+            to_return.push_back(std::move(c));
+        }
+    }
+    return to_return;
+}
+
 std::shared_ptr<IStorageForRemix> extractSTSforRemix(const Data::Area& area,
                                                      PROBLEME_HEBDO& problem,
                                                      unsigned stsIndex,
@@ -321,7 +387,7 @@ std::shared_ptr<IStorageForRemix> extractSTSforRemix(const Data::Area& area,
     auto& stsResults = weeklyResults.ShortTermStorage;
 
     auto& withdrawal = stsResults[stsIndex].withdrawal;
-    const auto& injection = stsResults[stsIndex].injection;
+    auto& injection = stsResults[stsIndex].injection;
     auto& unsupE = weeklyResults.ValeursHorairesDeDefaillancePositive;
     auto& levels = stsResults[stsIndex].level;
 
@@ -336,11 +402,11 @@ std::shared_ptr<IStorageForRemix> extractSTSforRemix(const Data::Area& area,
         overflows.assign(size, 0.0);
     }
 
-    const auto& pmax = extractSTSpmax(stsProperties, firstHourOfWeek);
+    const auto& withdrawalMax = extractSTSwithdrawalMax(stsProperties, firstHourOfWeek);
+    const auto injectionMax = extractSTSinjectionMax(stsProperties, firstHourOfWeek);
     const auto& inflows = extractSTSinflows(stsProperties, firstHourOfWeek, problem.year);
     const auto lowRuleCurve = extractSTSlowRuleCurve(stsProperties, firstHourOfWeek);
     const auto upRuleCurve = extractSTSupRuleCurve(stsProperties, firstHourOfWeek);
-    const double withdrawalcapacity = stsProperties.withdrawalNominalCapacity;
     const double withdrawalEff = stsProperties.withdrawalEfficiency;
     const double injectionEff = stsProperties.injectionEfficiency;
     const double initLevel = levels[0] - inflows[0] + overflows[0] - injectionEff * injection[0]
@@ -349,16 +415,20 @@ std::shared_ptr<IStorageForRemix> extractSTSforRemix(const Data::Area& area,
     return makeSTSforRemix(withdrawal,
                            unsupE,
                            levels,
-                           pmax,
+                           withdrawalMax,
                            inflows,
                            overflows,
                            injection,
+                           injectionMax,
                            lowRuleCurve,
                            upRuleCurve,
                            initLevel,
                            withdrawalEff,
                            injectionEff,
-                           fmt::format("area '{}', reservoir '{}'", area.name, stsProperties.name));
+                           fmt::format("area '{}', reservoir '{}'", area.name, stsProperties.name),
+                           extractSTScumulationConstraints(stsProperties,
+                                                           firstHourOfWeek,
+                                                           problem.year));
 }
 
 ListStorageForRemix extractListSTSforRemix(const Data::Area& area,
@@ -381,7 +451,6 @@ ListStorageForRemix extractListSTSforRemix(const Data::Area& area,
 
 static void RunAccurateShavePeaks(const Data::AreaList& areas,
                                   PROBLEME_HEBDO& problem,
-                                  uint numSpace,
                                   uint firstHourOfWeek,
                                   bool includeSTS,
                                   IResultWriter* writer)
@@ -396,7 +465,6 @@ static void RunAccurateShavePeaks(const Data::AreaList& areas,
           const auto load = extractLoadForCurrentWeek(area, problem.year, firstHourOfWeek);
           auto& unsupE = weeklyResults.ValeursHorairesDeDefaillancePositive;
           const auto& spillage = weeklyResults.ValeursHorairesDeDefaillanceNegative;
-          const auto dtgMrg = extractDTG_MRG(area, numSpace);
 
           ListStorageForRemix listStorage;
 
@@ -410,8 +478,8 @@ static void RunAccurateShavePeaks(const Data::AreaList& areas,
           }
           try
           {
-              checkInput(load, unsupE, spillage, dtgMrg, listStorage);
-              shavePeaksByRemixingStorageGen(load, unsupE, spillage, dtgMrg, listStorage);
+              checkInput(load, unsupE, spillage, listStorage);
+              shavePeaksByRemixingStorageGen(load, unsupE, spillage, listStorage);
               if (writer)
               {
                   collectRemixDebugInfo(listStorage, debugStream);
@@ -479,7 +547,6 @@ void RemixHydroForAllAreas(const Data::AreaList& areas,
         {
             RunAccurateShavePeaks(areas,
                                   problem,
-                                  numSpace,
                                   hourInYear,
                                   includeSTS,
                                   debugInfos ? &resultWriter : nullptr);

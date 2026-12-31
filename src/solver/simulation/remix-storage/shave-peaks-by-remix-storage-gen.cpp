@@ -36,11 +36,10 @@ void collectRemixDebugInfo(const ListStorageForRemix& storagesForRemix, std::str
 void checkInput(const std::vector<double>& Load,
                 const std::vector<double>& UnsupE,
                 const std::vector<double>& Spillage,
-                const std::vector<double>& DTG_MRG,
                 const ListStorageForRemix& storagesForRemix)
 {
     // Arrays sizes must be identical
-    std::vector<size_t> sizes = {Load.size(), UnsupE.size(), Spillage.size(), DTG_MRG.size()};
+    std::vector<size_t> sizes = {Load.size(), UnsupE.size(), Spillage.size()};
     std::ranges::transform(storagesForRemix,
                            std::back_inserter(sizes),
                            [&](auto& s) { return s->initWithdrawal().size(); });
@@ -61,13 +60,12 @@ void checkInput(const std::vector<double>& Load,
 void shavePeaksByRemixingStorageGen(const std::vector<double>& Load,
                                     std::vector<double>& UnsupE,
                                     const std::vector<double>& Spillage,
-                                    const std::vector<double>& DTG_MRG,
                                     ListStorageForRemix listStorage)
 {
     const std::vector<double> UnsupEinit = UnsupE;
     std::vector<double> TotalGen = Load - UnsupEinit;
 
-    std::set<unsigned> validHours = ValidHours(Spillage, DTG_MRG);
+    const std::set<unsigned> validHours = ValidHours(Spillage);
 
     unsigned nbLoops = 0;
     CyclicIterator<std::shared_ptr<IStorageForRemix>> cyclic_it(listStorage);
@@ -78,8 +76,10 @@ void shavePeaksByRemixingStorageGen(const std::vector<double>& Load,
             throw std::runtime_error("storage remix > max nb of iterations was reached");
         }
 
-        updateValidHours(validHours, **cyclic_it, UnsupEinit);
-        auto exchange = searchForExhange(validHours, TotalGen, UnsupE, **cyclic_it);
+        // Filter a copy so that one storage's filter does not restrict the others
+        std::set<unsigned> storageValidHours(validHours);
+        updateValidHours(storageValidHours, **cyclic_it, UnsupEinit);
+        auto exchange = searchForExhange(storageValidHours, TotalGen, UnsupE, **cyclic_it);
 
         if (!exchange.isPossible())
         {
