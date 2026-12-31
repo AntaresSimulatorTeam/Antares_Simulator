@@ -13,6 +13,7 @@
 #include <boost/test/unit_test.hpp>
 
 #include <antares/study/parts/renewable/cluster.h>
+#include <antares/study/parts/thermal/cluster.h>
 #include <antares/study/study.h>
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
 #include "antares/solver/simulation/simulation.h"
@@ -40,6 +41,7 @@ struct Fixture
 
         problem.year = 0;
         problem.NombreDePasDeTemps = nbHoursInWeek;
+        study->runtime.rangeLimits.hour[rangeBegin] = 0;
     }
 
     std::shared_ptr<RenewableCluster> addRenewableCluster(const std::string& name)
@@ -85,6 +87,43 @@ BOOST_AUTO_TEST_CASE(renewable_cluster_component_uses_zone_renewable_cluster_nam
     // {zone}_renewable_{cluster id}
     BOOST_CHECK(contains(names, "france_renewable_wind_onshore"));
     BOOST_CHECK(!contains(names, "wind_onshore"));
+}
+
+BOOST_AUTO_TEST_CASE(must_run_thermal_series_and_costs_follow_selected_week)
+{
+    auto cluster = std::make_shared<ThermalCluster>(area);
+    cluster->setName("must run");
+    cluster->mustrun = true;
+    cluster->unitCount = 3;
+    cluster->nominalCapacityWithSpinning = 100.;
+    cluster->fixedCost = 10.;
+    cluster->startupCost = 100.;
+    cluster->marginalCost = 5.;
+    cluster->modulation.resize(thermalModulationMax, HOURS_PER_YEAR);
+    cluster->modulation.fill(1.);
+    cluster->series.timeSeries.reset(1, HOURS_PER_YEAR);
+    cluster->series.timeseriesNumbers.reset(1);
+    cluster->series.timeSeries[0][167] = 100.;
+    cluster->series.timeSeries[0][168] = 200.;
+    cluster->series.timeSeries[0][169] = 0.;
+    cluster->series.timeSeries[0][170] = 100.;
+    area->thermal.list.addToCompleteList(cluster);
+    area->thermal.list.buildIndexes();
+
+    fillInputGenerationSeries(*study, problem, 168);
+    const auto& entries = problem.MustRunThermalOfArea.at(0);
+    BOOST_REQUIRE_EQUAL(entries.size(), 1);
+    const auto& entry = entries[0];
+    BOOST_CHECK_EQUAL(entry.componentName, "france_thermal_must_run");
+    BOOST_CHECK_EQUAL(entry.generation[0], 200.);
+    BOOST_CHECK_EQUAL(entry.marginalCost[0], 5.);
+    BOOST_CHECK_EQUAL(entry.operatingCost[0], 5.);
+    BOOST_CHECK_EQUAL(entry.unitsOn[0], 2.);
+    BOOST_CHECK_EQUAL(entry.nonPropCost[0], 120.);
+    BOOST_CHECK_EQUAL(entry.unitsOn[1], 0.);
+    BOOST_CHECK_EQUAL(entry.nonPropCost[1], 0.);
+    BOOST_CHECK_EQUAL(entry.unitsOn[2], 1.);
+    BOOST_CHECK_EQUAL(entry.nonPropCost[2], 110.);
 }
 
 BOOST_AUTO_TEST_CASE(several_renewable_clusters_are_all_prefixed)

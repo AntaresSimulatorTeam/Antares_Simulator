@@ -628,12 +628,50 @@ void fillInputGenerationSeries(const Study& study,
     const unsigned year = problem.year;
     const unsigned nbPdt = problem.NombreDePasDeTemps;
     problem.InputGenerationOfArea.assign(study.areas.size(), {});
+    problem.MustRunThermalOfArea.assign(study.areas.size(), {});
 
     for (uint k = 0; k < study.areas.size(); ++k)
     {
         const auto& area = *(study.areas.byIndex[k]);
         const std::string areaId = Antares::SanitizeId(area.id);
         auto& entries = problem.InputGenerationOfArea[k];
+
+        for (const auto& cluster: area.thermal.list.each_mustrun_and_enabled())
+        {
+            auto& entry = problem.MustRunThermalOfArea[k].emplace_back();
+            entry.componentName = BuildThermalClusterComponentId(areaId, cluster->id());
+            entry.emissionFactors = cluster->emissions.factors;
+            const auto& series = cluster->series.getColumn(year);
+            const auto tsIndex = cluster->series.getSeriesIndex(year);
+            const auto unitsAt = [&](int hour)
+            {
+                if (cluster->nominalCapacityWithSpinning <= 0. || series[hour] <= 0.)
+                {
+                    return 0.;
+                }
+                return std::min(static_cast<double>(cluster->unitCount),
+                                Utils::ceil(series[hour] / cluster->nominalCapacityWithSpinning));
+            };
+            const auto firstHour = study.runtime.rangeLimits.hour[Data::rangeBegin];
+            // Must-run has no commitment variables: infer the units needed from its input series.
+            // Keep the preceding hour so starts at a week boundary are counted once.
+            for (unsigned h = 0; h < nbPdt; ++h)
+            {
+                const int hour = PasDeTempsDebut + h;
+                const double units = unitsAt(hour);
+                const double previousUnits = hour > static_cast<int>(firstHour) ? unitsAt(hour - 1)
+                                                                                : units;
+                entry.generation.push_back(series[hour]);
+                entry.marginalCost.push_back(
+                  cluster->getCostProvider().getMarginalCost(tsIndex, hour));
+                entry.operatingCost.push_back(
+                  cluster->getCostProvider().getOperatingCost(tsIndex, hour));
+                entry.unitsOn.push_back(units);
+                entry.nonPropCost.push_back(cluster->fixedCost * units
+                                            + cluster->startupCost
+                                                * std::max(0., units - previousUnits));
+            }
+        }
 
         auto addEntry = [&entries, PasDeTempsDebut, nbPdt](std::string componentName,
                                                            const auto& valueAtHourInYear)

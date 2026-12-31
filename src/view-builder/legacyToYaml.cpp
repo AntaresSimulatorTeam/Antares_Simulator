@@ -120,7 +120,8 @@ YAML::Node thermalClusterToYaml(const ThermalCluster& cluster)
 {
     const std::string componentId = BuildThermalClusterComponentId(cluster.parentArea->id, cluster.id());
     return makeComponent(componentId,
-                         "antares_legacy_models.thermal",
+                         cluster.mustrun ? "antares_legacy_models.thermal_must_run"
+                                         : "antares_legacy_models.thermal",
                          {{"carrier", "electricity"},
                           {"name", componentId},
                           {"technology", boost::to_lower_copy(cluster.getGroup())}});

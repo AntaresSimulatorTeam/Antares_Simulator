@@ -406,6 +406,71 @@ struct Fixture
 
 BOOST_FIXTURE_TEST_SUITE(test_legacy_extra_outputs, Fixture)
 
+BOOST_AUTO_TEST_CASE(must_run_thermal_outputs_include_costs_and_all_emissions)
+{
+    problem.HeureDansLAnnee = 168;
+    problem.MustRunThermalOfArea.resize(3);
+    auto& entry = problem.MustRunThermalOfArea[0].emplace_back();
+    entry.componentName = "area1_thermal_must_run";
+    entry.generation = {300.};
+    entry.marginalCost = {40.};
+    entry.operatingCost = {50.};
+    entry.unitsOn = {3.};
+    entry.nonPropCost = {450.};
+    entry.emissionFactors.fill(0.);
+    entry.emissionFactors[0] = 0.6;
+    fill();
+
+    const std::vector<std::pair<std::string, double>> expected = {{"generation_power", 300.},
+                                                                  {"minus_generation", -300.},
+                                                                  {"balance_port.flow", 300.},
+                                                                  {"prop_cost", 15000.},
+                                                                  {"actual_num_units_on", 3.},
+                                                                  {"non_prop_cost", 450.},
+                                                                  {"profit", 300. * (10000. - 40.)},
+                                                                  {"co2_emissions", 180.},
+                                                                  {"nh3_emissions", 0.},
+                                                                  {"so2_emissions", 0.},
+                                                                  {"nox_emissions", 0.},
+                                                                  {"pm2_5_emissions", 0.},
+                                                                  {"pm5_emissions", 0.},
+                                                                  {"pm10_emissions", 0.},
+                                                                  {"nmvoc_emissions", 0.},
+                                                                  {"op1_emissions", 0.},
+                                                                  {"op2_emissions", 0.},
+                                                                  {"op3_emissions", 0.},
+                                                                  {"op4_emissions", 0.},
+                                                                  {"op5_emissions", 0.}};
+    for (const auto& [output, value]: expected)
+    {
+        const auto row = FindRow(table, output, entry.componentName);
+        BOOST_REQUIRE_MESSAGE(row.has_value(), output);
+        BOOST_CHECK_EQUAL(row->value, value);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(must_run_thermal_daily_block_uses_hour_in_week)
+{
+    problem.MustRunThermalOfArea.resize(3);
+    auto& entry = problem.MustRunThermalOfArea[0].emplace_back();
+    entry.componentName = "area1_thermal_must_run";
+    entry.generation.assign(49, 0.);
+    entry.generation[48] = 42.;
+    entry.marginalCost.assign(49, 0.);
+    entry.operatingCost.assign(49, 0.);
+    entry.unitsOn.assign(49, 0.);
+    entry.nonPropCost.assign(49, 0.);
+    entry.emissionFactors.fill(0.);
+    problem.HeureDansLAnnee = 168;
+    fillContext = FillContext{0, 23, 216, 239, 2};
+    blockOrigin = {.block = 9, .firstTimeStep = 216};
+    fill();
+    const auto row = FindRow(table, "generation_power", entry.componentName);
+    BOOST_REQUIRE(row.has_value());
+    BOOST_CHECK_EQUAL(row->value, 42.);
+    BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "216");
+}
+
 BOOST_AUTO_TEST_CASE(daily_optimisation_rows_are_one_block_per_day)
 {
     // Third day (interval 2) of week 1: pdt is local to the day, the day is the block.

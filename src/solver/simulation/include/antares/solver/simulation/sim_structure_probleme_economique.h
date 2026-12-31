@@ -683,6 +683,19 @@ struct PROBLEME_HEBDO
     // wind, solar, renewables, run_of_river, miscGenComponents
     std::vector<std::vector<INPUT_GENERATION>> InputGenerationOfArea;
 
+    struct MUST_RUN_THERMAL
+    {
+        std::string componentName;
+        std::array<double, Pollutant::POLLUTANT_MAX> emissionFactors;
+        std::vector<double> generation;
+        std::vector<double> marginalCost;
+        std::vector<double> operatingCost;
+        std::vector<double> unitsOn;
+        std::vector<double> nonPropCost;
+    };
+
+    std::vector<std::vector<MUST_RUN_THERMAL>> MustRunThermalOfArea;
+
     /* Optimization problem */
     std::vector<bool> DefaillanceNegativeUtiliserPMinThermique;
     std::vector<bool> DefaillanceNegativeUtiliserHydro;

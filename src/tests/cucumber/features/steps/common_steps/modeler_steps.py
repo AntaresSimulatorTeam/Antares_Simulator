@@ -368,3 +368,12 @@ def check_system_for_views_exported(context):
     system_input_path = Path(context.study_path) / "input" / "system.yml"
     system_input_file = system_input_path.open()
     assert system_input_file.read() == system_for_views_file.read_text(), "system-for-views.yml content does not match system.yml"
+
+
+@step('system-for-views component "{component}" uses model "{model}"')
+def system_for_views_component_model(context, component, model):
+    path = Path(context.output_path) / "views" / "input" / "system-for-views.yml"
+    components = yaml.safe_load(path.read_text())["system"]["components"]
+    matches = [item for item in components if item["id"] == component]
+    assert len(matches) == 1, f"Expected one component {component}, found {len(matches)}"
+    assert matches[0]["model"] == model
