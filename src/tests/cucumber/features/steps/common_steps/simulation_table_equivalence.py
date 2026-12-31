@@ -77,11 +77,7 @@ class Mapping:
     # extracted there). Kept as metadata / for the coverage doc; see
     # docs/developer-guide/simulation-table-e2e-coverage.md
     dual_derived: bool = False
-    # True => only meaningful when [other preferences] unit-commitment-mode is
-    # "accurate": in "fast" mode actual_num_units_on is `ceil(x(NumberOfDispatchableUnits))`
-    # on the ST side vs. the fast-UC heuristic's own unit count on the mc-ind side, two
-    # independently-computed integers that can legitimately differ by a unit on borderline
-    # hours. See docs/developer-guide/simulation-table-e2e-coverage.md.
+    # Fast UC reconstructs units weekly, while mc-ind smooths them over the year.
     requires_accurate_uc: bool = False
 
 
@@ -99,6 +95,12 @@ LEGACY_TO_ST = [
     # ---- thermal clusters ----------------------------------------------------#
     Mapping("generation_power", AREA_DETAILS, "{cluster}", "generation_power",
             "{area}_thermal_{cluster}", mc_sub="MWh"),
+    # Legacy details are rounded to whole MWh / euros. A relative tolerance
+    # would hide large absolute errors when scarcity prices drive up profit.
+    Mapping("min_gen_power", AREA_DETAILS, "{cluster}", "min_gen_power",
+            "{area}_thermal_{cluster}", mc_sub="MIN GEN - MWh", rtol=0.0),
+    Mapping("profit", AREA_DETAILS, "{cluster}", "profit",
+            "{area}_thermal_{cluster}", mc_sub="Profit - Euro", rtol=0.0, dual_derived=True),
     Mapping("actual_num_units_on", AREA_DETAILS, "{cluster}", "actual_num_units_on",
             "{area}_thermal_{cluster}", mc_sub="NODU", atol=0.5, rtol=0.0,
             requires_accurate_uc=True),
@@ -152,6 +154,11 @@ LEGACY_TO_ST = [
 ]
 
 MAPPING_BY_KEY = {m.key: m for m in LEGACY_TO_ST}
+# Opt in only for studies where cyclic and year-continuous start-ups agree
+# at week boundaries. In general they use different preceding hours.
+MAPPING_BY_KEY["non_prop_cost"] = Mapping(
+    "non_prop_cost", AREA_DETAILS, "{cluster}", "non_prop_cost",
+    "{area}_thermal_{cluster}", mc_sub="NP Cost - Euro", rtol=0.0, requires_accurate_uc=True)
 
 
 # --------------------------------------------------------------------------- #
@@ -378,12 +385,20 @@ def _run_equivalence(context, year: int, only_key: Optional[str], stage: Optiona
                 try:
                     df = context.soh.area_details_hourly(area, year)
                 except AssertionError:
+                    if only_key is not None:
+                        raise
                     continue
                 for cluster_id, cluster_name in clusters:
-                    comp = m.st_component.format(area=area, cluster=cluster_id)
-                    _check_one(res, m, comp,
-                               _mc_series(df, m.mc_col.format(cluster=cluster_name), m.mc_sub),
-                               _st_series(st, comp, m.st_output, year_index))
+                    # Mirror SanitizeId for the table only. Legacy headers retain spaces.
+                    comp = m.st_component.format(area=area, cluster=cluster_id).replace(" ", "_")
+                    mc = _mc_series(df, m.mc_col.format(cluster=cluster_name), m.mc_sub)
+                    series = _st_series(st, comp, m.st_output, year_index)
+                    if only_key is not None:
+                        # An explicit thermal check requires every cluster and hour in the fixture.
+                        if mc is None or series is None or not series.index.equals(mc.index):
+                            res.failures.append(f"[{m.key}] {comp}: missing or misaligned hourly data")
+                            continue
+                    _check_one(res, m, comp, mc, series)
 
         elif m.source == AREA_STS:
             for area in areas:

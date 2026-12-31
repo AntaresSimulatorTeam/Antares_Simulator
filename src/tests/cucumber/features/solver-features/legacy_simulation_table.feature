@@ -50,21 +50,17 @@ Feature: Legacy variables in simulation table
     # (opt_construction_variables_optimisees_lineaire.cpp guards the call on
     # problemeHebdo->OptimisationNotFastMode), and this study runs in fast mode.
 
-    # The derived costs are computed from the objective coefficients, which
-    # carry the anti-degeneracy noise the legacy solver always adds to costs
-    # (PrepareRandomNumbers in common-eco-adq.cpp: |noise| is forced into
-    # [5e-4, 6e-4] per thermal cluster cost even with spread-cost = 0, and
-    # this study sets spread-unsupplied-energy-cost = 0.01). Hence the relaxed
-    # tolerance: relative 1e-4 covers a noise of 6e-4 on the cheapest cost
-    # (35) while still pinning the value to the theoretical formula.
+    # Only the imbalance cost needs a relaxed tolerance for objective noise.
     Given the solver study path is "Antares_Simulator_Tests_NR/hybrid/002 Thermal fleet - Base"
     When I run antares simulator with --output=simulation-tables
     Then the simulation succeeds
-    And the modeler outputs contain the following entries with relative tolerance 1e-4
+    And the modeler outputs contain the following entries
       | block | component | output         | timestep | scenario | value  |
       | 0     | area_thermal_base      | prop_cost      | 33       | 0        | 126000 |
       | 0     | area_thermal_semi_base | prop_cost      | 33       | 0        | 75000  |
       | 0     | area_thermal_peak      | prop_cost      | 33       | 0        | 64000  |
+    And the modeler outputs contain the following entries with relative tolerance 1e-4
+      | block | component | output         | timestep | scenario | value  |
       | 0     | area           | imbalance_cost | 33       | 0        | 520000 |
       | 0     | area           | is_loss_of_load | 33      | 0        | 1      |
       | 0     | area           | is_significant_loss_of_load | 33 | 0  | 1      |
@@ -311,15 +307,14 @@ Feature: Legacy variables in simulation table
       | 0     | area_thermal_peak      | up_margin            | 33       | 0        | 0     |
       | 0     | area_thermal_base      | min_gen_power        | 33       | 0        | 0     |
       | 0     | area_thermal_base      | down_margin          | 33       | 0        | 3600  |
-    # prop_cost and imbalance_cost are derived from objective coefficients, which
-    # carry the legacy anti-degeneracy noise (PrepareRandomNumbers forces |noise|
-    # into [5e-4, 6e-4] per cost), so they need the relaxed tolerance: relative
-    # 1e-4 covers a few-EUR drift on a 126000 cost while still pinning the value.
-    And the modeler outputs contain the following entries with relative tolerance 1e-4
+    # Thermal production cost excludes the noise added to the optimiser's bid.
+    And the modeler outputs contain the following entries
       | block | component | output         | timestep | scenario | value  |
       | 0     | area_thermal_base      | prop_cost      | 33       | 0        | 126000 |
       | 0     | area_thermal_semi_base | prop_cost      | 33       | 0        | 75000  |
       | 0     | area_thermal_peak      | prop_cost      | 33       | 0        | 64000  |
+    And the modeler outputs contain the following entries with relative tolerance 1e-4
+      | block | component | output         | timestep | scenario | value  |
       | 0     | area_thermal_base      | non_prop_cost | 33       | 0        | 6800  |
       | 0     | area           | imbalance_cost | 33       | 0        | 1040000 |
 
