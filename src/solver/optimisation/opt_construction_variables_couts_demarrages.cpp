@@ -18,7 +18,7 @@ void OPT_ConstruireLaListeDesVariablesOptimiseesDuProblemeLineaireCoutsDeDemarra
     int nombreDeVariables = ProblemeAResoudre->NombreDeVariables;
     VariableNamer variableNamer(ProblemeAResoudre->NomDesVariables,
                                 ProblemeAResoudre->LegacyVariablesInfo);
-    const bool intVariables = problemeHebdo->OptimisationAvecVariablesEntieres;
+    const bool intVariables = problemeHebdo->legacyCommitmentIsInteger;
     for (uint32_t pays = 0; pays < problemeHebdo->NombreDePays; pays++)
     {
         variableNamer.UpdateArea(problemeHebdo->NomsDesPays[pays]);

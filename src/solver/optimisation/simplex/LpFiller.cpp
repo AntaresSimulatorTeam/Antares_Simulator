@@ -30,10 +30,13 @@ void LpFiller::fillModelerComponents(
   std::vector<std::unique_ptr<LinearProblem::Api::LinearProblemFiller>>& fillersCollection,
   const ModelerData& modelerData,
   OptimEntityContainer& optimEntityContainer,
-  BendersDecomposition* bendersDecomposition)
+  BendersDecomposition* bendersDecomposition,
+  const LinearProblem::VariableBoundOverrides* boundOverrides)
 {
     const auto& components = modelerData.system->Components();
     optimEntityContainer.addFromSystemComponents(components);
+    // Without any override (e.g. first optimisation), the fillers skip the lookups
+    const auto* overrides = boundOverrides && !boundOverrides->empty() ? boundOverrides : nullptr;
     for (const auto& component: components)
     {
         fillersCollection.push_back(
@@ -42,7 +45,8 @@ void LpFiller::fillModelerComponents(
                                             optimEntityContainer,
                                             modelerData.scenarioGroupRepository,
                                             Antares::Solver::Config::Location::SUBPROBLEMS,
-                                            bendersDecomposition));
+                                            bendersDecomposition,
+                                            overrides));
     }
 }
 
@@ -71,7 +75,8 @@ LinearProblem::Api::FillContext LpFiller::buildFillContext(PROBLEME_HEBDO& probl
 void LpFiller::fillLinearProblem(const LinearProblem::Api::FillContext& fillCtx,
                                  PROBLEME_HEBDO& problemeHebdo,
                                  LinearProblem::OptimEntityContainer& optimEntityContainer,
-                                 LinearProblem::BendersDecomposition* bendersDecomposition)
+                                 LinearProblem::BendersDecomposition* bendersDecomposition,
+                                 const LinearProblem::VariableBoundOverrides* boundOverrides)
 {
     problemeHebdo.linkCapacityConstraints.clear();
     std::vector<std::unique_ptr<LinearProblem::Api::LinearProblemFiller>> fillersCollection;
@@ -81,11 +86,11 @@ void LpFiller::fillLinearProblem(const LinearProblem::Api::FillContext& fillCtx,
     TimeMeasurement measure;
     if (problemeHebdo.modelerData)
     {
-        // All LP variables coordinates (component id, variable id, scenario, time step)
         fillModelerComponents(fillersCollection,
                               *problemeHebdo.modelerData,
                               optimEntityContainer,
-                              bendersDecomposition);
+                              bendersDecomposition,
+                              boundOverrides);
 
         // Add compatibility filler that connects components to areas
         // Must be the last one, because it uses constraints defined by the other fillers !!

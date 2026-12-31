@@ -31,6 +31,13 @@ static void checkComponentDataValidity(const ComponentData& data)
     {
         throw std::invalid_argument("A component can't have an empty model");
     }
+    const auto& strategy = data.integer_strategy;
+    if ((strategy.kind == IntegerStrategyKind::HEURISTIC) != strategy.heuristic.has_value())
+    {
+        throw std::invalid_argument(fmt::format("Component '{}': a heuristic ID is required for, "
+                                                "and only for, the heuristic integer strategy",
+                                                data.id));
+    }
     // Check that parameters values are coherent with the model
     if (data.model->Parameters().size() != data.parameter_values.size())
     {
@@ -369,6 +376,19 @@ ComponentBuilder& ComponentBuilder::withId(const std::string_view id)
 ComponentBuilder& ComponentBuilder::withModel(const Model* model)
 {
     data_.model = model;
+    return *this;
+}
+
+/**
+ * \brief Sets the integer strategy of the component.
+ *
+ * \param id The integer strategy: exact, relaxed or heuristic.
+ * \param heuristicId The heuristic (fast or accurate), only when id is heuristic.
+ * \return Reference to the ComponentBuilder object.
+ */
+ComponentBuilder& ComponentBuilder::withIntegerStrategy(IntegerStrategy integerStrategy)
+{
+    data_.integer_strategy = integerStrategy;
     return *this;
 }
 

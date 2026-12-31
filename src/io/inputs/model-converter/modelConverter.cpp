@@ -537,10 +537,13 @@ void checkPriceFieldNotUsedInConstraintsOrObjectives(const std::vector<Port>& po
  * \brief Converts models from YmlModel::Library to SystemModel::Model.
  *
  * \param library The YmlModel::Library object containing models.
+ * \param portTypes The port types of the library.
+ * \param heuristicsByModel The heuristics of optim-config.yml, given to the models they refer to.
  * \return A vector of SystemModel::Model objects.
  */
 std::vector<Model> convertModels(const YmlModel::Library& library,
-                                 const std::vector<PortType>& portTypes)
+                                 const std::vector<PortType>& portTypes,
+                                 const HeuristicsByModel& heuristicsByModel)
 {
     std::vector<Model> models;
     models.reserve(library.models.size());
@@ -561,6 +564,13 @@ std::vector<Model> convertModels(const YmlModel::Library& library,
                                                            model.id);
         checkPriceFieldNotUsedInConstraintsOrObjectives(ports, constraints, objectives, model.id);
 
+        std::vector<HeuristicDefinition> heuristics;
+        if (const auto it = heuristicsByModel.find(library.id + "." + model.id);
+            it != heuristicsByModel.end())
+        {
+            heuristics = it->second;
+        }
+
         auto modelObj = modelBuilder.withId(model.id)
                           .withLibraryId(library.id)
                           .withObjectives(std::move(objectives))
@@ -570,6 +580,7 @@ std::vector<Model> convertModels(const YmlModel::Library& library,
                           .withConstraints(std::move(constraints))
                           .withPortFieldDefinitions(std::move(portFieldDefinitions))
                           .withExtraOutputs(std::move(extraOutputs))
+                          .withHeuristics(std::move(heuristics))
                           .build();
         models.emplace_back(std::move(modelObj));
     }
@@ -580,12 +591,13 @@ std::vector<Model> convertModels(const YmlModel::Library& library,
  * \brief Converts a YmlModel::Library object to an SystemModel::Library object.
  *
  * \param library The YmlModel::Library object to convert.
+ * \param heuristicsByModel The heuristics of optim-config.yml, given to the models they refer to.
  * \return The corresponding SystemModel::Library object.
  */
-Library convert(const YmlModel::Library& library)
+Library convert(const YmlModel::Library& library, const HeuristicsByModel& heuristicsByModel)
 {
     std::vector<PortType> portTypes = convertPortTypes(library);
-    std::vector<Model> models = convertModels(library, portTypes);
+    std::vector<Model> models = convertModels(library, portTypes, heuristicsByModel);
 
     LibraryBuilder builder;
     Library lib = builder.withId(library.id)

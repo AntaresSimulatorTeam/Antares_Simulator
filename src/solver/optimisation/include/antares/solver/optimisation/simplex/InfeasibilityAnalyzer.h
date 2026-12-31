@@ -13,6 +13,11 @@
 #include "antares/solver/utils/opt_period_string_generator.h"
 #include "antares/writer/i_writer.h"
 
+namespace Antares::LinearProblem
+{
+class VariableBoundOverrides;
+}
+
 namespace Antares::Solver::Optimization::Simplex
 {
 
@@ -50,7 +55,8 @@ public:
       int NumIntervalle,
       const OptPeriodStringGenerator& periodString,
       Solver::IResultWriter& writer,
-      int optimizationNumber);
+      int optimizationNumber,
+      const LinearProblem::VariableBoundOverrides* boundOverrides);
 };
 
 } // namespace Antares::Solver::Optimization::Simplex

@@ -27,15 +27,20 @@ bool InfeasibilityAnalyzer::analyze(
   int NumIntervalle,
   const OptPeriodStringGenerator& periodString,
   IResultWriter& writer,
-  int optimizationNumber)
+  int optimizationNumber,
+  const LinearProblem::VariableBoundOverrides* boundOverrides)
 {
-    const bool isMip = problemeHebdo.OptimisationAvecVariablesEntieres;
+    const bool isMip = problemeHebdo.jointProblemIsMip;
 
     // Duplicate the LP filling logic for infeasibility analysis
     LegacyOrtoolsLinearProblem infeasibleProblem(isMip, options.solverName);
     FillContext fillCtx = LpFiller::buildFillContext(problemeHebdo, NumIntervalle);
     OptimEntityContainer optimEntityContainer(infeasibleProblem);
-    LpFiller::fillLinearProblem(fillCtx, problemeHebdo, optimEntityContainer, nullptr);
+    LpFiller::fillLinearProblem(fillCtx,
+                                problemeHebdo,
+                                optimEntityContainer,
+                                nullptr,
+                                boundOverrides);
 
     auto MPproblem = infeasibleProblem.getMpSolver();
     auto analyzer = Antares::Optimization::makeUnfeasiblePbAnalyzer();

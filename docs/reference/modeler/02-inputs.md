@@ -63,12 +63,13 @@ optional section or collection entry is required only when that section or entry
   and `thermal-capacity-connections[].thermal-component.cluster-id`.
 - **Optional:** `system.id`, `system.description`, `system.model-libraries`, `system.components`,
   `system.connections`, `system.area-connections`, `system.thermal-capacity-connections`;
-  `components[].scenario-group`, `components[].parameters[].time-dependent`, and
+  `components[].scenario-group`, `components[].integer-strategy`, `components[].parameters[].time-dependent`, and
   `components[].parameters[].scenario-dependent`.
 
 **Optimization configuration**
 
-- **Required:** `models[].id` and `models[].model-decomposition`; every entry in
+- **Required:** `models[].id` and at least one of `models[].model-decomposition` or
+  `models[].heuristics`; every entry in
   `models[].model-decomposition.variables`, `models[].model-decomposition.constraints`, and
   `models[].model-decomposition.objective-contributions` requires `id` and `location`;
   `models[].out-of-bounds-processing.constraints[].id`.
@@ -393,8 +394,8 @@ studies, [see the relevant documentation](../solver/hybrid-studies.md#connecting
 
 ## Optim-config file
 
-The `optim-config.yml` file is an optional configuration file used in hybrid studies to specify the optimization
-resolution mode. When present, it should be placed in the `input/` directory alongside other modeler files.
+Put `optim-config.yml` in `input/` alongside `system.yml`. The file may be empty when no optimization settings
+are needed. It can configure the resolution mode, model decomposition, and [heuristic bindings](06-heuristics.md).
 
 ### Resolution mode
 

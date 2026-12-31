@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <fmt/format.h>
+#include <variant>
 
 #include <antares/logs/logs.h>
 #include <antares/solver/modeler/ModelerData.h>
@@ -11,10 +12,60 @@
 #include "antares/solver/modeler/loadFiles/loadFiles.h"
 #include "antares/utils/utils.h"
 
+#include "ComponentValueBindingConverter.h"
+
 using namespace Antares::ModelerStudy;
 
 namespace Antares::Solver::LoadFiles
 {
+
+void checkIntegerStrategies(const ModelerData& data)
+{
+    if (!data.system)
+    {
+        return;
+    }
+    for (const auto& component: data.system->Components())
+    {
+        const auto heuristicType = component.heuristicType();
+        if (!heuristicType)
+        {
+            continue;
+        }
+        if (data.resolutionMode == ResolutionMode::BENDERS_DECOMPOSITION)
+        {
+            throw ErrorLoadingYaml(
+              fmt::format("Component '{}': integer strategy 'heuristic' is not compatible with "
+                          "the benders-decomposition resolution mode",
+                          component.Id()));
+        }
+        const auto* heuristic = component.heuristic();
+        if (!heuristic)
+        {
+            const auto* model = component.getModel();
+            throw ErrorLoadingYaml(
+              fmt::format("Component '{}': heuristic '{}' is not declared in optim-config.yml "
+                          "for model '{}.{}'",
+                          component.Id(),
+                          SystemModel::toString(*heuristicType),
+                          model->LibraryId(),
+                          model->Id()));
+        }
+        std::visit(
+          [&component](const auto& bindings)
+          {
+              for (const SystemModel::HeuristicInput& input: SystemModel::heuristicInputs(bindings))
+              {
+                  checkComponentParameterBinding(component,
+                                                 input.binding,
+                                                 expectedTimeDependency(input.element),
+                                                 fmt::format("heuristic input '{}'",
+                                                             SystemModel::toString(input.element)));
+              }
+          },
+          *heuristic);
+    }
+}
 
 ModelerData loadAll(const std::filesystem::path& studyPath)
 {
@@ -45,6 +96,8 @@ ModelerData loadAll(const std::filesystem::path& studyPath)
     Checks::checkPortFields(data);
     Checks::checkLocations(data);
     logs.info() << "Locations validity OK";
+
+    checkIntegerStrategies(data);
 
     return data;
 }

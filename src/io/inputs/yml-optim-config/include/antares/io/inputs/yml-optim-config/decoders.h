@@ -8,6 +8,21 @@
 
 #include "yaml-cpp/yaml.h"
 
+namespace Antares::IO::Inputs::YmlOptimConfig
+{
+inline bool hasModelDecomposition(const YAML::Node& model)
+{
+    const auto section = model["model-decomposition"];
+    return section.IsDefined() && !section.IsNull();
+}
+
+inline bool hasHeuristicDefinitions(const YAML::Node& model)
+{
+    const auto section = model["heuristics"];
+    return section.IsDefined() && section.IsSequence() && section.size() != 0;
+}
+} // namespace Antares::IO::Inputs::YmlOptimConfig
+
 namespace YAML
 {
 
@@ -65,6 +80,27 @@ class convert<Antares::IO::Inputs::YmlOptimConfig::OptimConfig>
 {
 public:
     static bool decode(const Node& node, Antares::IO::Inputs::YmlOptimConfig::OptimConfig& rhs);
+};
+
+template<>
+class convert<Antares::IO::Inputs::YmlOptimConfig::HeuristicInput>
+{
+public:
+    static bool decode(const Node& node, Antares::IO::Inputs::YmlOptimConfig::HeuristicInput& rhs);
+};
+
+template<>
+class convert<Antares::IO::Inputs::YmlOptimConfig::HeuristicOutput>
+{
+public:
+    static bool decode(const Node& node, Antares::IO::Inputs::YmlOptimConfig::HeuristicOutput& rhs);
+};
+
+template<>
+class convert<Antares::IO::Inputs::YmlOptimConfig::Heuristic>
+{
+public:
+    static bool decode(const Node& node, Antares::IO::Inputs::YmlOptimConfig::Heuristic& rhs);
 };
 
 } // namespace YAML

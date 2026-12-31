@@ -502,6 +502,33 @@ BOOST_AUTO_TEST_CASE(TestSingleStorageOneArea)
     BOOST_CHECK_CLOSE(problemeAResoudre.SecondMembre[constraint_index], expected_rhs, 0.001);
 }
 
+BOOST_AUTO_TEST_CASE(day_ahead_reserve_is_retained_in_a_gems_only_second_pass)
+{
+    PROBLEME_HEBDO problem;
+    SetupProblemHebdo(problem, 1, 3, 24);
+    for (auto& hour: problem.CorrespondanceCntNativesCntOptim)
+    {
+        hour.NumeroDeContraintePourEviterLesChargesFictives[0] = 1;
+        hour.NumeroDeContraintePourBornerLaDefaillance[0] = 2;
+    }
+    problem.YaDeLaReserveJmoins1 = true;
+    problem.ReserveJMoins1.resize(1);
+    problem.ReserveJMoins1[0].ReserveHoraireJMoins1.resize(24, 42.);
+
+    const auto checkRhs = [&problem](bool legacyHeuristic, int pass, double reserve)
+    {
+        problem.useThermalHeuristic = legacyHeuristic;
+        OPT_InitialiserLeSecondMembreDuProblemeLineaire(&problem, 0, 24, 0, pass);
+        const auto& rhs = problem.ProblemeAResoudre->SecondMembre;
+        BOOST_CHECK_EQUAL(rhs[0], -24 * reserve);
+        BOOST_CHECK_EQUAL(rhs[2], reserve + 1e-5);
+    };
+    checkRhs(false, 1, 42.);
+    checkRhs(false, 2, 42.);
+    checkRhs(true, 1, 42.);
+    checkRhs(true, 2, 0.);
+}
+
 std::vector<ExpectedResult> SetupMultipleStoragesDifferentAreas(PROBLEME_HEBDO& problemeHebdo)
 {
     // Area 0 setup

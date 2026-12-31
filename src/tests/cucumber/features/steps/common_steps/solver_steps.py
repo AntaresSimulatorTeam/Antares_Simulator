@@ -91,6 +91,12 @@ def set_simulation_week(context, start):
     context.sih.set_parameter_value("simulation.end", str(start + 6), "general")
 
 
+@given('the simplex optimization range is "{value}"')
+def set_simplex_range(context, value):
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    context.sih.set_parameter_value("simplex-range", value, "general")
+
+
 @given('the adequacy patch price-taking order is "{order}"')
 def set_price_taking_order(context, order):
     context.sih.set_parameter_value(variable="price-taking-order", value=order,

@@ -93,8 +93,10 @@ void OPT_InitialiserLeSecondMembreDuProblemeLineaire(PROBLEME_HEBDO* problemeHeb
     const std::vector<bool>& DefaillanceNegativeUtiliserPMinThermique
       = problemeHebdo->DefaillanceNegativeUtiliserPMinThermique;
 
-    bool reserveJm1 = (problemeHebdo->YaDeLaReserveJmoins1);
-    bool opt1 = (optimizationNumber == PREMIERE_OPTIMISATION);
+    // Only the legacy thermal heuristic uses a reserve-free dispatch pass.
+    const bool reserveJm1 = problemeHebdo->YaDeLaReserveJmoins1
+                            && (optimizationNumber == PREMIERE_OPTIMISATION
+                                || !problemeHebdo->useThermalHeuristic);
 
     for (int i = 0; i < ProblemeAResoudre->NombreDeContraintes; i++)
     {
@@ -117,7 +119,7 @@ void OPT_InitialiserLeSecondMembreDuProblemeLineaire(PROBLEME_HEBDO* problemeHeb
             // Useful variables for the current scope
             // --------------------------------------
             double reserveHoraireJmoins1 = 0;
-            if (reserveJm1 && opt1)
+            if (reserveJm1)
             {
                 reserveHoraireJmoins1 = problemeHebdo->ReserveJMoins1[pays]
                                           .ReserveHoraireJMoins1[pdtHebdo];

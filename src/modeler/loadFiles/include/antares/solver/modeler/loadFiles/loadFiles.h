@@ -20,6 +20,9 @@ namespace Antares::Solver::LoadFiles
 /// Load the libraries, system and dataseries
 ModelerData loadAll(const std::filesystem::path& studyPath);
 
+/// Checks the integer strategies of the components against optim-config.yml
+void checkIntegerStrategies(const ModelerData& data);
+
 ModelerParameters loadParameters(const std::filesystem::path& studyPath);
 
 /// Result of loading the model libraries together with the settings taken from optim-config.yml

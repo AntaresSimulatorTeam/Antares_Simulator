@@ -232,4 +232,10 @@ ModelBuilder& ModelBuilder::withExtraOutputs(std::vector<ExtraOutput>&& extraOut
     return *this;
 }
 
+ModelBuilder& ModelBuilder::withHeuristics(std::vector<HeuristicDefinition>&& heuristics)
+{
+    model_.heuristics_ = std::move(heuristics);
+    return *this;
+}
+
 } // namespace Antares::ModelerStudy::SystemModel

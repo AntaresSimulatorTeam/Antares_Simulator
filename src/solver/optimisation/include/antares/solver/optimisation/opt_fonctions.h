@@ -20,7 +20,8 @@
 namespace Antares::LinearProblem
 {
 class OptimEntityContainer;
-}
+class VariableBoundOverrides;
+} // namespace Antares::LinearProblem
 
 using AdqPatchParams = AdequacyPatch::AdqPatchParams;
 using OptimizationOptions = Antares::Optimization::OptimizationOptions;
@@ -82,7 +83,8 @@ bool OPT_AppelDuSimplexe(
   const OptPeriodStringGenerator&,
   Solver::IResultWriter& writer,
   IO::Outputs::SimulationTable* simulationTable,
-  const Antares::Data::InactiveComponentsAnalyzer* inactiveComponents = nullptr);
+  const Antares::Data::InactiveComponentsAnalyzer* inactiveComponents = nullptr,
+  const LinearProblem::VariableBoundOverrides* boundOverrides = nullptr);
 } // namespace Antares::Solver::Optimization
 
 bool OPT_OptimisationLineaire(const OptimizationOptions& options,
@@ -94,8 +96,14 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
 void OPT_RestaurerLesDonnees(PROBLEME_HEBDO*);
 /*------------------------------*/
 
-void OPT_CalculerLesPminThermiquesEnFonctionDeMUTetMDT(PROBLEME_HEBDO*);
-double OPT_CalculerAireMaxPminJour(int, int, int, int, std::vector<int>&, std::vector<int>&);
+void OPT_CalculerLesPminThermiquesEnFonctionDeMUTetMDT(int NombreDePasDeTemps,
+                                                       std::vector<int>& NbGrpCourbeGuide,
+                                                       std::vector<int>& NbGrpOpt,
+                                                       RESULTATS_HORAIRES& ResultatsHoraires,
+                                                       PALIERS_THERMIQUES& PaliersThermiquesDuPays,
+                                                       int indexPalier);
+
+double OPT_CalculerAireMaxPminJour(int, int, int, int, const std::vector<int>&, std::vector<int>&);
 
 void OPT_ChainagesDesIntercoPartantDUnNoeud(PROBLEME_HEBDO*);
 
@@ -114,7 +122,7 @@ void OPT_InitialiserLesCoutsLineaireCoutsDeDemarrage(PROBLEME_HEBDO*, const int,
 void OPT_InitialiserLeSecondMembreDuProblemeLineaireCoutsDeDemarrage(PROBLEME_HEBDO*, int, int);
 void OPT_DecompteDesVariablesEtDesContraintesCoutsDeDemarrage(PROBLEME_HEBDO*);
 void OPT_InitialiserNombreMinEtMaxDeGroupesCoutsDeDemarrage(PROBLEME_HEBDO*);
-void OPT_AjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage(PROBLEME_HEBDO*);
+void applyLegacyThermalHeuristics(PROBLEME_HEBDO& problem);
 
 void OPT_ConstruireLaListeDesVariablesOptimiseesDuProblemeLineaireRampesThermiques(
   PROBLEME_HEBDO* problemeHebdo,

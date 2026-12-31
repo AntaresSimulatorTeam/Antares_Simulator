@@ -3,13 +3,17 @@
 
 #include <functional>
 #include <mutex>
+#include <optional>
 
 #include <antares/logs/logs.h>
 #include "antares/io/outputs/OptimisationsSimulationTable.h"
+#include "antares/solver/modeler/ModelerData.h"
 #include "antares/solver/optimisation/LinearProblemMatrix.h"
 #include "antares/solver/optimisation/constraints/ConstraintBuilder.h"
+#include "antares/solver/optimisation/gemsThermalHeuristics.h"
 #include "antares/solver/optimisation/opt_export_structure.h"
 #include "antares/solver/optimisation/opt_fonctions.h"
+#include "antares/solver/optimisation/simplex/LpFiller.h"
 #include "antares/solver/simulation/ISimulationObserver.h"
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
 #include "antares/solver/utils/filename.h"
@@ -131,7 +135,8 @@ bool runWeeklyOptimization(const LinearOptimOptions& options,
                            int optimizationNumber,
                            Simulation::ISimulationObserver& simulationObserver,
                            SimulationTable* simulationTable,
-                           const Antares::Data::InactiveComponentsAnalyzer* inactiveComponents)
+                           const Antares::Data::InactiveComponentsAnalyzer* inactiveComponents,
+                           const LinearProblem::VariableBoundOverrides* boundOverrides)
 {
     const int NombreDePasDeTempsPourUneOptimisation = problemeHebdo
                                                         ->NombreDePasDeTempsPourUneOptimisation;
@@ -178,7 +183,8 @@ bool runWeeklyOptimization(const LinearOptimOptions& options,
                                                                 *optPeriodStringGenerator,
                                                                 writer,
                                                                 simulationTable,
-                                                                inactiveComponents))
+                                                                inactiveComponents,
+                                                                boundOverrides))
         {
             return false;
         }
@@ -202,18 +208,6 @@ bool runWeeklyOptimization(const LinearOptimOptions& options,
         }
     }
     return true;
-}
-
-void runThermalHeuristic(PROBLEME_HEBDO* problemeHebdo)
-{
-    if (problemeHebdo->OptimisationNotFastMode)
-    {
-        OPT_AjusterLeNombreMinDeGroupesDemarresCoutsDeDemarrage(problemeHebdo);
-    }
-    else
-    {
-        OPT_CalculerLesPminThermiquesEnFonctionDeMUTetMDT(problemeHebdo);
-    }
 }
 
 void resizeProbleme(PROBLEME_ANTARES_A_RESOUDRE* ProblemeAResoudre,
@@ -277,6 +271,8 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
 
     callIfExport(options.exportBehavior, [&] { OPT_ExportStructures(problemeHebdo, writer); });
 
+    const bool useGemsThermalHeuristics = problemeHebdo->useGemsThermalHeuristics
+                                          && problemeHebdo->modelerData;
     auto* firstOptimSimulationTable = simulationTables
                                         ? simulationTables->firstOptimSimulationTable()
                                         : nullptr;
@@ -288,15 +284,35 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
                                      PREMIERE_OPTIMISATION,
                                      simulationObserver,
                                      firstOptimSimulationTable,
-                                     inactiveComponents);
+                                     inactiveComponents,
+                                     nullptr);
 
-    // We only need the 2nd optimization when NOT solving with integer variables
-    // We also skip the 2nd optimization in the hidden 'Expansion' mode
-    // and if the 1st one failed.
-    if (ret && !problemeHebdo->Expansion && problemeHebdo->useThermalHeuristic)
+    // The 2nd optimization is needed when a heuristic adjusts bounds between the two: the legacy
+    // thermal heuristic (legacy clusters NOT solved with integer variables) or the GEMS
+    // heuristics. Both optimizations are then joint: with unit-commitment-mode = milp, the
+    // legacy clusters stay integer in both. It is skipped in the hidden 'Expansion' mode
+    // (rejected with GEMS heuristics) and if the 1st one failed.
+    if (ret && !problemeHebdo->Expansion
+        && (problemeHebdo->useThermalHeuristic || useGemsThermalHeuristics))
     {
-        // We need to adjust some stuff before running the 2nd optimisation
-        runThermalHeuristic(problemeHebdo);
+        if (problemeHebdo->useThermalHeuristic)
+        {
+            applyLegacyThermalHeuristics(*problemeHebdo);
+        }
+        std::optional<LinearProblem::VariableBoundOverrides> boundOverrides;
+        if (useGemsThermalHeuristics)
+        {
+            // Weekly mode has one subproblem; its solved entities remain available until pass two.
+            const auto context = Solver::Optimization::Simplex::LpFiller::buildFillContext(
+              *problemeHebdo,
+              0);
+            const Antares::Optimization::GemsHeuristicSession session(
+              *problemeHebdo->modelerData,
+              *problemeHebdo->optimEntityContainer,
+              context,
+              problemeHebdo->NombreDePasDeTemps);
+            boundOverrides = session.computeOverrides();
+        }
         auto* secondOptimSimulationTable = simulationTables
                                              ? simulationTables->secondOptimSimulationTable()
                                              : nullptr;
@@ -306,7 +322,8 @@ bool OPT_OptimisationLineaire(const OptimizationOptions& options,
                                      DEUXIEME_OPTIMISATION,
                                      simulationObserver,
                                      secondOptimSimulationTable,
-                                     inactiveComponents);
+                                     inactiveComponents,
+                                     boundOverrides ? &*boundOverrides : nullptr);
     }
     return ret;
 }
