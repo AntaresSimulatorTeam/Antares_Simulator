@@ -1,8 +1,5 @@
 # Solver Architecture (what to know before adding state)
 
-Read this before adding a struct, member, flag or cache to the solver. Most "new" state
-already exists somewhere; see [State that outlives the solve](#state-that-outlives-the-solve).
-
 ## Weekly optimisation flow
 
 ```
@@ -20,8 +17,7 @@ simulation (economy.cpp / adequacy.cpp)
      adequacy: RemixHydroForAllAreas + DumpSimulationTableStage (inside simplexRunNeeded)
 ```
 
-- Up to two passes per week (`optimizationNumber` 1 and 2). State left behind is the
-  **last** pass'.
+- A week has up to two passes (`optimizationNumber` 1 and 2).
 - A week whose solve fails throws before the post-processes run.
 - Post-processes (`post_process_commands.h`: remix hydro, dispatchable margin, water value,
   CSR, `DumpSimulationTablePostProcessCmd`...) run **after** the week's last pass and read
@@ -40,8 +36,6 @@ variables/constraints to LP columns/rows; it keeps a **reference** to the LP.
 
 ## State that outlives the solve
 
-Check this table, then grep (`grep -rn "<member>" src/solver`), before adding a new holder.
-
 | Member (on `PROBLEME_HEBDO`) | Set by | Meaning | Read by |
 |---|---|---|---|
 | `ortoolsProblem_` | `SimplexOrchestrator::solve` | The LP of the last pass; kept alive so `optimEntityContainer`'s reference stays valid. Exposes `objectiveValue()` | CSR post-process (`adequacy_patch_csr/gems-part.cpp`), `DumpSimulationTableAfterPostProcess` |
@@ -50,20 +44,19 @@ Check this table, then grep (`grep -rn "<member>" src/solver`), before adding a 
 | `ProblemeAResoudre->ProblemesSpx[i]` | `SimplexOrchestrator::solve` | The `MPSolver` of interval `i` (reset on failure) | legacy result extraction, post-processes |
 | `ProblemeAResoudre->X`, `CoutsMarginauxDesContraintes` | solver | Primal values / marginal costs; **post-processes mutate legacy result structures, never `X`** | post-process simulation-table dump reads updated result slots through address tables, falling back to these arrays for entries without an address |
 
-Rules that follow:
-- One week = one `PROBLEME_HEBDO` per thread (`numSpace`). The LP/container are replaced at
-  each pass, so they are never stale at post-process time.
-- The objective is on the LP (`lp.objectiveValue()`); do not snapshot it into a new struct.
-- If a post-process needs the modeler side, read `ortoolsProblem_` + `optimEntityContainer`.
-  Do not add a second holder or a "retain" flag.
+Each simulation space (`numSpace`) has its own `PROBLEME_HEBDO`. Each pass replaces the
+LP and its entity container. Read both from the same pass.
 
 ## Per-year accumulators
 
-Output variables fill `State::…ForYear` members (`thermalClusterOperatingCostForYear`,
-`reserveData`...) with `+=` in `hourForEachArea`. A new accumulator must be zeroed in
-`State::yearEndResetThermal()` (`solver/variable/.../state.hxx`). Otherwise each Monte-Carlo
-year starts from the previous year's totals: year 1 is right, later years drift (see #3573 for
-the `reserveData` reset).
+Match each accumulator to its reset in `src/solver/variable/include/antares/solver/variable/state.hxx`.
+
+- `State::startANewYear()` resets annual totals. When reserves are enabled, it also resets
+  each area’s `reserveData` (#3573).
+- `State::yearEndResetThermal()` clears thermal arrays **before each cluster** during year-end
+  processing (see `area.hxx`). These arrays are also cleared at the start of the year.
+
+Test with multiple years or clusters to catch values carried over from a previous one.
 
 ## Simulation tables
 
@@ -83,12 +76,3 @@ A daily optimisation range is a no-op for the post-process dump (address tables 
 | `hydro/`, `variable/`, `ts-generator/` | Hydro, output variables, time-series generation |
 | `lps/`, `infeasible-problem-analysis/` | LP export for Benders/analysis, infeasibility diagnosis |
 | `application/`, `workflow/` | Entry point and run orchestration |
-
-## Case study: PR #3860 -> #4087
-
-`SolvedModelerProblem {problem, entities, objectiveValue}` plus `retainSolvedModelerProblem`
-and a `.reset()` before each pass were added to hand the LP and entities to a post-process
-dump. All three already lived on `PROBLEME_HEBDO` (`ortoolsProblem_` since #3853,
-`optimEntityContainer` for CSR). #4087 deleted ~85 lines and read the objective from the LP.
-Lesson: grep for the data first, and treat a new struct that bundles existing members as a
-smell.

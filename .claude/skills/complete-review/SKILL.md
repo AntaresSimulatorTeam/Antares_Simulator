@@ -23,19 +23,13 @@ switch branches or modify the user's checkout unless asked.
 
 ## 2. Merge gates
 
-Read [gates.md](gates.md) and check each gate. Report PASS / FAIL / UNAVAILABLE / N/A with evidence.
-Missing evidence is UNAVAILABLE, never PASS and never FAIL.
+Check each gate in [gates.md](gates.md) and record its status and evidence.
 
 ## 3. Review the diff
 
-Review inline. Read the files around each hunk, not only the hunk. Apply, in this order:
-1. `docs/developer-guide/reference/review-checklist.md`. Its first section (duplicated data or
-   logic) usually gives the biggest finding. For `src/solver/` changes that add state, also read
-   `architecture.md` in the same folder.
-2. Correctness: wrong results, UB, lifetime issues, missing resets, edge cases of the new branches.
-3. Scope (`AGENTS.md`): unrelated changes, unused abstractions, new code that duplicates an existing
-   implementation (grep for it).
-4. Tests: every new branch and error path covered; values asserted; nothing weakened.
+Read each hunk in context at `<head>`. Apply `AGENTS.md` and the relevant sections of
+`docs/developer-guide/reference/review-checklist.md`. Start with duplicated state or logic,
+then check correctness, scope and test coverage for new branches and error paths.
 
 Delegate only a bounded, independent question (e.g. "does anything else in `src/` already store X?"
 or one large file's correctness) to a single subagent, with the diff excerpt and the question.
