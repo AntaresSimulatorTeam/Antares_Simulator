@@ -384,7 +384,7 @@ void LegacyExtraOutputEmitter::areaOutputs(uint32_t pays, int pdt)
     }
     if (static_cast<std::size_t>(pdt) < hydro.ApportNaturelHoraire.size())
     {
-        emit("actual_inflows", hydroComponent, pdt, std::round(hydro.ApportNaturelHoraire[pdt]));
+        emit("actual_inflows", hydroComponent, pdt, hydro.ApportNaturelHoraire[pdt]);
     }
 }
 
@@ -517,7 +517,7 @@ void LegacyExtraOutputEmitter::shortTermStorageOutputs(uint32_t pays, int pdt)
                                                   Antares::SanitizeId(
                                                     problemeHebdo_.NomsDesPays[pays]),
                                                   Antares::SanitizeId(storage.name));
-        emit("profit", component, pdt, std::floor((withdrawal - injection) * price + 0.5));
+        emit("profit", component, pdt, (withdrawal - injection) * price);
         emit("balance_port.flow", component, pdt, withdrawal - injection);
     }
 }

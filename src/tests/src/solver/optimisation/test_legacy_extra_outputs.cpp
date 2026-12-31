@@ -570,14 +570,14 @@ BOOST_AUTO_TEST_CASE(hydro_outputs_are_skipped_without_a_hydro_level_variable)
     BOOST_CHECK(RowsForOutput(table, "actual_inflows").empty());
 }
 
-BOOST_AUTO_TEST_CASE(actual_inflows_is_the_rounded_inflow_series)
+BOOST_AUTO_TEST_CASE(actual_inflows_is_the_unrounded_inflow_series)
 {
     fill();
 
     const auto rows = RowsForOutput(table, "actual_inflows");
     BOOST_REQUIRE_EQUAL(rows.size(), 1);
     BOOST_CHECK_EQUAL(rows[0].component, "area1_hydro_storage");
-    BOOST_CHECK_EQUAL(rows[0].value, 123.); // round(123.4)
+    BOOST_CHECK_EQUAL(rows[0].value, 123.4);
 }
 
 BOOST_AUTO_TEST_CASE(actual_inflows_is_skipped_without_an_inflow_series)
@@ -1003,19 +1003,21 @@ BOOST_AUTO_TEST_CASE(storage_profit_is_net_withdrawal_times_area_price)
 {
     fill();
 
-    // battery1 is in area2 (price 50): floor((100 - 40) * 50 + 0.5) = 3000.
+    // battery1 is in area2 (price 50): (100 - 40) * 50 = 3000.
     const auto row = FindRow(table, "profit", "area2_short_term_storage_battery1");
     BOOST_REQUIRE(row.has_value());
     BOOST_CHECK_EQUAL(row->value, 3000.);
 }
 
-BOOST_AUTO_TEST_CASE(storage_profit_is_rounded_to_the_nearest_integer)
+BOOST_AUTO_TEST_CASE(storage_profit_is_not_rounded)
 {
-    // (100.01 - 40) * 50 = 3000.5, rounded up by the floor(x + 0.5) formula.
+    // (100.01 - 40) * 50 = 3000.5.
     problem.ProblemeAResoudre->X[stsWithdrawal] = 100.01;
     fill();
 
-    BOOST_CHECK_EQUAL(FindRow(table, "profit", "area2_short_term_storage_battery1")->value, 3001.);
+    BOOST_CHECK_CLOSE(FindRow(table, "profit", "area2_short_term_storage_battery1")->value,
+                      3000.5,
+                      1e-9);
 }
 
 BOOST_AUTO_TEST_CASE(storage_profit_is_negative_when_injecting_at_positive_price)
@@ -1023,7 +1025,7 @@ BOOST_AUTO_TEST_CASE(storage_profit_is_negative_when_injecting_at_positive_price
     problem.ProblemeAResoudre->X[stsWithdrawal] = 10.;
     fill();
 
-    // floor((10 - 40) * 50 + 0.5) = -1500.
+    // (10 - 40) * 50 = -1500.
     BOOST_CHECK_EQUAL(FindRow(table, "profit", "area2_short_term_storage_battery1")->value, -1500.);
 }
 
