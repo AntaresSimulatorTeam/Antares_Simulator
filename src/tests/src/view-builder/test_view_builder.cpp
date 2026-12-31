@@ -771,6 +771,27 @@ BOOST_AUTO_TEST_CASE(area_components_have_district_properties)
     checkProperties((*germanyNode)["properties"][1], "district_eu", "eu");
 }
 
+BOOST_AUTO_TEST_CASE(district_key_with_space_is_the_same_in_system_and_view_config)
+{
+    study->parameters.geographicTrimming = true;
+    fr->filterYearByYear = filterNone;
+    de->filterYearByYear = filterNone;
+    auto members = std::make_shared<Sets::SetAreasType>();
+    members->insert(fr);
+    Sets::Options options;
+    study->setsOfAreas.add("north sea", members, options);
+
+    const YAML::Node system = generateSystemForView(*study)["system"];
+    checkProperties(system["components"][0]["properties"][1], "district_north_sea", "north sea");
+
+    const YAML::Node view = generateAreaViewConfig(*study)["view"];
+    BOOST_REQUIRE_EQUAL(view["scope"]["extra-locations"].size(), 1);
+    BOOST_CHECK_EQUAL(view["scope"]["extra-locations"][0]["id"].as<std::string>(),
+                      "district_north_sea");
+    // Filters select locations by property value, which is not sanitized
+    BOOST_CHECK(locations(findPattern(view, "hour_ind")) == (std::set<std::string>{"north sea"}));
+}
+
 BOOST_AUTO_TEST_CASE(load_component)
 {
     YAML::Node root = generateSystemForView(*study);

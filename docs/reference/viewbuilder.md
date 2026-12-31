@@ -64,8 +64,14 @@ The solver represents each area as a component and adds the applicable load, ren
 storage, miscellaneous generation and link components. Their IDs follow the same conventions as
 the corresponding simulation table components. Legacy components use models from
 `antares_legacy_models` and properties such as `carrier`, `technology`, `name` or `group`.
-Area properties also record membership in sets of areas as `district_<set-id>` with the set ID as
-the value.
+Area properties also record membership in sets of areas (districts) as `district_<set-id>` with the
+set ID as the value. Spaces in the set ID are replaced with underscores in the property key, but not
+in the value: the set `north sea` gives the key `district_north_sea` and the value `north sea`.
+
+!!! warning "The `district_` prefix is a contract"
+    Consumers of the views, such as Antares Web, antares-craft and R scripts, rely on the `district_`
+    prefix of extra-location keys to tell districts from areas and from other extra-locations.
+    Renaming or removing this prefix is a breaking change for them.
 
 Disabled thermal, renewable and short-term storage clusters are omitted. Load, run-of-river and
 miscellaneous generation components are omitted when their relevant time series are all zero. Links

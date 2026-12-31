@@ -14,6 +14,7 @@
 #include <antares/study/InactiveComponentsAnalyzerBuilder.h>
 #include <antares/study/area/links.h>
 #include <antares/study/filter.h>
+#include <antares/utils/utils.h>
 #include <antares/view-builder/legacyToYaml.h>
 #include <antares/view-builder/viewBuilder.h>
 #include <antares/writer/i_writer.h>
@@ -179,7 +180,7 @@ YAML::Node generateViewConfig(const Data::Study& study, ViewType type)
             {
                 districts.push_back(name);
                 YAML::Node extraLocation;
-                extraLocation["id"] = "district_" + name;
+                extraLocation["id"] = "district_" + SanitizeId(name);
                 view["scope"]["extra-locations"].push_back(extraLocation);
             }
         }
