@@ -1398,6 +1398,60 @@ BOOST_AUTO_TEST_CASE(post_process_dump_reflects_threshold_zeroed_ens_and_restore
     BOOST_CHECK_EQUAL(FindRow(table, "balance_port.price", "area1")->value, 40.);
 }
 
+// Names link 0's flow split variables, to get their raw rows.
+void nameFlowSplitOfLink0(PROBLEME_HEBDO& problem)
+{
+    auto& info = problem.ProblemeAResoudre->LegacyVariablesInfo;
+    info[positiveDirectLink0] = LegacyVariableInfo{.name = "PositiveDirectFlow",
+                                                   .component = "area1@area2",
+                                                   .timeIndex = 168};
+    info[positiveIndirectLink0] = LegacyVariableInfo{.name = "PositiveIndirectFlow",
+                                                     .component = "area1@area2",
+                                                     .timeIndex = 168};
+}
+
+BOOST_AUTO_TEST_CASE(post_process_dump_splits_the_flow_moved_by_the_adequacy_patch)
+{
+    wireResultAddresses(problem);
+    nameFlowSplitOfLink0(problem);
+    // Curtailment sharing reverses the flow, from 120 to -50.
+    problem.ValeursDeNTC[0].ValeurDuFlux[0] = -50.;
+
+    DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
+
+    BOOST_CHECK_EQUAL(FindRow(table, "direct_flow", "area1@area2")->value, 0.);
+    BOOST_CHECK_EQUAL(FindRow(table, "indirect_flow", "area1@area2")->value, 50.);
+    BOOST_CHECK_CLOSE(FindRow(table, "prop_cost", "area1@area2")->value, 0.7 * 50., 1e-9);
+}
+
+BOOST_AUTO_TEST_CASE(post_process_dump_splits_the_moved_flow_net_of_the_loop_flow)
+{
+    wireResultAddresses(problem);
+    nameFlowSplitOfLink0(problem);
+    problem.CoutDeTransport[0].IntercoGereeAvecLoopFlow = true; // loop flow: 15
+    problem.ValeursDeNTC[0].ValeurDuFlux[0] = 40.;
+
+    DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
+
+    BOOST_CHECK_EQUAL(FindRow(table, "direct_flow", "area1@area2")->value, 25.);
+    BOOST_CHECK_EQUAL(FindRow(table, "indirect_flow", "area1@area2")->value, 0.);
+    BOOST_CHECK_CLOSE(FindRow(table, "prop_cost", "area1@area2")->value, 0.5 * 25., 1e-9);
+}
+
+BOOST_AUTO_TEST_CASE(post_process_dump_keeps_the_solver_split_of_an_unmoved_flow)
+{
+    wireResultAddresses(problem);
+    nameFlowSplitOfLink0(problem);
+    // Without a net cost, the solver may leave both parts non-zero.
+    problem.ProblemeAResoudre->X[positiveDirectLink0] = 130.;
+    problem.ProblemeAResoudre->X[positiveIndirectLink0] = 10.;
+
+    DumpSimulationTableAfterPostProcess(table, problem, fillContext, blockOrigin);
+
+    BOOST_CHECK_EQUAL(FindRow(table, "direct_flow", "area1@area2")->value, 130.);
+    BOOST_CHECK_EQUAL(FindRow(table, "indirect_flow", "area1@area2")->value, 10.);
+}
+
 BOOST_AUTO_TEST_CASE(post_process_dump_uses_published_reserve_participation)
 {
     wireResultAddresses(problem);

@@ -18,6 +18,7 @@
 #include "antares/solver/optimisation/LegacyExtraOutputs.h"
 #include "antares/solver/optimisation/LegacyVariableInfo.h"
 #include "antares/solver/optimisation/opt_structure_probleme_a_resoudre.h"
+#include "antares/solver/optimisation/variables/VariableManagerUtils.h"
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
 
 using Antares::IO::Outputs::BlockOrigin;
@@ -43,8 +44,8 @@ struct StageSolution
 };
 
 // Entries without an address are never published to the results, so they keep
-// the value the optimizer left -- which is what post-processing could not have
-// changed anyway.
+// the value the optimizer left. Post-processing cannot change them, except the
+// parts of a moved link flow (see splitMovedFlows).
 std::vector<double> readBackFromAddresses(const std::vector<double>& values,
                                           const std::vector<double*>& addresses)
 {
@@ -60,11 +61,47 @@ std::vector<double> readBackFromAddresses(const std::vector<double>& values,
     return out;
 }
 
-StageSolution stageSolution(const PROBLEME_ANTARES_A_RESOUDRE& problem)
+// The direct / indirect parts of a link's flow have no result address: split again
+// the flows moved by post-processing (curtailment sharing), net of the loop flow,
+// as the legacy hurdle cost output does. The other flows keep the solver's split.
+void splitMovedFlows(PROBLEME_HEBDO& problemeHebdo, std::vector<double>& primal)
 {
-    return {readBackFromAddresses(problem.X, problem.AdresseOuPlacerLaValeurDesVariablesOptimisees),
-            readBackFromAddresses(problem.CoutsMarginauxDesContraintes,
-                                  problem.AdresseOuPlacerLaValeurDesCoutsMarginaux)};
+    const std::vector<double>& solved = problemeHebdo.ProblemeAResoudre->X;
+    auto variableManager = VariableManagerFromProblemHebdo(&problemeHebdo);
+    for (uint32_t interco = 0; interco < problemeHebdo.NombreDInterconnexions; ++interco)
+    {
+        const COUTS_DE_TRANSPORT& hurdleCosts = problemeHebdo.CoutDeTransport[interco];
+        if (!hurdleCosts.IntercoGereeAvecDesCouts)
+        {
+            continue; // no split variables
+        }
+        for (int pdt = 0; pdt < problemeHebdo.NombreDePasDeTempsPourUneOptimisation; ++pdt)
+        {
+            const int flow = variableManager.DirectFlow(interco, pdt);
+            if (primal[flow] == solved[flow])
+            {
+                continue;
+            }
+            const double loopFlow = hurdleCosts.IntercoGereeAvecLoopFlow
+                                      ? problemeHebdo.ValeursDeNTC[pdt]
+                                          .ValeurDeLoopFlowOrigineVersExtremite[interco]
+                                      : 0.;
+            const double netFlow = primal[flow] - loopFlow;
+            primal[variableManager.PositiveDirectFlow(interco, pdt)] = std::max(netFlow, 0.);
+            primal[variableManager.PositiveIndirectFlow(interco, pdt)] = std::max(-netFlow, 0.);
+        }
+    }
+}
+
+StageSolution stageSolution(PROBLEME_HEBDO& problemeHebdo)
+{
+    const PROBLEME_ANTARES_A_RESOUDRE& problem = *problemeHebdo.ProblemeAResoudre;
+    StageSolution solution{
+      readBackFromAddresses(problem.X, problem.AdresseOuPlacerLaValeurDesVariablesOptimisees),
+      readBackFromAddresses(problem.CoutsMarginauxDesContraintes,
+                            problem.AdresseOuPlacerLaValeurDesCoutsMarginaux)};
+    splitMovedFlows(problemeHebdo, solution.primal);
+    return solution;
 }
 
 std::once_flag dailyRangeWarningFlag;
@@ -172,7 +209,7 @@ void DumpSimulationTableAfterPostProcess(SimulationTable& simulationTable,
 
     static constexpr LegacyNameMapper nameMapper;
 
-    const StageSolution solution = stageSolution(*problemeHebdo.ProblemeAResoudre);
+    const StageSolution solution = stageSolution(problemeHebdo);
     FillLegacySimulationTable(simulationTable,
                               problemeHebdo,
                               {solution.primal, solution.duals},
