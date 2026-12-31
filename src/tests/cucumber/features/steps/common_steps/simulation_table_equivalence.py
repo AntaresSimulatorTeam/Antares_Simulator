@@ -113,17 +113,17 @@ LEGACY_TO_ST = [
 
     # ---- links -------------------------------------------------------------- #
     Mapping("flow", LINK_VALUES, "FLOW LIN.", "flow",
-            "{origin}_{dest}", mc_sub="MWh"),
+            "{origin}@{dest}", mc_sub="MWh"),
     Mapping("abs_flow", LINK_VALUES, "FLOW LIN.", "abs_flow",
-            "{origin}_{dest}", mc_sub="MWh", transform=lambda s: s.abs()),
+            "{origin}@{dest}", mc_sub="MWh", transform=lambda s: s.abs()),
     Mapping("minus_flow", LINK_VALUES, "FLOW LIN.", "minus_flow",
-            "{origin}_{dest}", mc_sub="MWh", transform=lambda s: -s),
+            "{origin}@{dest}", mc_sub="MWh", transform=lambda s: -s),
     Mapping("actual_loop_flow", LINK_VALUES, "LOOP FLOW", "actual_loop_flow",
-            "{origin}_{dest}", mc_sub="MWh"),
+            "{origin}@{dest}", mc_sub="MWh"),
     Mapping("abs_congestion_fee", LINK_VALUES, "CONG. FEE (ABS.)", "abs_congestion_fee",
-            "{origin}_{dest}", mc_sub="Euro", atol=0.5, rtol=1e-3, dual_derived=True),
+            "{origin}@{dest}", mc_sub="Euro", atol=0.5, rtol=1e-3, dual_derived=True),
     Mapping("alg_congestion_fee", LINK_VALUES, "CONG. FEE (ALG.)", "alg_congestion_fee",
-            "{origin}_{dest}", mc_sub="Euro", atol=0.5, rtol=1e-3, dual_derived=True),
+            "{origin}@{dest}", mc_sub="Euro", atol=0.5, rtol=1e-3, dual_derived=True),
 
     # ---- reserves ------------------------------------------------------------#
     # {reserve_name} is the reserve's display name (input/reserves/<area>/reserves.yml
