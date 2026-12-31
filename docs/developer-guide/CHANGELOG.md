@@ -21,6 +21,8 @@ toc_depth: 2
   stop at load if `horizon`, `january.1st`, `leapyear` and `first-month-in-year` contradict each other. The error
   lists the values of `horizon` that would fix it. See [horizon](../reference/solver/parameters.md#horizon)
 
+* A study where a district (set of areas) has the same id as an area is now rejected at load (#4131).
+
 #### Features
 
 * Write the Views calendar `views/input/calendar.csv` with the simulation tables: the block and the date of each

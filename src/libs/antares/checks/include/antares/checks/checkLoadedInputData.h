@@ -1,6 +1,7 @@
 // Copyright 2007-2026, RTE (https://www.rte-france.com)
 // SPDX-License-Identifier: MPL-2.0
 
+#include <antares/study/sets.h>
 #include <antares/study/version.h>
 #include "antares/exception/LoadingError.hpp"
 #include "antares/study/fwd.h"
@@ -23,6 +24,9 @@ void checkMinStablePower(const Antares::Data::Parameters* parameters,
 
 void checkFuelCostColumnNumber(const Antares::Data::AreaList& areas);
 void checkCO2CostColumnNumber(const Antares::Data::AreaList& areas);
+
+void checkDistrictIdsDifferFromAreaIds(const Antares::Data::Sets& districts,
+                                       const Antares::Data::AreaList& areas);
 
 void checkThermalRampingWithFastMode(const Antares::Data::Parameters& params);
 

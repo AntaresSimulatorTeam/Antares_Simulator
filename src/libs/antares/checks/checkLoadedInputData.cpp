@@ -153,6 +153,19 @@ void checkCO2CostColumnNumber(const AreaList& areas)
       &EconomicInputData::co2cost);
 }
 
+// Views identify areas and districts by id under a single location, so ids must not collide
+void checkDistrictIdsDifferFromAreaIds(const Sets& districts, const AreaList& areas)
+{
+    for (const auto& [districtId, _]: districts)
+    {
+        if (const Area* area = areas.find(districtId))
+        {
+            throw Error::Duplicates("District '" + districtId + "' has the same id as area '"
+                                    + area->name + "': rename one of them");
+        }
+    }
+}
+
 IncompatibleDailyOptHeuristicForArea::IncompatibleDailyOptHeuristicForArea(const AreaName& name):
     LoadingError(
       std::string("Area ") + name.c_str()
