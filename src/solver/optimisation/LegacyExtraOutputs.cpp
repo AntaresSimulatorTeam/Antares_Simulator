@@ -314,7 +314,7 @@ void LegacyExtraOutputEmitter::areaOutputs(uint32_t pays, int pdt)
     const bool loadIsSuppressed = inactiveComponents_ && inactiveComponents_->loadIsAllZero(pays);
     if (!loadIsSuppressed)
     {
-        emit("actual_load", fmt::format("{}_load", problemeHebdo_.NomsDesPays[pays]), pdt, rawLoad);
+        emit("actual_load", BuildLoadComponentId(problemeHebdo_.NomsDesPays[pays]), pdt, rawLoad);
     }
 
     const double price = areaPrice(pays, pdt);
@@ -349,7 +349,7 @@ void LegacyExtraOutputEmitter::areaOutputs(uint32_t pays, int pdt)
     if (!loadIsSuppressed)
     {
         emit("balance_port.flow",
-             fmt::format("{}_load", problemeHebdo_.NomsDesPays[pays]),
+             BuildLoadComponentId(problemeHebdo_.NomsDesPays[pays]),
              pdt,
              -rawLoad);
     }
@@ -562,7 +562,7 @@ void LegacyExtraOutputEmitter::weeklyHydroOutputs(uint32_t pays)
         const int layerStorage = variableManager_.LayerStorage(pays, layer);
         bellmanValue -= cost(layerStorage) * x(layerStorage);
     }
-    emit("bellman_value", problemeHebdo_.NomsDesPays[pays], pdt, bellmanValue);
+    emit("bellman_value", areaNames_[pays], pdt, bellmanValue);
 }
 
 void LegacyExtraOutputEmitter::emitReserveHydroParticipations(
@@ -654,7 +654,6 @@ void LegacyExtraOutputEmitter::reserveOutputs(uint32_t pays, int pdt)
     }
 
     const std::string& node = areaNames_[pays];
-    const std::string& area = problemeHebdo_.NomsDesPays[pays];
     const auto& areaReserves = problemeHebdo_.allReserves->at(pays).areaCapacityReservations;
 
     for (const auto& reserve: areaReserves)
@@ -664,9 +663,9 @@ void LegacyExtraOutputEmitter::reserveOutputs(uint32_t pays, int pdt)
 
         emitReserveImbalance(pdt, node, reserve);
 
-        emitReserveThermalParticipation(pdt, area, reserve, reserveParticipationOutput);
+        emitReserveThermalParticipation(pdt, node, reserve, reserveParticipationOutput);
 
-        emitReserveSTSParticipation(pdt, area, reserve, reserveParticipationOutput);
+        emitReserveSTSParticipation(pdt, node, reserve, reserveParticipationOutput);
 
         emitReserveHydroParticipations(pays, pdt, reserve, reserveParticipationOutput);
     }

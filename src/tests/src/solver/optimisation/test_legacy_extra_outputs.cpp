@@ -758,6 +758,26 @@ BOOST_AUTO_TEST_CASE(bellman_value_is_the_negated_layer_costs_times_layer_storag
     BOOST_CHECK_EQUAL(rows[0].absoluteTimeIndex, "168");
 }
 
+BOOST_AUTO_TEST_CASE(component_ids_replace_the_spaces_of_the_area_name)
+{
+    problem.NomsDesPays[0] = "area 1";
+    fill();
+
+    BOOST_CHECK(FindRow(table, "actual_load", "area_1_load").has_value());
+    BOOST_CHECK(FindRow(table, "balance_port.flow", "area_1_load").has_value());
+    BOOST_CHECK(FindRow(table, "bellman_value", "area_1").has_value());
+    BOOST_CHECK(
+      FindRow(table, "reserve_participation_cost_Res_1", "area_1_thermal_cluster1").has_value());
+
+    // No output may keep the raw area name.
+    for (size_t i = 0; i < table.rowCount(); ++i)
+    {
+        const Row row(table, i);
+        BOOST_CHECK_MESSAGE(row.component.find(' ') == std::string::npos,
+                            row.output << " is on component '" << row.component << "'");
+    }
+}
+
 BOOST_AUTO_TEST_CASE(bellman_value_is_skipped_without_accurate_water_value)
 {
     problem.CaracteristiquesHydrauliques[0].AccurateWaterValue = false;
