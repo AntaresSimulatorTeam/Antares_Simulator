@@ -1,24 +1,15 @@
 # Review checklist
 
-Distilled from recurring maintainer review comments. Apply it **when writing code**, so these
-comments are not needed, and **when reviewing** (the `complete-review` skill uses it). PR numbers
-are one example each, not a full list.
+Use the sections relevant to the change. PR numbers identify examples from previous reviews.
 
 ## Duplicated data or logic (check this first)
 
-It finds the biggest simplifications. Example: #4087 deleted `SolvedModelerProblem` and its
-retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProblem_` and
-`optimEntityContainer`.
-
-- New struct, member, flag or cache: grep for an object that already stores the data. Solver state
-  that outlives the solve is listed in [architecture.md](architecture.md#state-that-outlives-the-solve).
-- A struct that only groups members stored elsewhere, or a member that copies what the owner
-  returns on demand (`lp.objectiveValue()`): remove it.
-- Code that frees or keeps data to save memory (`reset()`, `retain*` flags, "these two never
-  coexist"): ask for a measurement.
-- A check another layer already does (stage selection owned by `OptimisationsSimulationTable`):
-  the copies will drift; remove it.
-- New helper that duplicates an existing one: grep before accepting it.
+- Look for an existing owner before adding state. Check [solver lifetimes](architecture.md#state-that-outlives-the-solve)
+  and confirm the value is still valid when read. For example, #4087 removed a redundant LP
+  holder because `PROBLEME_HEBDO` already kept the LP and its entity container alive.
+- Read values such as `lp.objectiveValue()` from their owner. Require measurements for
+  retention flags or manual resets introduced to save memory.
+- Reuse existing helpers and checks. For example, `OptimisationsSimulationTable` owns stage selection.
 
 ## Correctness (HIGH)
 
@@ -34,7 +25,7 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 - Removing a call/check or swapping a library function (`Yuni::trim` vs `boost::trim`) changes
   behaviour: justify it (#3498).
 - Output stability: don't silently stop writing or rename an output file (#3858).
-- Validation neither too strict nor redundant with an existing mechanism (#2829).
+- Check that validation accepts valid inputs (#2829).
 - Typos that become logic bugs (`node["id"]` for `node[nodeName]`) (#3475).
 - A `std::set` of parsed keys hides duplicates (#3976); concatenated string keys collide, use
   `std::pair` (#3739); narrow integer types need overflow reasoning (#3588).
@@ -48,10 +39,8 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 
 - Index by `area->index` with a `std::vector`, not `std::map<AreaName, …>` (#4006).
 - One lookup: `if (auto it = m.find(k); it != m.end())`, not `contains` + `at` (#4005).
-- Don't repeat a lookup or computation on every iteration or call when its result does not
-  change. Resolve it once and keep the result: `SimulationTable` finds its columns by name once,
-  in the constructor, and `addEntry()` uses the stored handles instead of searching by name for
-  every row (#3687).
+- Move invariant work outside loops. For example, `SimulationTable` resolves columns once
+  in its constructor so `addEntry()` can reuse the handles (#3687).
 - Compute only when the feature is enabled; better, don't register the constraint group (#2575).
 - No accidental copies: `for (auto x : c)`, `YAML::Node n = other["k"]` (#3792).
 - No iteration over a temporary empty map built by a ternary (#3719).
@@ -99,9 +88,9 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 
 ## Errors and logs
 
-- Every `catch` logs the failure, the file and `e.what()`; never a bare `return false` (#3729).
+- Check [error handling and logging](cpp-guidelines.md#errors-and-logs) in each `catch` (#3729).
 - Every silent skip gets an `info`/`debug` log (#3860).
-- Check return codes (`loadFromCSVFile`, `std::stoul`, `create_directories`) (#3843).
+- Check return codes and handle conversion errors such as exceptions from `std::stoul` (#3843).
 - Warn when a user setting is ignored (ramping with `uc-mode = fast`) (#3967).
 - Report all offenders, not the first (#3822). Use domain vocabulary ("short-term storage" is not
   a "cluster"); no malformed messages when context is empty (`"in file  : ..."`) (#3792).
@@ -109,7 +98,8 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 
 ## Tests
 
-- New code has unit tests; SonarCloud requires ≥ 60 % coverage on new code (#3899).
+- Cover new behaviour with Boost.Test in `src/tests/src/`. SonarCloud requires
+  at least 60% coverage on new code (#3899).
 - Test values, not only "no exception"; cover beyond `t = 0` and the disabled-entity case (#3947).
 - Weakened assertions (only `errors.size() > 0`) are HIGH (#3729).
 - `BOOST_REQUIRE_EQUAL(v.size(), n)` before indexing (#3652).
@@ -117,9 +107,23 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
 - Fixtures, `BOOST_DATA_TEST_CASE`, raw string literals for YAML/INI (#4014). Reuse helpers
   (`NullResultWriter`, `InMemoryWriter`). No large `Study` on the stack; no shared mutable studies.
 - Behave steps never modify a shared study in place (#3854).
-- When an expected value changes, explain why (#3829). Changes to results need a
-  non-regression study in `Antares_Simulator_Tests_NR`.
 - Code used only by tests: consider removing it.
+
+## Solver validation
+
+- Use distinct hours, series and years so swapped arguments affect the result.
+  Ensure fixture defaults cannot satisfy the assertion on their own.
+- Check period boundaries and affected modes (e.g. fast and accurate). For numerical limits,
+  test both rounding at the threshold and a genuine violation.
+- For changed results, use a [non-regression study](../4-Tests-dev.md) from `Antares_Simulator_Tests_NR`.
+  Compare against legacy output or an independent calculation. Check unaffected outputs too.
+- For JSON studies, unpack the relevant SimTest batch under `resources/batches/` and verify
+  `src/tests/run-study-tests/executables.ini` points to the current build. Run the `json`
+  CTest and check that the intended studies ran. CI selects the release in `simtest.json`
+  and the batch (e.g. `valid-simu-tables`) in `.github/workflows/ubuntu.yml`.
+- For a mismatch, identify the study, entity, output and time step. Explain the difference
+  from the inputs and formula before updating references or tolerances (#3829). Flag any
+  required SimTest release in the PR.
 
 ## Docs, CI and repo hygiene
 
@@ -127,8 +131,6 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
   Documented keys match exactly what the code parses, for every entity type (#3729).
 - Document option interactions (#3867).
 - vcpkg: declare each Boost component used; reuse CMake macros (`link_antlr4`) (#3860).
-- Don't move the `Antares_Simulator_Tests_NR` submodule unless needed; then point it at a commit
-  on its `main` (#3811).
+- If updating `Antares_Simulator_Tests_NR`, use a commit on its `main` branch (#3811).
 - Remove temporary workflow triggers and `# TODO remove` before merge (#3839).
-- No `// Created by …` headers (#3719). Target `release/9.3.x` for 9.3 fixes (#3619).
-- A PR that says "build and tests not run" gets flagged.
+- No `// Created by …` headers (#3719).
