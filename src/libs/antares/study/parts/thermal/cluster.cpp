@@ -393,8 +393,12 @@ void ThermalCluster::checkAndCorrectAvailability()
                                                   ? nominalCapacityWithSpinning
                                                   : minStablePower;
 
+    // The tolerance absorbs the rounding of the product
+    const double installedCapacity = unitCount * nominalCapacityWithSpinning + 1e-6;
+
     bool condition = false;
     bool report = false;
+    bool exceedsInstalledCapacity = false;
 
     for (unsigned int y = 0; y != series.timeSeries.height(); ++y)
     {
@@ -408,6 +412,7 @@ void ThermalCluster::checkAndCorrectAvailability()
                 series.timeSeries[x][y] = rightpart;
                 report = true;
             }
+            exceedsInstalledCapacity |= series.timeSeries[x][y] > installedCapacity;
         }
     }
 
@@ -415,6 +420,11 @@ void ThermalCluster::checkAndCorrectAvailability()
     {
         logs.warning() << "Area : " << parentArea->name << " cluster name : " << name()
                        << " available power lifted to match Pmin and Pnom requirements";
+    }
+    if (exceedsInstalledCapacity)
+    {
+        logs.warning() << "Area : " << parentArea->name << " cluster name : " << name()
+                       << " available power exceeds unit count x nominal capacity";
     }
 }
 

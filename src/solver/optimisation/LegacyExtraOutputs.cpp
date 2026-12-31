@@ -448,13 +448,11 @@ void LegacyExtraOutputEmitter::thermalOutputs(uint32_t pays, int index, int pdt)
     const int production = variableManager_.DispatchableProduction(palier, pdt);
     const double generation = x(production);
 
-    // Use the user-provided market bid cost, not the noised marginal cost
-    // fed to the optimisation
-    emit("prop_cost",
-         cluster,
-         pdt,
-         paliers.PuissanceDisponibleEtCout[index].CoutMarginalDeProductionDuPalierThermique[pdt]
-           * generation);
+    // Use the production cost, as legacy OP. COST and PROFIT do, not the noised
+    // market bid cost fed to the optimisation
+    const double productionCost = paliers.PuissanceDisponibleEtCout[index]
+                                    .CoutMarginalDeProductionDuPalierThermique[pdt];
+    emit("prop_cost", cluster, pdt, productionCost * generation);
     emit("balance_port.flow", cluster, pdt, generation);
 
     for (std::size_t pollutant = 0; pollutant < emissionOutputNames.size(); ++pollutant)
@@ -467,7 +465,8 @@ void LegacyExtraOutputEmitter::thermalOutputs(uint32_t pays, int index, int pdt)
 
     const auto& disp = paliers.PuissanceDisponibleEtCout[index];
     const auto& availabilitySeries = disp.PuissanceDisponibleDuPalierThermique;
-    const auto& minGenSeries = disp.PuissanceMinDuPalierThermique;
+    // Not PuissanceMinDuPalierThermique: the fast-mode heuristic overwrites it
+    const auto& minGenSeries = disp.PuissanceMinDuPalierThermiqueRef;
     const double available = availabilitySeries[pdt];
     const double minGen = minGenSeries[pdt];
     const double unitSize = paliers.TailleUnitaireDUnGroupeDuPalierThermique[index];
@@ -485,21 +484,22 @@ void LegacyExtraOutputEmitter::thermalOutputs(uint32_t pays, int index, int pdt)
     emit("min_gen_power", cluster, pdt, std::min(generation, minGen));
     emit("down_margin", cluster, pdt, generation - std::min(clusterAvailability, minGen));
 
-    // Use the user-provided market bid cost, not the noised marginal cost
-    // fed to the optimisation
-    const double marketBidCost = disp.CoutHoraireDeProductionDuPalierThermiqueSansBruit[pdt];
-    const double profit = (areaPrice(pays, pdt) - marketBidCost)
+    const double profit = (areaPrice(pays, pdt) - productionCost)
                           * std::max(generation - minGen, 0.);
     emit("profit", cluster, pdt, profit);
 
-    const double unitsOn = numberOfUnitsOn(pays, index, pdt);
+    // Like legacy, cap the units on at the unit count, but count the start-ups on
+    // the uncapped values
+    const double uncappedUnitsOn = numberOfUnitsOn(pays, index, pdt);
+    const double unitsOn = std::min<double>(uncappedUnitsOn, paliers.unitCount[index]);
     emit("actual_num_units_on", cluster, pdt, unitsOn);
 
-    double startedUnits = 0.;
-    if (pdt > 0)
-    {
-        startedUnits = std::max(0., unitsOn - numberOfUnitsOn(pays, index, pdt - 1));
-    }
+    // The unit dynamics constraints are cyclic over the optimisation period
+    const int previousPdt = (pdt > 0 ? pdt : problemeHebdo_.NombreDePasDeTempsPourUneOptimisation)
+                            - 1;
+    const double startedUnits = std::max(0.,
+                                         uncappedUnitsOn
+                                           - numberOfUnitsOn(pays, index, previousPdt));
     const auto [fixedCost, startupCost] = unitCommitmentCosts(pays, index, pdt);
     emit("non_prop_cost", cluster, pdt, startupCost * startedUnits + fixedCost * unitsOn);
 }

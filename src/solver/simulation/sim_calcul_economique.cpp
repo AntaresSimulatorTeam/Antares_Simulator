@@ -513,6 +513,7 @@ void SIM_InitialisationProblemeHebdo(const Study& study,
             pbPalier.PminDuPalierThermiquePendantUneHeure[cluster->index] = cluster->minStablePower;
             pbPalier.PminDuPalierThermiquePendantUnJour[cluster->index] = 0;
             pbPalier.minUpDownTime[cluster->index] = cluster->minUpDownTime;
+            pbPalier.unitCount[cluster->index] = static_cast<int>(cluster->unitCount);
 
             pbPalier.CoutDeDemarrageDUnGroupeDuPalierThermique[cluster->index] = cluster
                                                                                    ->startupCost;

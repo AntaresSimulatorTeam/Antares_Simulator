@@ -207,13 +207,13 @@ BOOST_FIXTURE_TEST_CASE(checkFuelAndCo2_checkColumnNumber_OK, FixtureFull)
 // Arbitrary non-constant function, with values in [0, 1]
 double marketBidModulation(uint hour)
 {
-    return hour / 10000;
+    return hour / 10000.;
 }
 
 // Arbitrary non-constant function, with values in [0, 1]
 double marginalCostModulation(uint hour)
 {
-    return hour / 20000;
+    return hour / 20000.;
 }
 
 BOOST_FIXTURE_TEST_CASE(ThermalCluster_costGenManualCalculationOfMarketBidAndMarginalCostPerHour,
@@ -236,7 +236,7 @@ BOOST_FIXTURE_TEST_CASE(ThermalCluster_costGenManualCalculationOfMarketBidAndMar
     {
         BOOST_CHECK_EQUAL(cp.getMarketBidCost(hour, 0),
                           cluster->marketBidCost * marketBidModulation(hour));
-        BOOST_CHECK_EQUAL(cp.getMarginalCost(hour, 0),
+        BOOST_CHECK_EQUAL(cp.getOperatingCost(0, hour),
                           cluster->marginalCost * marginalCostModulation(hour));
     }
 }
@@ -253,13 +253,17 @@ BOOST_FIXTURE_TEST_CASE(
 
     cluster->modulation.resize(thermalModulationMax, HOURS_PER_YEAR);
     cluster->modulation.fill(1.);
+    cluster->modulation[thermalModulationCost][1] = .5;
+    cluster->modulation[thermalModulationMarketBid][1] = .8;
 
     cluster->ecoInput.loadFromFolder(*study, folder);
 
     cluster->tsNumbers.reset(1);
 
     auto& cp = cluster->getCostProvider();
-    BOOST_CHECK_CLOSE(cp.getMarginalCost(0, 0), 24.12, 0.001);
+    BOOST_CHECK_CLOSE(cp.getOperatingCost(0, 0), 24.12, 0.001);
+    BOOST_CHECK_CLOSE(cp.getOperatingCost(0, 1), .5 * 24.12, 0.001);
+    BOOST_CHECK_CLOSE(cp.getMarketBidCost(1, 0), .8 * 24.12, 0.001);
     BOOST_CHECK_CLOSE(cp.getMarketBidCost(2637, 0), 24.12, 0.001);
 }
 

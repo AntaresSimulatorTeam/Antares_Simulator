@@ -45,7 +45,7 @@ struct ProfitByPlantTraits
             clusterValues[cluster->enabledIndex].hour[hourInTheYear]
               = std::max((hourlyClusterProduction - cluster->PthetaInf[hourInTheYear]), 0.)
                 * (-areaMarginalCosts[hourInTheWeek]
-                   - cluster->getCostProvider().getMarginalCost(tsIndex, hourInTheYear));
+                   - cluster->getCostProvider().getOperatingCost(tsIndex, hourInTheYear));
         }
     }
 

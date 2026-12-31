@@ -416,6 +416,7 @@ struct PALIERS_THERMIQUES
     int NombreDePaliersThermiques;
 
     std::vector<int> minUpDownTime;
+    std::vector<int> unitCount;
 
     std::vector<double> TailleUnitaireDUnGroupeDuPalierThermique;
     std::vector<double> PminDuPalierThermiquePendantUneHeure;

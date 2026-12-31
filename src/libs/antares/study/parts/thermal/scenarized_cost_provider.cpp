@@ -97,15 +97,6 @@ double ScenarizedCostProvider::getOperatingCost(unsigned int serieIndex,
     return costsTimeSeries[tsIndex].productionCostTs[hourInTheYear];
 }
 
-double ScenarizedCostProvider::getMarginalCost(unsigned int serieIndex,
-                                               unsigned int hourInTheYear) const
-{
-    const double mod = cluster.modulation[thermalModulationMarketBid][hourInTheYear];
-    const unsigned int tsIndex = std::min(serieIndex,
-                                          static_cast<unsigned int>(costsTimeSeries.size()) - 1);
-    return costsTimeSeries[tsIndex].marginalCostTS[hourInTheYear] * mod;
-}
-
 double ScenarizedCostProvider::getMarketBidCost(unsigned int hourInTheYear, unsigned int year) const
 {
     const double mod = cluster.modulation[thermalModulationMarketBid][hourInTheYear];

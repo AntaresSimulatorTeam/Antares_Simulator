@@ -229,6 +229,28 @@ BOOST_AUTO_TEST_CASE(checkMinStablePower_tsGenThermal_false___no_exception_raise
     BOOST_CHECK_NO_THROW(checkMinStablePower(&study->parameters, study->areas));
 }
 
+BOOST_FIXTURE_TEST_CASE(availability_above_installed_capacity___warning_logged,
+                        Antares::UnitTests::CaptureAntaresLogs)
+{
+    auto study = std::make_shared<Study>();
+    auto area = addAreaToListOfAreas(study->areas, "area1");
+    ThermalCluster cluster(area);
+    cluster.setName("cluster1");
+    cluster.unitCount = 3;
+    cluster.nominalCapacity = 33.3;
+    cluster.nominalCapacityWithSpinning = 33.3;
+    cluster.series.timeSeries.reset(1, HOURS_PER_YEAR);
+
+    cluster.series.timeSeries[0][10] = 99.9;
+    cluster.checkAndCorrectAvailability();
+    BOOST_CHECK(getWarnings().empty());
+
+    cluster.series.timeSeries[0][10] = 100.;
+    cluster.checkAndCorrectAvailability();
+    BOOST_REQUIRE_EQUAL(getWarnings().size(), 1u);
+    BOOST_CHECK(getWarnings().begin()->find("exceeds unit count") != std::string::npos);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 BOOST_AUTO_TEST_SUITE(check_thermal_ramping_fast_mode)

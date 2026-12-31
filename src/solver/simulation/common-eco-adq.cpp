@@ -362,9 +362,11 @@ void BuildThermalPartOfWeeklyProblem(Data::Study& study,
 
                 Pt.CoutMarginalDeProductionDuPalierThermique[hourInWeek] = cluster
                                                                              ->getCostProvider()
-                                                                             .getMarginalCost(
-                                                                               hourInYear,
-                                                                               year);
+                                                                             .getOperatingCost(
+                                                                               cluster->series
+                                                                                 .getSeriesIndex(
+                                                                                   year),
+                                                                               hourInYear);
 
                 Pt.CoutHoraireDeProductionDuPalierThermiqueSansBruit[hourInWeek]
                   = cluster->getCostProvider().getMarketBidCost(hourInYear, year);
