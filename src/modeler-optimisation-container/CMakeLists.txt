@@ -3,11 +3,13 @@ set(PROJ modeler-optimisation-container)
 set(SRC-modeler-optimisation-container
         include/antares/
         include/antares/modeler-optimisation-container/EvaluationContext.h
+        include/antares/modeler-optimisation-container/GemsWeeklyData.h
         include/antares/modeler-optimisation-container/OptimEntityContainer.h
         include/antares/modeler-optimisation-container/scenarioGroupRepo.h
         scenarioGroupRepo.cpp
         scenarioGroupRepoExceptions.cpp
         EvaluationContext.cpp
+        GemsWeeklyData.cpp
         OptimEntityContainer.cpp
 
 )

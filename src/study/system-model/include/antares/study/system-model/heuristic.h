@@ -14,6 +14,8 @@
 #include <variant>
 #include <vector>
 
+#include "antares/study/system-model/ComponentValueBinding.h"
+
 namespace Antares::ModelerStudy::SystemModel
 {
 
@@ -49,33 +51,16 @@ enum class HeuristicElement
     MIN_DOWN_DURATION
 };
 
-enum class HeuristicInputSource
-{
-    PARAMETER,
-    VARIABLE_SOLUTION,
-    VARIABLE_LOWER_BOUND,
-    VARIABLE_UPPER_BOUND
-};
-
 enum class HeuristicOutputTarget
 {
     VARIABLE_LOWER_BOUND,
     VARIABLE_UPPER_BOUND
 };
 
-/// Time dependency expected by the heuristic for a given element
-enum class HeuristicElementTimeDependency
-{
-    CONSTANT,
-    TIME_DEPENDENT,
-    ANY
-};
-
 struct HeuristicInput
 {
     HeuristicElement element;
-    std::string id; ///< parameter or variable id in the model
-    HeuristicInputSource source = HeuristicInputSource::PARAMETER;
+    ComponentValueBinding binding;
 };
 
 struct HeuristicOutput
@@ -228,7 +213,7 @@ inline constexpr std::array<std::pair<HeuristicElement, std::string_view>, 10>
                                            : std::span<const HeuristicElement>(fast);
 }
 
-[[nodiscard]] inline HeuristicElementTimeDependency expectedTimeDependency(HeuristicElement element)
+[[nodiscard]] inline ExpectedTimeDependency expectedTimeDependency(HeuristicElement element)
 {
     using enum HeuristicElement;
     switch (element)
@@ -237,16 +222,16 @@ inline constexpr std::array<std::pair<HeuristicElement, std::string_view>, 10>
     case MIN_DOWN_DURATION:
     case MIN_POWER_PER_UNIT:
     case MAX_POWER_PER_UNIT:
-        return HeuristicElementTimeDependency::CONSTANT;
+        return ExpectedTimeDependency::CONSTANT;
     case NUM_UNITS_ON_OPT:
     case GENERATION_POWER:
     case MINIMUM_NUM_UNITS_ON:
     case MINIMUM_GENERATION_POWER:
-        return HeuristicElementTimeDependency::TIME_DEPENDENT;
+        return ExpectedTimeDependency::TIME_DEPENDENT;
     case NUM_UNITS_MAX:
     case CLUSTER_MAX_GENERATION:
     default:
-        return HeuristicElementTimeDependency::ANY;
+        return ExpectedTimeDependency::ANY;
     }
 }
 

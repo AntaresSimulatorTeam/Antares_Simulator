@@ -3,12 +3,9 @@
 
 #pragma once
 
-#include <map>
 #include <stdexcept>
-#include <string>
-#include <utility>
-#include <vector>
 
+#include <antares/modeler-optimisation-container/GemsWeeklyData.h>
 #include <antares/solver/optim-model-filler/VariableBoundOverrides.h>
 #include <antares/study/system-model/heuristic.h>
 
@@ -51,15 +48,6 @@ public:
 
 private:
     using Component = ModelerStudy::SystemModel::Component;
-    using HeuristicInput = ModelerStudy::SystemModel::HeuristicInput;
-    using CapturedValues = std::map<std::pair<std::string, std::string>, std::vector<double>>;
-
-    void captureInput(const LinearProblem::OptimEntityContainer& entities,
-                      const Component& component,
-                      const HeuristicInput& input);
-    const std::vector<double>& capturedInput(const Component&, const HeuristicInput&) const;
-    std::vector<double> inputValues(const Component&, const HeuristicInput&) const;
-    double scalarInputValue(const Component&, const HeuristicInput&) const;
     void runHeuristic(LinearProblem::VariableBoundOverrides&,
                       const Component&,
                       const ModelerStudy::SystemModel::FastHeuristic&) const;
@@ -68,16 +56,7 @@ private:
                       const ModelerStudy::SystemModel::AccurateHeuristic&) const;
 
     const Solver::ModelerData& modelerData_;
-    unsigned firstGlobalTimeStep_;
-    unsigned nbTimeSteps_;
-    unsigned year_;
-
-    struct
-    {
-        CapturedValues solutions;
-        CapturedValues lowerBounds;
-        CapturedValues upperBounds;
-    } values_;
+    LinearProblem::GemsWeeklyData data_;
 };
 
 } // namespace Antares::Optimization

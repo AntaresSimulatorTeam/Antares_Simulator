@@ -3,6 +3,8 @@
 
 #include "antares/modeler-optimisation-container/OptimEntityContainer.h"
 
+#include <stdexcept>
+
 #include "antares/optimisation/linear-problem-api/ILinearProblemData.h"
 
 using namespace Antares::ModelerStudy::SystemModel;
@@ -48,8 +50,12 @@ std::span<const std::unique_ptr<IMipVariable>> OptimEntityContainer::getComponen
   std::size_t nbTimeSteps) const
 {
     const auto& variables = linearProblem_.getVariables();
-    unsigned startColumn = getVariableStartColumn(component, index);
-    return {variables.data() + startColumn, nbTimeSteps};
+    const auto startColumn = getVariableStartColumn(component, index);
+    if (startColumn > variables.size() || nbTimeSteps > variables.size() - startColumn)
+    {
+        throw std::out_of_range("Component variable range is outside the solved problem");
+    }
+    return std::span(variables).subspan(startColumn, nbTimeSteps);
 }
 
 std::span<const std::unique_ptr<IMipConstraint>> OptimEntityContainer::componentConstraints(

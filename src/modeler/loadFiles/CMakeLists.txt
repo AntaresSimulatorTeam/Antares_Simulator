@@ -1,4 +1,6 @@
 set(SOURCES
+        ComponentValueBindingConverter.cpp
+        ComponentValueBindingConverter.h
         handleErrors.cpp
         loadAll.cpp
         readDataSeries.cpp

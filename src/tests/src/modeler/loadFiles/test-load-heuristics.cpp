@@ -164,17 +164,17 @@ BOOST_FIXTURE_TEST_CASE(both_heuristics_are_converted, HeuristicsFixture)
     const auto* fastPtr = thermalModel(loaded).heuristic(HeuristicType::FAST);
     BOOST_REQUIRE(fastPtr != nullptr);
     const auto& fast = std::get<FastHeuristic>(*fastPtr);
-    BOOST_CHECK_EQUAL(fast.generationPower.id, "generation");
-    BOOST_CHECK(fast.generationPower.source == HeuristicInputSource::VARIABLE_SOLUTION);
-    BOOST_CHECK_EQUAL(fast.minUpDuration.id, "d_min_up");
-    BOOST_CHECK(fast.minUpDuration.source == HeuristicInputSource::PARAMETER);
+    BOOST_CHECK_EQUAL(fast.generationPower.binding.id, "generation");
+    BOOST_CHECK(fast.generationPower.binding.source == ComponentValueSource::VARIABLE_SOLUTION);
+    BOOST_CHECK_EQUAL(fast.minUpDuration.binding.id, "d_min_up");
+    BOOST_CHECK(fast.minUpDuration.binding.source == ComponentValueSource::PARAMETER);
     BOOST_CHECK_EQUAL(fast.minimumGenerationPower.id, "generation");
     BOOST_CHECK(fast.minimumGenerationPower.target == HeuristicOutputTarget::VARIABLE_LOWER_BOUND);
 
     const auto* accuratePtr = thermalModel(loaded).heuristic(HeuristicType::ACCURATE);
     BOOST_REQUIRE(accuratePtr != nullptr);
     const auto& accurate = std::get<AccurateHeuristic>(*accuratePtr);
-    BOOST_CHECK(accurate.numUnitsMax.source == HeuristicInputSource::VARIABLE_UPPER_BOUND);
+    BOOST_CHECK(accurate.numUnitsMax.binding.source == ComponentValueSource::VARIABLE_UPPER_BOUND);
     BOOST_CHECK_EQUAL(accurate.minimumNumUnitsOn.id, "nb_units_on");
     BOOST_CHECK(accurate.minimumNumUnitsOn.target == HeuristicOutputTarget::VARIABLE_LOWER_BOUND);
 }
@@ -215,7 +215,7 @@ BOOST_FIXTURE_TEST_CASE(variable_bounds_can_be_inputs, HeuristicsFixture)
     const auto loaded = load(optimConfig(heuristic));
     const auto& accurate = std::get<AccurateHeuristic>(
       *thermalModel(loaded).heuristic(HeuristicType::ACCURATE));
-    BOOST_CHECK(accurate.numUnitsMax.source == HeuristicInputSource::VARIABLE_LOWER_BOUND);
+    BOOST_CHECK(accurate.numUnitsMax.binding.source == ComponentValueSource::VARIABLE_LOWER_BOUND);
 }
 
 BOOST_FIXTURE_TEST_CASE(models_without_heuristics_are_ignored, HeuristicsFixture)
@@ -256,7 +256,7 @@ BOOST_FIXTURE_TEST_CASE(unknown_input_type, HeuristicsFixture)
 {
     checkLoadingFails(*this,
                       replace(fastHeuristic, "type: variable-solution", "type: variable"),
-                      "unknown heuristic input type 'variable'");
+                      "unknown component value source 'variable'");
 }
 
 BOOST_FIXTURE_TEST_CASE(output_type_must_be_a_variable_bound, HeuristicsFixture)

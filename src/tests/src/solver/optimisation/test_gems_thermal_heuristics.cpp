@@ -112,13 +112,13 @@ std::string component(const std::string& id, const std::string& heuristicId)
 FastHeuristic fastHeuristic()
 {
     using enum HeuristicElement;
-    using enum HeuristicInputSource;
-    return {.generationPower = {GENERATION_POWER, "generation", VARIABLE_SOLUTION},
-            .clusterMaxGeneration = {CLUSTER_MAX_GENERATION, "p_max_cluster", PARAMETER},
-            .minPowerPerUnit = {MIN_POWER_PER_UNIT, "p_min_unit", PARAMETER},
-            .maxPowerPerUnit = {MAX_POWER_PER_UNIT, "p_max_unit", PARAMETER},
-            .minUpDuration = {MIN_UP_DURATION, "invested", VARIABLE_UPPER_BOUND},
-            .minDownDuration = {MIN_DOWN_DURATION, "d_min_down", PARAMETER},
+    using enum ComponentValueSource;
+    return {.generationPower = {GENERATION_POWER, {"generation", VARIABLE_SOLUTION}},
+            .clusterMaxGeneration = {CLUSTER_MAX_GENERATION, {"p_max_cluster", PARAMETER}},
+            .minPowerPerUnit = {MIN_POWER_PER_UNIT, {"p_min_unit", PARAMETER}},
+            .maxPowerPerUnit = {MAX_POWER_PER_UNIT, {"p_max_unit", PARAMETER}},
+            .minUpDuration = {MIN_UP_DURATION, {"invested", VARIABLE_UPPER_BOUND}},
+            .minDownDuration = {MIN_DOWN_DURATION, {"d_min_down", PARAMETER}},
             .minimumGenerationPower = {MINIMUM_GENERATION_POWER,
                                        "generation",
                                        HeuristicOutputTarget::VARIABLE_LOWER_BOUND}};
@@ -127,11 +127,11 @@ FastHeuristic fastHeuristic()
 AccurateHeuristic accurateHeuristic()
 {
     using enum HeuristicElement;
-    using enum HeuristicInputSource;
-    return {.numUnitsOnOpt = {NUM_UNITS_ON_OPT, "nb_units_on", VARIABLE_SOLUTION},
-            .numUnitsMax = {NUM_UNITS_MAX, "nb_units_on", VARIABLE_UPPER_BOUND},
-            .minUpDuration = {MIN_UP_DURATION, "invested", VARIABLE_SOLUTION},
-            .minDownDuration = {MIN_DOWN_DURATION, "d_min_down_scenario", PARAMETER},
+    using enum ComponentValueSource;
+    return {.numUnitsOnOpt = {NUM_UNITS_ON_OPT, {"nb_units_on", VARIABLE_SOLUTION}},
+            .numUnitsMax = {NUM_UNITS_MAX, {"nb_units_on", VARIABLE_UPPER_BOUND}},
+            .minUpDuration = {MIN_UP_DURATION, {"invested", VARIABLE_SOLUTION}},
+            .minDownDuration = {MIN_DOWN_DURATION, {"d_min_down_scenario", PARAMETER}},
             .minimumNumUnitsOn = {MINIMUM_NUM_UNITS_ON,
                                   "nb_units_on",
                                   HeuristicOutputTarget::VARIABLE_LOWER_BOUND}};
@@ -293,7 +293,7 @@ BOOST_AUTO_TEST_CASE(partial_week_is_rejected)
 {
     BOOST_CHECK_EXCEPTION(GemsHeuristicSession(modelerData, optimEntityContainer, ctx, 8),
                           Optimization::GemsHeuristicError,
-                          containsMessage("does not cover the full GEMS heuristic week"));
+                          containsMessage("does not cover the full GEMS week"));
 }
 
 BOOST_AUTO_TEST_CASE(overrides_apply_to_time_dependent_model_bounds)
@@ -323,9 +323,7 @@ BOOST_AUTO_TEST_CASE(overrides_apply_to_time_dependent_model_bounds)
 BOOST_AUTO_TEST_CASE(fast_does_nothing_without_minimum_power)
 {
     auto heuristic = fastHeuristic();
-    heuristic.minPowerPerUnit = {HeuristicElement::MIN_POWER_PER_UNIT,
-                                 "invested",
-                                 HeuristicInputSource::VARIABLE_LOWER_BOUND}; // = 0
+    heuristic.minPowerPerUnit.binding = {"invested", ComponentValueSource::VARIABLE_LOWER_BOUND};
     setHeuristics({heuristic, accurateHeuristic()});
 
     solveFirstOptimisation();
@@ -337,12 +335,11 @@ BOOST_AUTO_TEST_CASE(fast_does_nothing_without_minimum_power)
 BOOST_AUTO_TEST_CASE(fast_rejects_invalid_availability)
 {
     solveFirstOptimisation();
-    const auto session = capture();
     for (const double invalid:
          {-1., std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()})
     {
         setAvailability({150., invalid, 0., 0.});
-        BOOST_CHECK_EXCEPTION(session.computeOverrides(),
+        BOOST_CHECK_EXCEPTION(capture().computeOverrides(),
                               Optimization::GemsHeuristicError,
                               containsMessage("Component 'G': invalid fast heuristic generation "
                                               "bounds at time step 1 (cluster_max_generation:"));
@@ -352,20 +349,15 @@ BOOST_AUTO_TEST_CASE(fast_rejects_invalid_availability)
 BOOST_AUTO_TEST_CASE(accurate_rejects_invalid_maximum_number_of_units)
 {
     auto heuristic = accurateHeuristic();
-    heuristic.numUnitsMax = {HeuristicElement::NUM_UNITS_MAX,
-                             "p_max_cluster",
-                             HeuristicInputSource::PARAMETER};
+    heuristic.numUnitsMax.binding = {"p_max_cluster", ComponentValueSource::PARAMETER};
     auto fast = fastHeuristic();
-    fast.minPowerPerUnit = {HeuristicElement::MIN_POWER_PER_UNIT,
-                            "invested",
-                            HeuristicInputSource::VARIABLE_LOWER_BOUND};
+    fast.minPowerPerUnit.binding = {"invested", ComponentValueSource::VARIABLE_LOWER_BOUND};
     setHeuristics({fast, heuristic});
     solveFirstOptimisation();
-    const auto session = capture();
     for (const double invalid: {-0.25, std::numeric_limits<double>::infinity()})
     {
         setAvailability({150., invalid, 0., 0.});
-        BOOST_CHECK_EXCEPTION(session.computeOverrides(),
+        BOOST_CHECK_EXCEPTION(capture().computeOverrides(),
                               Optimization::GemsHeuristicError,
                               containsMessage(
                                 "'num_units_max' cannot be converted to a number of units"));
@@ -387,8 +379,7 @@ BOOST_AUTO_TEST_CASE(a_zero_horizon_is_rejected)
 {
     BOOST_CHECK_EXCEPTION(GemsHeuristicSession(modelerData, optimEntityContainer, ctx, 0),
                           Optimization::GemsHeuristicError,
-                          containsMessage(
-                            "Invalid number of time steps for the GEMS heuristics: 0"));
+                          containsMessage("Invalid number of time steps for weekly GEMS data: 0"));
     // The last time step of the week would overflow
     const auto last = std::numeric_limits<unsigned>::max();
     const Api::FillContext overflow{0, 1, last, last, 0};
@@ -423,7 +414,7 @@ BOOST_AUTO_TEST_CASE(nothing_is_done_without_system)
 BOOST_AUTO_TEST_CASE(unknown_input_variable)
 {
     auto heuristic = fastHeuristic();
-    heuristic.generationPower.id = "unknown";
+    heuristic.generationPower.binding.id = "unknown";
     setHeuristics({heuristic, accurateHeuristic()});
 
     solveFirstOptimisation();
@@ -488,11 +479,11 @@ std::string constantParameter(const std::string& id, double value)
 AccurateHeuristic coupledAccurateHeuristic(HeuristicOutputTarget target)
 {
     using enum HeuristicElement;
-    using enum HeuristicInputSource;
-    return {.numUnitsOnOpt = {NUM_UNITS_ON_OPT, "nb_units_on", VARIABLE_SOLUTION},
-            .numUnitsMax = {NUM_UNITS_MAX, "nb_units_on", VARIABLE_UPPER_BOUND},
-            .minUpDuration = {MIN_UP_DURATION, "d_min", PARAMETER},
-            .minDownDuration = {MIN_DOWN_DURATION, "d_min", PARAMETER},
+    using enum ComponentValueSource;
+    return {.numUnitsOnOpt = {NUM_UNITS_ON_OPT, {"nb_units_on", VARIABLE_SOLUTION}},
+            .numUnitsMax = {NUM_UNITS_MAX, {"nb_units_on", VARIABLE_UPPER_BOUND}},
+            .minUpDuration = {MIN_UP_DURATION, {"d_min", PARAMETER}},
+            .minDownDuration = {MIN_DOWN_DURATION, {"d_min", PARAMETER}},
             .minimumNumUnitsOn = {MINIMUM_NUM_UNITS_ON, "nb_units_on", target}};
 }
 

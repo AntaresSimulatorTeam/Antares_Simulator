@@ -7,8 +7,6 @@
 #include <string>
 #include <yaml-cpp/yaml.h>
 
-#include <boost/algorithm/string.hpp>
-
 #include <antares/io/file.h>
 #include <antares/io/inputs/model-converter/modelConverter.h>
 #include <antares/io/inputs/yml-model/parser.h>
@@ -18,6 +16,8 @@
 #include "antares/io/inputs/yml-optim-config/OptimConfig.h"
 #include "antares/solver/modeler/loadFiles/loadFiles.h"
 #include "antares/solver/modeler/loadFiles/readOptimConfig.h"
+
+#include "ComponentValueBindingConverter.h"
 
 using namespace Antares::ModelerStudy;
 using namespace Antares::IO::Inputs;
@@ -257,28 +257,6 @@ SystemModel::HeuristicElement convertHeuristicElement(const std::string& name,
     throw Error::InvalidArgumentError(errorPrefix + "unknown heuristic element '" + name + "'");
 }
 
-SystemModel::HeuristicInputSource convertHeuristicInputSource(const std::string& type,
-                                                              const std::string& errorPrefix)
-{
-    if (type == "parameter")
-    {
-        return SystemModel::HeuristicInputSource::PARAMETER;
-    }
-    if (type == "variable-solution")
-    {
-        return SystemModel::HeuristicInputSource::VARIABLE_SOLUTION;
-    }
-    if (type == "variable-lower-bound")
-    {
-        return SystemModel::HeuristicInputSource::VARIABLE_LOWER_BOUND;
-    }
-    if (type == "variable-upper-bound")
-    {
-        return SystemModel::HeuristicInputSource::VARIABLE_UPPER_BOUND;
-    }
-    throw Error::InvalidArgumentError(errorPrefix + "unknown heuristic input type '" + type + "'");
-}
-
 SystemModel::HeuristicOutputTarget convertHeuristicOutputTarget(const std::string& type,
                                                                 const std::string& errorPrefix)
 {
@@ -291,86 +269,6 @@ SystemModel::HeuristicOutputTarget convertHeuristicOutputTarget(const std::strin
         return SystemModel::HeuristicOutputTarget::VARIABLE_UPPER_BOUND;
     }
     throw Error::InvalidArgumentError(errorPrefix + "unknown heuristic output type '" + type + "'");
-}
-
-/// Checks that the model element bound to a heuristic element exists and has the expected time
-/// dependency
-void checkHeuristicElementBinding(const YmlModel::Model& model,
-                                  const std::string& errorPrefix,
-                                  SystemModel::HeuristicElement element,
-                                  const std::string& id,
-                                  bool isParameter)
-{
-    const auto prefix = errorPrefix + "'" + std::string(SystemModel::toString(element)) + "': ";
-    bool timeDependent = false;
-    if (isParameter)
-    {
-        const auto it = std::ranges::find(model.parameters, id, &YmlModel::Parameter::id);
-        if (it == model.parameters.end())
-        {
-            throw Error::InvalidArgumentError(prefix + "no parameter '" + id + "' in the model");
-        }
-        timeDependent = it->time_dependent;
-    }
-    else
-    {
-        const auto it = std::ranges::find(model.variables, id, &YmlModel::Variable::id);
-        if (it == model.variables.end())
-        {
-            throw Error::InvalidArgumentError(prefix + "no variable '" + id + "' in the model");
-        }
-        // The heuristics read and bound variables of the subproblems
-        if (!boost::iequals(it->location, "subproblems")
-            && !boost::iequals(it->location, "master-and-subproblems"))
-        {
-            throw Error::InvalidArgumentError(prefix + "'" + id
-                                              + "' must be located in the subproblems");
-        }
-        timeDependent = it->time_dependent;
-    }
-
-    switch (SystemModel::expectedTimeDependency(element))
-    {
-    case SystemModel::HeuristicElementTimeDependency::CONSTANT:
-        // Model parameters are time-dependent by default: the value given by each component is
-        // checked when the system is loaded (see checkIntegerStrategies)
-        if (timeDependent && !isParameter)
-        {
-            throw Error::InvalidArgumentError(prefix + "'" + id + "' must not be time-dependent");
-        }
-        break;
-    case SystemModel::HeuristicElementTimeDependency::TIME_DEPENDENT:
-        if (!timeDependent)
-        {
-            throw Error::InvalidArgumentError(prefix + "'" + id + "' must be time-dependent");
-        }
-        break;
-    case SystemModel::HeuristicElementTimeDependency::ANY:
-    default:
-        break;
-    }
-}
-
-/// Checks that a variable bound used as heuristic input is defined or has a finite default.
-void checkInputBoundIsDefined(const YmlModel::Model& model,
-                              const std::string& errorPrefix,
-                              SystemModel::HeuristicElement element,
-                              const std::string& id,
-                              SystemModel::HeuristicInputSource source)
-{
-    const bool isLower = source == SystemModel::HeuristicInputSource::VARIABLE_LOWER_BOUND;
-    if (!isLower && source != SystemModel::HeuristicInputSource::VARIABLE_UPPER_BOUND)
-    {
-        return;
-    }
-    const auto it = std::ranges::find(model.variables, id, &YmlModel::Variable::id);
-    const auto& bound = isLower ? it->lower_bound : it->upper_bound;
-    if (bound.input_expr.empty() && it->variable_type != YmlModel::ValueType::BOOL)
-    {
-        throw Error::InvalidArgumentError(
-          errorPrefix + "'" + std::string(SystemModel::toString(element)) + "': '" + id
-          + "' has no " + (isLower ? "lower" : "upper") + " bound");
-    }
 }
 
 SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristic& ymlHeuristic,
@@ -399,17 +297,12 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
                                               + std::string(SystemModel::toString(element))
                                               + "' is defined several times");
         }
-        const auto source = convertHeuristicInputSource(ymlInput.type, errorPrefix);
-        checkHeuristicElementBinding(model,
-                                     errorPrefix,
-                                     element,
-                                     ymlInput.id,
-                                     source == SystemModel::HeuristicInputSource::PARAMETER);
-        checkInputBoundIsDefined(model, errorPrefix, element, ymlInput.id, source);
-        inputs.try_emplace(element,
-                           SystemModel::HeuristicInput{.element = element,
-                                                       .id = ymlInput.id,
-                                                       .source = source});
+        const auto prefix = errorPrefix + "'" + std::string(SystemModel::toString(element)) + "': ";
+        SystemModel::ComponentValueBinding binding{ymlInput.id,
+                                                   convertComponentValueSource(ymlInput.type,
+                                                                               prefix)};
+        checkComponentValueBinding(model, binding, expectedTimeDependency(element), prefix);
+        inputs.try_emplace(element, SystemModel::HeuristicInput{element, std::move(binding)});
     }
 
     std::map<SystemModel::HeuristicElement, SystemModel::HeuristicOutput> outputs;
@@ -429,7 +322,13 @@ SystemModel::HeuristicDefinition convertHeuristic(const YmlOptimConfig::Heuristi
                                               + std::string(SystemModel::toString(element))
                                               + "' is defined several times");
         }
-        checkHeuristicElementBinding(model, errorPrefix, element, ymlOutput.id, false);
+        // An output variable only needs to exist; the bound being tightened may be implicit.
+        checkComponentValueBinding(model,
+                                   {ymlOutput.id,
+                                    SystemModel::ComponentValueSource::VARIABLE_SOLUTION},
+                                   expectedTimeDependency(element),
+                                   errorPrefix + "'" + std::string(SystemModel::toString(element))
+                                     + "': ");
         outputs.try_emplace(element,
                             SystemModel::HeuristicOutput{
                               .element = element,
