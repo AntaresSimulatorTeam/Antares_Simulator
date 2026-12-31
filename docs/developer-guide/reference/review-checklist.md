@@ -121,6 +121,29 @@ retention flag (~85 lines) because they duplicated `PROBLEME_HEBDO::ortoolsProbl
   non-regression study in `Antares_Simulator_Tests_NR`.
 - Code used only by tests: consider removing it.
 
+## Solver validation
+
+- Exercise the caller that selects the data. Use distinct values for hours, series and years
+  so swapped indices change the result. Check that the fixture does not already contain the
+  expected output before the code under test runs.
+- Cover relevant boundaries, including the first and last steps of an optimisation period.
+  For floating-point thresholds, test a value at the limit affected by rounding and a genuine
+  violation. Justify tolerances using the units and precision of the output.
+- Compare affected outputs on a representative study against the legacy result or an
+  independently calculated expectation. Check relevant modes (e.g. fast and accurate) and
+  confirm that outputs outside the intended change remain stable.
+- Run relevant Cucumber scenarios and JSON study tests. For the latter, check that
+  `executables.ini` points to the current build and run `python -m pytest -m json` from
+  `src/tests/run-study-tests` with the relevant batch available. Verify that the intended
+  studies ran. See `.github/workflows/ubuntu.yml` for batch names such as `valid-simu-tables`.
+- For a mismatch, identify the study, entity, output and time step. Explain the difference
+  from the inputs and formula before changing any expectation. Never regenerate references
+  or relax tolerances solely to make CI pass.
+- [Non-regression studies](../4-Tests-dev.md) use inputs from `Antares_Simulator_Tests_NR`
+  and reference results distributed by SimTest. Check the version in `simtest.json`
+  and the batch runner in `.github/workflows/run-tests/action.yml`. If a corrected reference
+  needs a separate release, document the dependency in the PR.
+
 ## Docs, CI and repo hygiene
 
 - User-facing change ⇒ `docs/user-guide` (+ migration guide/script for format changes) (#3843).
