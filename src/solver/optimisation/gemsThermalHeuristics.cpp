@@ -127,31 +127,16 @@ void GemsHeuristicSession::runHeuristic(LinearProblem::VariableBoundOverrides& o
                                                       component,
                                                       HeuristicElement::MIN_DOWN_DURATION));
 
-    const int nbTimeSteps = static_cast<int>(timeSteps);
     std::vector<int> guide(timeSteps);
-    try
+    for (std::size_t t = 0; t < guide.size(); ++t)
     {
-        OPT_CalculerLaCourbeGuideDuNombreDeGroupes(
-          nbTimeSteps,
-          [&production](int t)
-          {
-              const auto power = production[t];
-              if (power <= -ZERO_PMIN)
-              {
-                  throw std::invalid_argument("negative generation at time step "
-                                              + std::to_string(t));
-              }
-              return power;
-          },
-          maxPowerPerUnit,
-          guide);
-    }
-    catch (const std::invalid_argument& error)
-    {
-        throw GemsHeuristicError(
-          fmt::format("Component '{}': heuristic input 'generation_power': {}",
-                      component.Id(),
-                      error.what()));
+        const double power = production[t];
+        if (std::fabs(power) < ZERO_PMIN)
+        {
+            continue;
+        }
+        const double units = maxPowerPerUnit > ZERO_PMIN ? power / maxPowerPerUnit : power;
+        guide[t] = checkedCeilToInt(units, component, HeuristicElement::GENERATION_POWER);
     }
     const auto numberOfUnits = computeFullBlockSchedule(guide, minUpDownDuration);
 
@@ -212,8 +197,9 @@ void GemsHeuristicSession::runHeuristic(LinearProblem::VariableBoundOverrides& o
         const int available = checkedCeilToInt(numUnitsMax[t],
                                                component,
                                                HeuristicElement::NUM_UNITS_MAX);
-        const auto upper = std::min(static_cast<double>(available), std::floor(hardUpper[t]));
-        if (std::isnan(hardUpper[t]) || upper < minNumUnits[t])
+        const auto upper = std::min(static_cast<double>(available),
+                                    Antares::Utils::floor(hardUpper[t]));
+        if (std::isnan(hardUpper[t]) || hardUpper[t] < 0. || upper < minNumUnits[t])
         {
             throw GemsHeuristicError(
               fmt::format("Component '{}': heuristic minimum {} for '{}' exceeds the available "
@@ -238,7 +224,16 @@ void GemsHeuristicSession::runHeuristic(LinearProblem::VariableBoundOverrides& o
           fmt::format("Component '{}': no valid accurate heuristic schedule", component.Id()));
     }
 
-    setOutput(overrides, component, output, {minNumUnits.begin(), minNumUnits.end()}, timeSteps);
+    std::vector<double> commitment(minNumUnits.begin(), minNumUnits.end());
+    if (output.target == HeuristicOutputTarget::VARIABLE_LOWER_BOUND)
+    {
+        for (std::size_t t = 0; t < commitment.size(); ++t)
+        {
+            // A cap rounded up for the auxiliary problem still applies as authored in pass two.
+            commitment[t] = std::min(commitment[t], hardUpper[t]);
+        }
+    }
+    setOutput(overrides, component, output, std::move(commitment), timeSteps);
 }
 
 GemsHeuristicSession::GemsHeuristicSession(const Solver::ModelerData& modelerData,

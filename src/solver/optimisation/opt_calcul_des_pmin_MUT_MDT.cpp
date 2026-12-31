@@ -27,7 +27,18 @@ std::vector<int> Antares::Optimization::computeFullBlockSchedule(std::span<const
     // Unlike the legacy partition, include the remainder in the last block. Try all cyclic
     // placements of that block (only duration phases when evenly divisible).
     const auto phases = blocks == 1 ? 1 : (remainder == 0 ? duration : horizon);
-    std::vector<int> best(horizon), candidate(horizon);
+    const auto blockLength = [=](std::size_t block)
+    { return duration + (block + 1 == blocks ? remainder : 0); };
+    const auto blockMax = [=](std::size_t offset, std::size_t length)
+    {
+        int units = 0;
+        for (std::size_t t = offset; t < offset + length; ++t)
+        {
+            units = std::max(units, guide[t % horizon]);
+        }
+        return units;
+    };
+    std::size_t bestStart = 0;
     auto bestScore = std::numeric_limits<double>::infinity();
     for (std::size_t start = 0; start < phases; ++start)
     {
@@ -35,24 +46,27 @@ std::vector<int> Antares::Optimization::computeFullBlockSchedule(std::span<const
         auto offset = start;
         for (std::size_t block = 0; block < blocks; ++block)
         {
-            const auto length = duration + (block + 1 == blocks ? remainder : 0);
-            int units = 0;
-            for (std::size_t t = offset; t < offset + length; ++t)
-            {
-                units = std::max(units, guide[t % horizon]);
-            }
-            for (std::size_t t = offset; t < offset + length; ++t)
-            {
-                candidate[t % horizon] = units;
-            }
-            score += static_cast<double>(units) * length;
+            const auto length = blockLength(block);
+            score += static_cast<double>(blockMax(offset, length)) * length;
             offset += length;
         }
         if (score < bestScore)
         {
             bestScore = score;
-            best.swap(candidate);
+            bestStart = start;
         }
+    }
+    std::vector<int> best(horizon);
+    auto offset = bestStart;
+    for (std::size_t block = 0; block < blocks; ++block)
+    {
+        const auto length = blockLength(block);
+        const auto units = blockMax(offset, length);
+        for (std::size_t t = offset; t < offset + length; ++t)
+        {
+            best[t % horizon] = units;
+        }
+        offset += length;
     }
     return best;
 }

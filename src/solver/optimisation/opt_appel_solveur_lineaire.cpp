@@ -43,6 +43,9 @@ bool OPT_AppelDuSimplexe(const Antares::Optimization::LinearOptimOptions& option
                                      simulationTable,
                                      inactiveComponents);
     auto result = orchestrator.solve(boundOverrides);
+    const int opt = optimizationNumber - 1;
+    assert(opt >= 0 && opt < 2);
+    problemeHebdo.timeMeasure[opt] = result.timeMeasure;
 
     if (result.success)
     {

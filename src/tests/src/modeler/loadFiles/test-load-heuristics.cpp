@@ -565,4 +565,24 @@ BOOST_FIXTURE_TEST_CASE(constant_input_given_a_time_series, IntegerStrategiesFix
                                           "'min_down_duration' and must not be time-dependent"));
 }
 
+BOOST_FIXTURE_TEST_CASE(time_dependent_input_given_a_scalar, IntegerStrategiesFixture)
+{
+    const auto fast = replace(fastHeuristic,
+                              "id: generation\n            type: variable-solution",
+                              "id: p_max_cluster");
+    const auto accurate = replace(accurateHeuristic,
+                                  "id: nb_units_on\n            type: variable-solution",
+                                  "id: nb_units_max");
+    BOOST_CHECK_EXCEPTION(checkIntegerStrategies(
+                            modelerData(heuristic(HeuristicType::FAST), optimConfig(fast))),
+                          std::exception,
+                          containsMessage("parameter 'p_max_cluster' is used as heuristic input "
+                                          "'generation_power' and must be time-dependent"));
+    BOOST_CHECK_EXCEPTION(checkIntegerStrategies(
+                            modelerData(heuristic(HeuristicType::ACCURATE), optimConfig(accurate))),
+                          std::exception,
+                          containsMessage("parameter 'nb_units_max' is used as heuristic input "
+                                          "'num_units_on_opt' and must be time-dependent"));
+}
+
 BOOST_AUTO_TEST_SUITE_END()

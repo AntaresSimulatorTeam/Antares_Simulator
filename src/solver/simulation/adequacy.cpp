@@ -169,6 +169,17 @@ bool Adequacy::year(Variable::State& state,
 
     for (uint w = 0; w != pNbWeeks; ++w)
     {
+        currentProblem.timeMeasure = {};
+        const auto finishWeek = [&]
+        {
+            if (legacyWriter)
+            {
+                legacyWriter->flush(*simulationTables);
+            }
+            hourInTheYear += nbHoursInAWeek;
+            optWriter.addTime(w, currentProblem.timeMeasure);
+            addTimeMeasure(durationCollector, currentProblem.timeMeasure);
+        };
         state.hourInTheYear = hourInTheYear;
         currentProblem.weekInTheYear = state.weekInTheYear = w;
         currentProblem.HeureDansLAnnee = hourInTheYear;
@@ -280,15 +291,11 @@ bool Adequacy::year(Variable::State& state,
 
                 // The first pass may already have filled the result buffers. Leave this week's
                 // final outputs at zero and keep the last successful reservoir level.
-                if (legacyWriter)
-                {
-                    legacyWriter->flush(*simulationTables);
-                }
-                hourInTheYear += nbHoursInAWeek;
                 if (variables)
                 {
                     state.hourInTheSimulation += nbHoursInAWeek;
                 }
+                finishWeek();
                 continue;
             }
         }
@@ -398,14 +405,7 @@ bool Adequacy::year(Variable::State& state,
             variables->weekEnd(state);
         }
 
-        if (legacyWriter)
-        {
-            legacyWriter->flush(*simulationTables);
-        }
-
-        hourInTheYear += nbHoursInAWeek;
-        optWriter.addTime(w, currentProblem.timeMeasure);
-        addTimeMeasure(durationCollector, currentProblem.timeMeasure);
+        finishWeek();
     }
 
     if (legacyWriter)

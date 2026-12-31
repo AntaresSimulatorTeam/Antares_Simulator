@@ -3,6 +3,8 @@
 
 #define WIN32_LEAN_AND_MEAN
 
+#include <cmath>
+#include <fmt/format.h>
 #include <limits>
 #include <memory>
 #include <string>
@@ -272,6 +274,16 @@ BOOST_AUTO_TEST_CASE(fast_uses_full_length_cyclic_blocks_for_gems)
     BOOST_CHECK_EQUAL(std::ranges::count(bounds->lower, 50.), 3);
 }
 
+BOOST_AUTO_TEST_CASE(fast_does_not_add_a_unit_for_numerical_noise)
+{
+    setAvailability({200.00000001, 200., 0., 0.});
+    solveFirstOptimisation();
+    const auto overrides = capture().computeOverrides();
+    const auto* bounds = overrides.find("G", "generation");
+    BOOST_REQUIRE(bounds);
+    checkEqual(bounds->lower, {100., 100., 0., 0.});
+}
+
 BOOST_AUTO_TEST_CASE(separate_weeks_capture_independent_values_and_offsets)
 {
     solveFirstOptimisation();
@@ -370,8 +382,8 @@ BOOST_AUTO_TEST_CASE(fast_rejects_a_number_of_units_above_int_max)
     solveFirstOptimisation();
     BOOST_CHECK_EXCEPTION(capture().computeOverrides(),
                           Optimization::GemsHeuristicError,
-                          containsMessage("heuristic input 'generation_power': Fast thermal "
-                                          "heuristic: guide unit count out of range"));
+                          containsMessage("'generation_power' cannot be converted to a number of "
+                                          "units"));
 }
 
 BOOST_AUTO_TEST_CASE(a_zero_horizon_is_rejected)
@@ -472,7 +484,7 @@ std::string constantParameter(const std::string& id, double value)
     return "\n        - id: " + id
            + "\n          time-dependent: false\n          scenario-dependent: false\n"
              "          value: "
-           + std::to_string(value);
+           + fmt::format("{}", value);
 }
 
 AccurateHeuristic coupledAccurateHeuristic(HeuristicOutputTarget target)
@@ -594,6 +606,19 @@ BOOST_AUTO_TEST_CASE(rounded_guide_cannot_exceed_a_fractional_hard_cap)
     BOOST_CHECK_EXCEPTION(fixture.solveBothOptimisations(),
                           Optimization::GemsHeuristicError,
                           containsMessage("exceeds the available whole units"));
+}
+
+BOOST_AUTO_TEST_CASE(accurate_respects_hard_caps_just_below_and_above_an_integer)
+{
+    for (const double cap: {std::nextafter(2., 1.), std::nextafter(2., 3.)})
+    {
+        CoupledBoundsFixture fixture(160., cap);
+        BOOST_CHECK(fixture.solveBothOptimisations() == Api::MipStatus::OPTIMAL);
+        const auto* bounds = fixture.overrides.find("C", "nb_units_on");
+        BOOST_REQUIRE(bounds);
+        checkEqual(bounds->lower, std::vector<double>(4, std::min(2., cap)));
+        BOOST_CHECK_EQUAL(fixture.secondPassCommitmentUpperBound, cap);
+    }
 }
 
 BOOST_AUTO_TEST_CASE(accurate_can_cap_second_pass_commitment)

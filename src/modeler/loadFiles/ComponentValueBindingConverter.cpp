@@ -100,15 +100,23 @@ void checkComponentParameterBinding(const Component& component,
                                     ExpectedTimeDependency expected,
                                     std::string_view role)
 {
-    if (binding.source == ComponentValueSource::PARAMETER
-        && expected == ExpectedTimeDependency::CONSTANT
-        && LinearProblem::isTimeDependent(component.getParameterValues().at(binding.id).type))
+    if (binding.source != ComponentValueSource::PARAMETER
+        || expected == ExpectedTimeDependency::ANY)
+    {
+        return;
+    }
+
+    const bool timeDependent = LinearProblem::isTimeDependent(
+      component.getParameterValues().at(binding.id).type);
+    const bool expectsTimeSeries = expected == ExpectedTimeDependency::TIME_DEPENDENT;
+    if (timeDependent != expectsTimeSeries)
     {
         throw ErrorLoadingYaml(fmt::format("Component '{}': parameter '{}' is used as {} and must "
-                                           "not be time-dependent",
+                                           "{}be time-dependent",
                                            component.Id(),
                                            binding.id,
-                                           role));
+                                           role,
+                                           expectsTimeSeries ? "" : "not "));
     }
 }
 } // namespace Antares::Solver::LoadFiles

@@ -150,6 +150,7 @@ Feature: hybrid studies - integer strategy of GEMS thermal components
     Then the simulation succeeds
     And the message "modified linear problem could not be solved" is reported in the logs
     And the hourly reservoir level is 50%, 0%, and 50% in weeks one, two, and three
+    And optimization timings include all three weeks
 
   @short
   Scenario: legacy_only_adequacy_keeps_the_zero_residual_shortcut

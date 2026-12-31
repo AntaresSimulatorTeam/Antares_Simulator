@@ -109,6 +109,13 @@ def check_reservoir_after_failed_week(context):
         assert (weekly_levels == expected).all(), f"Week {week + 1}: {weekly_levels.unique()}"
 
 
+@then('optimization timings include all three weeks')
+def check_optimization_timings(context):
+    path = context.soh.output_dir() / "optimization" / "week-by-week" / "year_0.txt"
+    rows = [line.split() for line in path.read_text(encoding="utf-8").splitlines()[1:]]
+    assert [int(row[0]) for row in rows] == [0, 1, 2]
+
+
 @given('the study has no GEMS system')
 def remove_gems_system(context):
     system_file = _system_file(context)
