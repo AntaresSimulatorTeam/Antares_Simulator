@@ -58,11 +58,15 @@ Design points:
 | Area marginal price | `price` | area `values-hourly` `MRG. PRICE` | ✅ equivalence-checked — dual-derived, see gaps |
 | Actual load | `actual_load` | area `values-hourly` `LOAD` | ✅ equivalence-checked |
 | Thermal generation | `generation_power` | area `details-hourly` `<cluster>` / `MWh` | ✅ equivalence-checked (optim-nb-2) |
-| Units on (ceil) | `actual_num_units_on` | area `details-hourly` `<cluster>` / `NODU` | ✅ equivalence-checked — skipped when `[other preferences] unit-commitment-mode` is `fast` (`Mapping.requires_accurate_uc`); the ST value is `ceil(x(NumberOfDispatchableUnits))` while mc-ind's NODU is the fast-UC heuristic's own unit count, two independently-computed integers that can differ by 1 on borderline hours |
+| Thermal minimum generation | `min_gen_power` | area `details-hourly` / `MIN GEN - MWh` | ✅ All matched clusters, within 0.5 MWh |
+| Thermal profit | `profit` | area `details-hourly` / `Profit - Euro` | ✅ All matched clusters, within €0.50 |
+| Units on | `actual_num_units_on` | area `details-hourly` / `NODU` | ✅ Accurate UC only. Fast UC reconstructs units weekly while legacy smooths them over the year. |
+| Thermal fixed and start-up costs | `non_prop_cost` | area `details-hourly` / `NP Cost - Euro` | ✅ Explicit comparison in study 008 where weekly cyclic and year-continuous start-ups agree. |
 | STS injection / withdrawal / level | `injection_power` / `withdrawal_power` / `level` | area `details-STstorage-hourly` | ✅ equivalence-checked, including studies where the cluster's id and display name differ |
 | Link flow / abs / minus / loop | `flow` / `abs_flow` / `minus_flow` / `actual_loop_flow` | link `values-hourly` `FLOW LIN.` / `LOOP FLOW` | ✅ equivalence-checked |
 | Raw `num_units_on` (LP value) | `num_units_on` | — | ⛔ not equivalence-checked — limitation: fractional LP value, no integer mc-ind column to compare to (`actual_num_units_on` is the checked, rounded counterpart) |
-| Derived costs (`prop_cost`, `non_prop_cost`, `imbalance_cost`, …) | — | — | ⛔ not equivalence-checked — limitation: no mc-ind column at all (mc-ind never printed these); values also carry anti-degeneracy noise. Tested instead as hand-derived worked examples in `legacy_simulation_table.feature` |
+| Thermal production cost and downward margin | `prop_cost`, `down_margin` | — | Worked examples in study 005 vary hourly production cost independently of the bid and distinguish the study minimum from the commitment bound. |
+| Imbalance cost | `imbalance_cost` | — | Worked examples in `legacy_simulation_table.feature`. |
 | Emissions (`co2_emissions`, …) | `*_emissions` | area `values-hourly` `CO2 EMIS.` (area total only) | ⛔ not equivalence-checked — limitation: mc-ind only prints an area-level total, not per-cluster, so per-cluster ST rows have nothing to diff against. Tested instead as a worked example in `legacy_simulation_table.feature` |
 | Hydro `level_percentage`, `actual_inflows`, `hydro_shadow_price`, `bellman_value` | — | `H. LEV` is absolute, not a direct match | ⛔ not equivalence-checked — limitation: `H. LEV` is a different (absolute, not percentage) quantity. Tested instead as a worked example in `legacy_simulation_table.feature` |
 | Congestion fees (`abs_congestion_fee`, `alg_congestion_fee`) | `abs_congestion_fee` / `alg_congestion_fee` | link `values-hourly` `CONG. FEE (ABS./ALG.)` | ✅ equivalence-checked — dual-derived, see gaps |

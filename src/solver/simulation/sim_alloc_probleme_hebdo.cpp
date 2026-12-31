@@ -439,6 +439,7 @@ void SIM_AllocateAreas(PROBLEME_HEBDO& problem,
         auto& palier = problem.PaliersThermiquesDuPays[k];
 
         for (auto* v: {&palier.minUpDownTime,
+                       &palier.unitCount,
                        &palier.NumeroDuPalierDansLEnsembleDesPaliersThermiques,
                        &palier.DureeMinimaleDeMarcheDUnGroupeDuPalierThermique,
                        &palier.DureeMinimaleDArretDUnGroupeDuPalierThermique})
@@ -534,7 +535,6 @@ void SIM_AllocateAreas(PROBLEME_HEBDO& problem,
             auto& puissance = palier.PuissanceDisponibleEtCout[j];
 
             for (auto* v: {&puissance.CoutHoraireDeProductionDuPalierThermique,
-                           &puissance.CoutHoraireDeProductionDuPalierThermiqueSansBruit,
                            &puissance.CoutMarginalDeProductionDuPalierThermique,
                            &puissance.PuissanceDisponibleDuPalierThermique,
                            &puissance.PuissanceDisponibleDuPalierThermiqueRef,

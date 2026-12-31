@@ -79,6 +79,10 @@ toc_depth: 2
 * Fix uninitialized Parameters members found by UBSan (#3753)
 * Fix stack-use-after-scope in EvalVisitor tests (#3754)
 * Fix incorrect renewable cluster name in short-term storage output (#3938)
+* Fix the thermal extra outputs of the simulation tables (`min_gen_power`, `down_margin`, `profit`, `prop_cost`,
+  `actual_num_units_on`, `non_prop_cost`) so that they follow the legacy definitions (#4120)
+* `Profit by plant` now uses the production cost of the cluster. Results change only for clusters with
+  `costgeneration = useCostTimeseries` whose cost and market bid modulations differ (#4120)
 
 #### Documentation
 

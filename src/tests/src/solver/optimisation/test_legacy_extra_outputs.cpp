@@ -9,6 +9,7 @@
 
 #include "antares/solver/optimisation/LegacyExtraOutputs.h"
 #include "antares/solver/optimisation/LegacySimulationTableSnapshot.h"
+#include "antares/solver/simulation/common-eco-adq.h"
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
 #include "antares/study/InactiveComponentsAnalyzer.h"
 
@@ -194,6 +195,7 @@ struct Fixture
         paliers.NombreDePaliersThermiques = 1;
         paliers.NomsDesPaliersThermiques = {"cluster1"};
         paliers.NumeroDuPalierDansLEnsembleDesPaliersThermiques = {0};
+        paliers.unitCount = {10};
         paliers.TailleUnitaireDUnGroupeDuPalierThermique = {900.};
         paliers.PminDuPalierThermiquePendantUneHeure = {300.};
         paliers.pminDUnGroupeDuPalierThermique = {300.};
@@ -208,14 +210,12 @@ struct Fixture
         paliers.emissionFactors[0][Antares::Data::Pollutant::NOX] = 0.01;
         paliers.emissionFactors[0][Antares::Data::Pollutant::OP5] = 2.;
         paliers.PuissanceDisponibleEtCout.resize(1);
-        // User-provided market bid cost; the CoutLineaire entry for the
-        // production variable below is deliberately different (it carries the
-        // thermal noise).
         paliers.PuissanceDisponibleEtCout[0].PuissanceDisponibleDuPalierThermique.assign(nbPdt,
                                                                                          4000.);
         paliers.PuissanceDisponibleEtCout[0].PuissanceMinDuPalierThermique.assign(nbPdt, 500.);
-        paliers.PuissanceDisponibleEtCout[0]
-          .CoutHoraireDeProductionDuPalierThermiqueSansBruit.assign(nbPdt, 30.);
+        paliers.PuissanceDisponibleEtCout[0].PuissanceMinDuPalierThermiqueRef.assign(nbPdt, 500.);
+        paliers.PuissanceDisponibleEtCout[0].CoutHoraireDeProductionDuPalierThermique.assign(nbPdt,
+                                                                                             30.);
         paliers.PuissanceDisponibleEtCout[0].CoutMarginalDeProductionDuPalierThermique.assign(nbPdt,
                                                                                               40.);
         problem.PaliersThermiquesDuPays[1].NombreDePaliersThermiques = 0;
@@ -233,7 +233,7 @@ struct Fixture
         // them in sim_calcul_economique.cpp); the reserve variable indices are
         // wired below into CorrespondanceVarNativesVarOptim.reservesIndices.
         problem.allReserves = std::vector<AREA_RESERVES_VECTOR>(3);
-        TimeSeriesNumbers tsnum;
+        Antares::Data::TimeSeriesNumbers tsnum;
         tsnum.reset(1);
         tsnum[0] = 0;
         TimeSeries reserveNeed(tsnum);
@@ -423,7 +423,41 @@ BOOST_AUTO_TEST_CASE(daily_optimisation_rows_are_one_block_per_day)
     BOOST_CHECK_EQUAL(row->blockTimeIndex, "0");
 }
 
-BOOST_AUTO_TEST_CASE(thermal_prop_cost_is_market_bid_cost_times_generation_power)
+BOOST_AUTO_TEST_CASE(weekly_thermal_outputs_use_hourly_cost_and_limit_minimum_to_availability)
+{
+    using namespace Antares::Data;
+    auto study = std::make_shared<Study>();
+    auto* area = addAreaToListOfAreas(study->areas, "area1");
+    study->areas.rebuildIndexes();
+    auto cluster = std::make_shared<ThermalCluster>(area);
+    cluster->setName("cluster1");
+    area->thermal.list.addToCompleteList(cluster);
+    area->thermal.list.buildIndexes();
+    cluster->series.resize(1, 169);
+    cluster->series.fill(3600.);
+    cluster->tsNumbers.reset(1);
+    cluster->marginalCost = 25.;
+    cluster->marketBidCost = 30.;
+    cluster->modulation.resize(thermalModulationMax, 169);
+    cluster->modulation.fill(1.);
+    cluster->modulation[thermalModulationCost][168] = 2.;
+    // The requested minimum exceeds available power and all available power is dispatched.
+    cluster->PthetaInf[168] = 4000.;
+
+    Antares::Solver::Simulation::BuildThermalPartOfWeeklyProblem(*study, problem, 168, {{0.5}}, 0);
+    OPT_InitialiserLesPminHebdo(&problem);
+    const auto& data = problem.PaliersThermiquesDuPays[0].PuissanceDisponibleEtCout[0];
+    BOOST_CHECK_EQUAL(data.CoutHoraireDeProductionDuPalierThermique[0], 30.5);
+    BOOST_CHECK_EQUAL(data.PuissanceMinDuPalierThermiqueRef[0], 3600.);
+    fill();
+
+    BOOST_CHECK_EQUAL(FindRow(table, "prop_cost", "area1_thermal_cluster1")->value, 50. * 3600.);
+    BOOST_CHECK_EQUAL(FindRow(table, "min_gen_power", "area1_thermal_cluster1")->value, 3600.);
+    BOOST_CHECK_EQUAL(FindRow(table, "down_margin", "area1_thermal_cluster1")->value, 0.);
+    BOOST_CHECK_EQUAL(FindRow(table, "profit", "area1_thermal_cluster1")->value, 0.);
+}
+
+BOOST_AUTO_TEST_CASE(thermal_prop_cost_is_production_cost_times_generation_power)
 {
     fill();
 
@@ -1088,6 +1122,19 @@ BOOST_AUTO_TEST_CASE(thermal_margins_are_derived_from_availability_and_generatio
                       1e-9);
 }
 
+BOOST_AUTO_TEST_CASE(min_gen_outputs_ignore_the_bound_raised_by_the_fast_mode_heuristic)
+{
+    problem.OptimisationNotFastMode = false;
+    problem.PaliersThermiquesDuPays[0].PuissanceDisponibleEtCout[0].PuissanceMinDuPalierThermique
+      = {2700.};
+    fill();
+
+    const std::string cluster = "area1_thermal_cluster1";
+    BOOST_CHECK_CLOSE(FindRow(table, "min_gen_power", cluster)->value, 500., 1e-9);
+    BOOST_CHECK_CLOSE(FindRow(table, "down_margin", cluster)->value, 3600. - 500., 1e-9);
+    BOOST_CHECK_CLOSE(FindRow(table, "profit", cluster)->value, 9960. * 3100., 1e-9);
+}
+
 BOOST_AUTO_TEST_CASE(cluster_availability_takes_the_unit_floor_when_it_dominates)
 {
     // availability=250, unitSize=100, minStablePower=200:
@@ -1120,20 +1167,20 @@ BOOST_AUTO_TEST_CASE(cluster_availability_ignores_the_unit_floor_when_unit_size_
 
 BOOST_AUTO_TEST_CASE(profit_is_margin_price_times_generation_above_the_min_gen_floor)
 {
-    // area1 price = -(-10000) = 10000; unperturbed market bid cost = 30;
-    // generation_power = 3600; min_gen_power floor = 500.
-    // profit = (10000 - 30) * max(3600 - 500, 0) = 9970 * 3100.
+    // area1 price = -(-10000) = 10000; production cost = 40 (the market bid
+    // cost, 30, is not used); generation_power = 3600; min_gen_power floor = 500.
+    // profit = (10000 - 40) * max(3600 - 500, 0) = 9960 * 3100.
     fill();
 
     const auto row = FindRow(table, "profit", "area1_thermal_cluster1");
     BOOST_REQUIRE(row.has_value());
-    BOOST_CHECK_CLOSE(row->value, 9970. * 3100., 1e-9);
+    BOOST_CHECK_CLOSE(row->value, 9960. * 3100., 1e-9);
 }
 
 BOOST_AUTO_TEST_CASE(profit_is_zero_when_generation_does_not_exceed_the_floor)
 {
     // A floor above the generation clamps the dispatchable quantity to zero.
-    problem.PaliersThermiquesDuPays[0].PuissanceDisponibleEtCout[0].PuissanceMinDuPalierThermique
+    problem.PaliersThermiquesDuPays[0].PuissanceDisponibleEtCout[0].PuissanceMinDuPalierThermiqueRef
       = {5000.};
     fill();
 
@@ -1152,10 +1199,9 @@ BOOST_AUTO_TEST_CASE(actual_num_units_on_is_ceil_of_nodu)
     BOOST_CHECK_EQUAL(rows[0].value, 3.); // ceil(2.3)
 }
 
-BOOST_AUTO_TEST_CASE(non_prop_cost_has_no_startup_term_at_the_first_hour)
+BOOST_AUTO_TEST_CASE(non_prop_cost_has_no_startup_term_when_the_unit_count_is_constant)
 {
-    // At the first hour of the interval the previous NODU is not part of this
-    // solution, so the start-up term is dropped:
+    // The first hour is compared to the last one of the period, here itself:
     // non_prop_cost = fixed_cost * ceil(NODU) = 100 * 3.
     fill();
 
@@ -1256,8 +1302,8 @@ BOOST_AUTO_TEST_CASE(fast_mode_num_units_on_is_zero_without_generation)
 BOOST_AUTO_TEST_CASE(fast_mode_non_prop_cost_uses_the_cluster_unit_commitment_costs)
 {
     // No NODU variable to read the objective coefficients from: the fixed cost
-    // comes from the cluster data. non_prop_cost = 120 * 4 at the first hour,
-    // where the start-up term is dropped.
+    // comes from the cluster data. non_prop_cost = 120 * 4, without start-up
+    // since the period has a single hour.
     problem.OptimisationNotFastMode = false;
     fill();
 
@@ -1595,4 +1641,34 @@ BOOST_AUTO_TEST_CASE(fast_mode_non_prop_cost_compares_the_rebuilt_counts_of_both
     const auto row = FindRowAt(fixture.table, "non_prop_cost", "area1_thermal_cluster1", "169");
     BOOST_REQUIRE(row.has_value());
     BOOST_CHECK_CLOSE(row->value, 6000. * 1. + 120. * 5., 1e-9);
+}
+
+BOOST_AUTO_TEST_CASE(non_prop_cost_counts_first_hour_startups_against_the_last_hour)
+{
+    Fixture fixture(/*nbPdt=*/2);
+    // Hour 0: ceil(2.3) = 3 units on. Hour 1, the last of the period: 1 unit on.
+    fixture.problem.ProblemeAResoudre->X[variablesPerHour + nodu] = 1.;
+    fixture.fill();
+
+    const auto row = FindRowAt(fixture.table, "non_prop_cost", "area1_thermal_cluster1", "168");
+    BOOST_REQUIRE(row.has_value());
+    BOOST_CHECK_CLOSE(row->value, 5000. * 2. + 100. * 3., 1e-9);
+}
+
+BOOST_AUTO_TEST_CASE(units_on_and_fixed_cost_are_capped_at_the_unit_count_but_not_startups)
+{
+    Fixture fixture(/*nbPdt=*/2);
+    // Hour 0: 3 units on. Hour 1: 5 units on, for a cluster of 4 units.
+    fixture.problem.PaliersThermiquesDuPays[0].unitCount = {4};
+    fixture.problem.ProblemeAResoudre->X[variablesPerHour + nodu] = 4.2;
+    fixture.fill();
+
+    const std::string cluster = "area1_thermal_cluster1";
+    const auto unitsOn = FindRowAt(fixture.table, "actual_num_units_on", cluster, "169");
+    BOOST_REQUIRE(unitsOn.has_value());
+    BOOST_CHECK_EQUAL(unitsOn->value, 4.);
+
+    const auto cost = FindRowAt(fixture.table, "non_prop_cost", cluster, "169");
+    BOOST_REQUIRE(cost.has_value());
+    BOOST_CHECK_CLOSE(cost->value, 5000. * 2. + 100. * 4., 1e-9);
 }

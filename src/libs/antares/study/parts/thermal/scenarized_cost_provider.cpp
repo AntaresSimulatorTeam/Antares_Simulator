@@ -11,7 +11,6 @@ ScenarizedCostProvider::ScenarizedCostProvider(const ThermalCluster& cluster):
 {
     resizeCostTS();
     ComputeMarketBidTS();
-    MarginalCostEqualsMarketBid();
     ComputeProductionCostTS();
 }
 
@@ -25,12 +24,12 @@ void ScenarizedCostProvider::ComputeProductionCostTS()
     for (auto& timeSeries: costsTimeSeries)
     {
         auto& productionCostTS = timeSeries.productionCostTs;
-        auto& marginalCostTS = timeSeries.marginalCostTS;
+        const auto& marketBidCostTS = timeSeries.marketBidCostTS;
 
         for (unsigned int hour = 0; hour < HOURS_PER_YEAR; ++hour)
         {
             double hourlyModulation = cluster.modulation[Data::thermalModulationCost][hour];
-            productionCostTS[hour] = marginalCostTS[hour] * hourlyModulation;
+            productionCostTS[hour] = marketBidCostTS[hour] * hourlyModulation;
         }
     }
 }
@@ -42,16 +41,6 @@ void ScenarizedCostProvider::resizeCostTS()
     const unsigned int tsCount = std::max(fuelCostWidth, co2CostWidth);
 
     costsTimeSeries.resize(tsCount, CostsTimeSeries());
-}
-
-void ScenarizedCostProvider::MarginalCostEqualsMarketBid()
-{
-    for (auto& timeSeries: costsTimeSeries)
-    {
-        auto& source = timeSeries.marketBidCostTS;
-        auto& destination = timeSeries.marginalCostTS;
-        std::copy(source.begin(), source.end(), destination.begin());
-    }
 }
 
 double computeMarketBidCost(double fuelCost,
@@ -95,15 +84,6 @@ double ScenarizedCostProvider::getOperatingCost(unsigned int serieIndex,
     const unsigned int tsIndex = std::min(serieIndex,
                                           static_cast<unsigned int>(costsTimeSeries.size()) - 1);
     return costsTimeSeries[tsIndex].productionCostTs[hourInTheYear];
-}
-
-double ScenarizedCostProvider::getMarginalCost(unsigned int serieIndex,
-                                               unsigned int hourInTheYear) const
-{
-    const double mod = cluster.modulation[thermalModulationMarketBid][hourInTheYear];
-    const unsigned int tsIndex = std::min(serieIndex,
-                                          static_cast<unsigned int>(costsTimeSeries.size()) - 1);
-    return costsTimeSeries[tsIndex].marginalCostTS[hourInTheYear] * mod;
 }
 
 double ScenarizedCostProvider::getMarketBidCost(unsigned int hourInTheYear, unsigned int year) const

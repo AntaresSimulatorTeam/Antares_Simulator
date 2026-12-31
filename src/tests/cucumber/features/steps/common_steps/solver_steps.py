@@ -117,6 +117,18 @@ def set_input_section_variable(context, input_file, section, variable, value):
                           variable=variable, value=value)
 
 
+@given('the production cost modulation of "{area}/{cluster}" at hour {hour:d} is {factor:g}')
+def set_production_cost_modulation(context, area, cluster, hour, factor):
+    assert hasattr(context, "tmp_workdir"), "This step requires a copy of the study"
+    path = context.study_path / "input" / "thermal" / "prepro" / area / cluster / "modulation.txt"
+    rows = path.read_text().splitlines()
+    # Zero-based hour. Keep the market bid, capacity and minimum modulations intact.
+    fields = rows[hour].split()
+    fields[0] = str(factor)
+    rows[hour] = "\t".join(fields)
+    path.write_text("\n".join(rows) + "\n")
+
+
 @given('in input "{series_file}" the time series is emptied')
 def empty_input_series(context, series_file):
     # An empty series file is Antares' own convention for "no data": the

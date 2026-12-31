@@ -6,7 +6,8 @@ Feature: Legacy mc-ind <-> simulation table equivalence
   # must carry the same numbers.
   #
   # Quantities currently cross-checked: unsupplied_energy, spilled_energy,
-  # price, actual_load, thermal generation_power, thermal actual_num_units_on,
+  # price, actual_load, thermal generation_power, min_gen_power, profit,
+  # actual_num_units_on (accurate UC),
   # short-term-storage injection/withdrawal/level, link flow / abs_flow /
   # minus_flow / actual_loop_flow, link abs_congestion_fee / alg_congestion_fee,
   # area reserve spilled/unsupplied energy, thermal/STS/hydro reserve
@@ -26,6 +27,28 @@ Feature: Legacy mc-ind <-> simulation table equivalence
     When I run antares simulator with --output=all
     Then the simulation succeeds
     And the simulation table matches the legacy mc-ind output for year 1
+
+  @short
+  Scenario: Fast commitment with a nonzero minimum and production cost distinct from the bid
+    # "semi base" has a nonzero minimum. Changing only the base production cost
+    # keeps dispatch unchanged while making a bid-based profit calculation fail.
+    Given the solver study path is a copy of "Antares_Simulator_Tests_NR/short-tests/005 Thermal fleet - Minimum stable power and min up down times"
+    # Match the study calendar (a non-leap year starting on Monday).
+    And the horizon is "2001"
+    And in input "thermal/clusters/area/list.ini" section "base" variable "marginal-cost" is set to "25"
+    And the production cost modulation of "area/base" at hour 1 is 2
+    When I run antares simulator with --output=all
+    Then the simulation succeeds
+    And the simulation table matches the legacy mc-ind output for "min_gen_power" in year 1
+    And the simulation table matches the legacy mc-ind output for "profit" in year 1
+    # Base produces 3478 and 3172 MWh at 25 and 50 EUR/MWh. Semi base
+    # produces 400 MWh with a 300 MWh minimum despite the 400 MW commitment.
+    And the modeler outputs are read from stage "optim-nb-2"
+    And the modeler outputs contain the following entries
+      | block | component              | output      | timestep | scenario | value  |
+      | 0     | area_thermal_base      | prop_cost   | 0        | 0        | 86950  |
+      | 0     | area_thermal_base      | prop_cost   | 1        | 0        | 158600 |
+      | 0     | area_thermal_semi_base | down_margin | 0        | 0        | 100    |
 
   @short
   Scenario: Two legacy areas joined by a hurdle-cost link
@@ -57,6 +80,8 @@ Feature: Legacy mc-ind <-> simulation table equivalence
     When I run antares simulator with --output=all
     Then the simulation succeeds
     And the simulation table matches the legacy mc-ind output for year 1
+    # The first hour has no start-ups even with cyclic commitment.
+    And the simulation table matches the legacy mc-ind output for "non_prop_cost" in year 1
 
   @fast @short
   Scenario: Hybrid GEMS + legacy thermal, MILP heuristic (two optimisation passes)
