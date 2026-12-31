@@ -360,19 +360,13 @@ void BuildThermalPartOfWeeklyProblem(Data::Study& study,
                 auto& Pt = problem.PaliersThermiquesDuPays[areaIdx]
                              .PuissanceDisponibleEtCout[cluster->index];
 
-                Pt.CoutMarginalDeProductionDuPalierThermique[hourInWeek] = cluster
-                                                                             ->getCostProvider()
-                                                                             .getOperatingCost(
-                                                                               cluster->series
-                                                                                 .getSeriesIndex(
-                                                                                   year),
-                                                                               hourInYear);
-
-                Pt.CoutHoraireDeProductionDuPalierThermiqueSansBruit[hourInWeek]
-                  = cluster->getCostProvider().getMarketBidCost(hourInYear, year);
-
+                const auto& costs = cluster->getCostProvider();
+                const auto seriesIndex = cluster->series.getSeriesIndex(year);
+                Pt.CoutMarginalDeProductionDuPalierThermique[hourInWeek] = costs.getOperatingCost(
+                  seriesIndex,
+                  hourInYear);
                 Pt.CoutHoraireDeProductionDuPalierThermique[hourInWeek]
-                  = Pt.CoutHoraireDeProductionDuPalierThermiqueSansBruit[hourInWeek]
+                  = costs.getMarketBidCost(hourInYear, year)
                     + thermalNoises[areaIdx][cluster->areaWideIndex];
 
                 Pt.PuissanceDisponibleDuPalierThermique[hourInWeek] = cluster->series

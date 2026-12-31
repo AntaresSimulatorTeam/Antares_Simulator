@@ -9,6 +9,7 @@
 
 #include "antares/solver/optimisation/LegacyExtraOutputs.h"
 #include "antares/solver/optimisation/LegacySimulationTableSnapshot.h"
+#include "antares/solver/simulation/common-eco-adq.h"
 #include "antares/solver/simulation/sim_structure_probleme_economique.h"
 #include "antares/study/InactiveComponentsAnalyzer.h"
 
@@ -209,15 +210,12 @@ struct Fixture
         paliers.emissionFactors[0][Antares::Data::Pollutant::NOX] = 0.01;
         paliers.emissionFactors[0][Antares::Data::Pollutant::OP5] = 2.;
         paliers.PuissanceDisponibleEtCout.resize(1);
-        // User-provided market bid cost; the CoutLineaire entry for the
-        // production variable below is deliberately different (it carries the
-        // thermal noise).
         paliers.PuissanceDisponibleEtCout[0].PuissanceDisponibleDuPalierThermique.assign(nbPdt,
                                                                                          4000.);
         paliers.PuissanceDisponibleEtCout[0].PuissanceMinDuPalierThermique.assign(nbPdt, 500.);
         paliers.PuissanceDisponibleEtCout[0].PuissanceMinDuPalierThermiqueRef.assign(nbPdt, 500.);
         paliers.PuissanceDisponibleEtCout[0]
-          .CoutHoraireDeProductionDuPalierThermiqueSansBruit.assign(nbPdt, 30.);
+          .CoutHoraireDeProductionDuPalierThermique.assign(nbPdt, 30.);
         paliers.PuissanceDisponibleEtCout[0].CoutMarginalDeProductionDuPalierThermique.assign(nbPdt,
                                                                                               40.);
         problem.PaliersThermiquesDuPays[1].NombreDePaliersThermiques = 0;
@@ -235,7 +233,7 @@ struct Fixture
         // them in sim_calcul_economique.cpp); the reserve variable indices are
         // wired below into CorrespondanceVarNativesVarOptim.reservesIndices.
         problem.allReserves = std::vector<AREA_RESERVES_VECTOR>(3);
-        TimeSeriesNumbers tsnum;
+        Antares::Data::TimeSeriesNumbers tsnum;
         tsnum.reset(1);
         tsnum[0] = 0;
         TimeSeries reserveNeed(tsnum);
@@ -423,6 +421,40 @@ BOOST_AUTO_TEST_CASE(daily_optimisation_rows_are_one_block_per_day)
     BOOST_CHECK_EQUAL(row->block, "9"); // 7 * 1 + 2
     BOOST_CHECK_EQUAL(row->absoluteTimeIndex, "216");
     BOOST_CHECK_EQUAL(row->blockTimeIndex, "0");
+}
+
+BOOST_AUTO_TEST_CASE(weekly_thermal_outputs_use_hourly_cost_and_limit_minimum_to_availability)
+{
+    using namespace Antares::Data;
+    auto study = std::make_shared<Study>();
+    auto* area = addAreaToListOfAreas(study->areas, "area1");
+    study->areas.rebuildIndexes();
+    auto cluster = std::make_shared<ThermalCluster>(area);
+    cluster->setName("cluster1");
+    area->thermal.list.addToCompleteList(cluster);
+    area->thermal.list.buildIndexes();
+    cluster->series.resize(1, 169);
+    cluster->series.fill(3600.);
+    cluster->tsNumbers.reset(1);
+    cluster->marginalCost = 25.;
+    cluster->marketBidCost = 30.;
+    cluster->modulation.resize(thermalModulationMax, 169);
+    cluster->modulation.fill(1.);
+    cluster->modulation[thermalModulationCost][168] = 2.;
+    // The requested minimum exceeds available power and all available power is dispatched.
+    cluster->PthetaInf[168] = 4000.;
+
+    Antares::Solver::Simulation::BuildThermalPartOfWeeklyProblem(*study, problem, 168, {{0.5}}, 0);
+    OPT_InitialiserLesPminHebdo(&problem);
+    const auto& data = problem.PaliersThermiquesDuPays[0].PuissanceDisponibleEtCout[0];
+    BOOST_CHECK_EQUAL(data.CoutHoraireDeProductionDuPalierThermique[0], 30.5);
+    BOOST_CHECK_EQUAL(data.PuissanceMinDuPalierThermiqueRef[0], 3600.);
+    fill();
+
+    BOOST_CHECK_EQUAL(FindRow(table, "prop_cost", "area1_thermal_cluster1")->value, 50. * 3600.);
+    BOOST_CHECK_EQUAL(FindRow(table, "min_gen_power", "area1_thermal_cluster1")->value, 3600.);
+    BOOST_CHECK_EQUAL(FindRow(table, "down_margin", "area1_thermal_cluster1")->value, 0.);
+    BOOST_CHECK_EQUAL(FindRow(table, "profit", "area1_thermal_cluster1")->value, 0.);
 }
 
 BOOST_AUTO_TEST_CASE(thermal_prop_cost_is_production_cost_times_generation_power)

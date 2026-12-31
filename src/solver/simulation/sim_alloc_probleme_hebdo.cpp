@@ -535,7 +535,6 @@ void SIM_AllocateAreas(PROBLEME_HEBDO& problem,
             auto& puissance = palier.PuissanceDisponibleEtCout[j];
 
             for (auto* v: {&puissance.CoutHoraireDeProductionDuPalierThermique,
-                           &puissance.CoutHoraireDeProductionDuPalierThermiqueSansBruit,
                            &puissance.CoutMarginalDeProductionDuPalierThermique,
                            &puissance.PuissanceDisponibleDuPalierThermique,
                            &puissance.PuissanceDisponibleDuPalierThermiqueRef,

@@ -40,19 +40,17 @@ public:
 
 private:
     /*!
-    ** \brief Production Cost, Market Bid Cost and Marginal Cost Matrixes - Per Hour and per Time
+    ** \brief Production costs and market bids - Per Hour and per Time
     *Series
     */
     struct CostsTimeSeries
     {
         std::array<double, HOURS_PER_YEAR> productionCostTs;
         std::array<double, HOURS_PER_YEAR> marketBidCostTS;
-        std::array<double, HOURS_PER_YEAR> marginalCostTS;
     };
 
     void resizeCostTS();
     void ComputeMarketBidTS();
-    void MarginalCostEqualsMarketBid();
     void ComputeProductionCostTS();
 
     std::vector<CostsTimeSeries> costsTimeSeries;
